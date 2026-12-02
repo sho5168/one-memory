@@ -28,7 +28,7 @@ def tracked_files():
             return files
     except (OSError, subprocess.CalledProcessError):
         pass
-    skip = {'.git', '__pycache__', '.pytest_cache'}
+    skip = {'.git', '__pycache__', '.pytest_cache', 'node_modules'}
     return [p for p in ROOT.rglob('*') if p.is_file() and not skip.intersection(p.relative_to(ROOT).parts)]
 
 

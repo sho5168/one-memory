@@ -25,3 +25,19 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Run tests
         run: python -X utf8 -m unittest discover -s tests -v
+
+  remote-mcp:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: remote-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: remote-mcp/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test

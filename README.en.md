@@ -110,6 +110,10 @@ When one memory folder in a synced drive is used from several computers, writing
 - The device name is `device` in `~/.work-agent/config.json` (or env `WORK_AGENT_DEVICE`); the host name by default.
 - A memory folder without `ledger/` works exactly as before.
 
+## Use it from phone / web (optional)
+
+If your memory folder is on Google Drive, you can deploy your own remote MCP server (Cloudflare Workers) and add it as a custom connector in claude.ai. It also runs the nightly ledger fold without your Mac. Setup (in Japanese): [remote-mcp/README.md](remote-mcp/README.md).
+
 ## Settings
 
 - **Memory folder location and entrance**: `~/.work-agent/config.json` (move it with `WORK_AGENT_CONFIG`; the folder alone can be set with `WORK_AGENT_VAULT`). Created by setup; template in `examples/config.example.json`.
