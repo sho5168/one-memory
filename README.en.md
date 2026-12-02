@@ -13,7 +13,7 @@ It works as a plugin for Claude Code, Codex, Cursor and Antigravity, and as an e
 
 ## What it does: read → write → backfill → grow
 
-1. **Read**: at session start, the memory folder's location, the key points of the settings file, the index, the newest decision-log lines, unresolved review notes and the writing rules are injected automatically (`scripts/memory_boot.py`). Entrances without that hook follow the `memory-core` skill and read the folder themselves.
+1. **Read**: at session start, the memory folder's location, the key points of the settings file, the index, the newest decision-log lines, unresolved review notes and the writing rules are injected automatically (`scripts/memory_boot.py`). Entrances without that hook follow the `memory-core` skill and read the folder themselves. On every request, a hook also hands over up to 3 possibly related memory lines from an index that `scripts/memory_compile.py` rebuilds into `.agent/build/` after each append and nightly (`scripts/memory_recall.py`; they are only candidates, and `WORK_AGENT_RECALL=0` turns it off).
 2. **Write**: during the conversation, decisions, preferences and "remember this" go to the top of `decisions.md`; facts about how you work go to `profile/`; and at the end of a turn a line goes into the "log" section of the day's diary under `diary/` (`scripts/memory_append.py`).
 3. **Backfill**: at night, conversations that were never logged are found in the local conversation transcripts and added to the diary (`scripts/diary_backfill.py`; Claude Code only; full conversations are never stored).
 4. **Grow (dreaming)**: lessons are moved from the diary into `profile/` and similar files, duplicates are merged, oversized files are split, contradictions are flagged, and the index is rebuilt (`dreaming`). Contradictions are never "fixed": they are written to the review notes and asked about in the next conversation.
@@ -121,7 +121,7 @@ diary/            one file per day (summary + "log" section)
 profile/          how you work: process, preferences, people you work with
 work/  research/  work lessons, research notes
 archive/          finished things, never deleted: merged-YYYY-MM-DD/, sync-conflicts-YYYY-MM-DD/
-.agent/           machine-made helper files (lock, boot.md)
+.agent/           machine-made helper files (lock, boot.md, build/ index)
 ```
 
 A sample is in [examples/sample-vault](examples/sample-vault/README.md) (five days of diary growing into preferences and decisions).
