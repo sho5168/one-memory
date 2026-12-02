@@ -111,6 +111,9 @@ irm https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install
 
 同期フォルダの記憶フォルダを複数のPCから使うと、同じ `decisions.md`・日記へ同時に書いて、同期の競合コピーができることがある。記憶フォルダに `ledger/` を作ると「台帳モード」になり、昼間の書き込みは端末ごとの自分のファイル（`ledger/YYYY-MM/<端末名>.md`）への追記だけになって、共有のファイルに触らない。夜に **1台だけ** が決定ログ・日記へ合流する（`scripts/ledger_fold.py`。夜間の整理が行う）ので、夜間の定期実行は1台にだけ設定する。合流前の行も、セッション開始の要点・索引・拾い直しは読む。
 
+- 夜にPCを閉じていても大丈夫。その日の最初のセッション開始時に、前日までの分を裏で自動で合流する（セッションは待たない。同じ日に重ねては動かない）。
+- 止めたいときは、環境変数 `WORK_AGENT_LEDGER_CATCHUP=0`、または `~/.work-agent/config.json` に `"ledger_catchup": false`。
+
 - 新しい記憶フォルダには初回設定が `ledger/` を作る。既存のフォルダでは `python -X utf8 scripts/setup.py --vault <パス> --ledger on`（`ledger/` を足すだけ。既存のファイルは触らない）。やめるには `ledger/` を使わなくする（中身は消さない）
 - 端末の名前は `~/.work-agent/config.json` の `device`（環境変数 `WORK_AGENT_DEVICE`）。無ければホスト名
 - `ledger/` が無い記憶フォルダは、今までどおり動く

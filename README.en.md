@@ -107,6 +107,9 @@ The plugin holds no clock. Say "定期実行を設定して" ("set up the schedu
 
 When one memory folder in a synced drive is used from several computers, writing the same `decisions.md` or diary at the same time can create sync-conflict copies. Create a `ledger/` folder inside the memory folder to turn on "ledger mode": daytime writes are append-only to this device's own file (`ledger/YYYY-MM/<device>.md`) and never touch a shared file. At night **one machine only** folds the ledger into the decisions log and the diary (`scripts/ledger_fold.py`, run by the nightly pass), so schedule the nightly job on a single machine. Session-start context, the search index and the backfill also read ledger lines that have not been folded yet.
 
+- It is fine if your computers are closed at night. At the first session start of each day, the previous days' lines are folded in the background (the session does not wait, and it runs at most once a day).
+- To turn this off, set the environment variable `WORK_AGENT_LEDGER_CATCHUP=0`, or put `"ledger_catchup": false` in `~/.work-agent/config.json`.
+
 - Setup creates `ledger/` for a new memory folder. For an existing one, run `python -X utf8 scripts/setup.py --vault <path> --ledger on` (only adds `ledger/`; existing files are untouched).
 - The device name is `device` in `~/.work-agent/config.json` (or env `WORK_AGENT_DEVICE`); the host name by default.
 - A memory folder without `ledger/` works exactly as before.

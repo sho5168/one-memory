@@ -14,11 +14,13 @@
 - 「合流前の件」= 台帳にあって、決定ログ（と月別ファイル）・その日の日記のログ節にまだ無い件。ID か、日付と本文の同じ行があれば合流済みとみなす。
 """
 import hashlib
+import json
 import re
 from pathlib import Path
 
 import vault_names
 import vault_tools
+import work_config
 
 KINDS = ('decision', 'log')
 LEDGER_LINE = re.compile(r'^-\s+(\d{4}-\d{2}-\d{2})\s+([01]\d|2[0-3]):([0-5]\d)\s+(decision|log)\s+(\S.*?)\s*$')
@@ -248,3 +250,51 @@ def line_id(kind, day, body):
     """決定ログ・日記の行（本文だけ。日記は「- 」より後、決定ログは日付より後）の ID。末尾に ^ID があればそれ。"""
     text, ident = split_id(body)
     return ident or atom_id(day, kind, text)
+
+
+# --- 追いつき合流（セッション開始時に、前日までの件を裏で合流する） ---
+MARKER_NAME = 'ledger-fold.json'
+
+
+def marker_path(vault):
+    return Path(vault) / '.agent' / MARKER_NAME
+
+
+def read_marker(vault):
+    """合流した日の印（{'last': 'YYYY-MM-DD', 'device': 名前}）。無い・壊れているときは空の辞書。"""
+    try:
+        data = json.loads(marker_path(vault).read_text(encoding='utf-8-sig'))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_marker(vault, today, device=None):
+    """合流した日の印を書く。書けなくても例外にしない。書けたら True。"""
+    try:
+        path = marker_path(vault)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = {'last': str(today), 'device': device or work_config.device()}
+        path.write_text(json.dumps(data, ensure_ascii=False) + '\n', encoding='utf-8')
+        return True
+    except OSError:
+        return False
+
+
+def catchup_pending(vault, names=None, today=None):
+    """今日より前の日付の、合流前の件（日付・時刻の順）。台帳モードでない・今日すでに合流済みなら空。"""
+    today = today or vault_tools.today_jst()
+    names = names or vault_names.load(vault)
+    if not enabled(vault, names) or read_marker(vault).get('last') == str(today):
+        return []
+    return [a for a in unfolded(vault, names) if a['date'] < str(today)]
+
+
+def should_catch_up(vault, names=None, today=None):
+    """セッション開始時に、追いつき合流を始めるか。切られている・ローカルで読めない・前日までの合流前の件が無い・今日すでに合流済み、のどれかなら False。"""
+    try:
+        if not work_config.ledger_catchup() or not Path(vault).is_dir():
+            return False
+        return bool(catchup_pending(vault, names, today))
+    except Exception:
+        return False

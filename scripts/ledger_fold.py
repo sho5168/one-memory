@@ -2,6 +2,7 @@
 
     python -X utf8 scripts/ledger_fold.py            # 予定だけ表示（何も書かない）。JSON
     python -X utf8 scripts/ledger_fold.py --apply    # 実際に足す
+    python -X utf8 scripts/ledger_fold.py --apply --catch-up   # 今日より前の件だけ足す（セッション開始時の追いつき。裏で動く）
 
 - 台帳モード（記憶フォルダに台帳フォルダ ledger/ がある）のときだけ働く。無ければ ledger を false にして何もしない。
 - 決定: 「- YYYY-MM-DD [分野] 内容（出どころ） ^ID」を、決定ログの先頭（memory_append.py の decision と同じ場所）へ足す。古い日付の件から順に足すので、足した分は新しい順に並ぶ。
@@ -12,6 +13,9 @@
   （新しく作った日記は消さない）。書き込みはロックして行う。
 - 足したあと、boot.md と索引（.agent/build/）を作り直す（失敗しても結果は変えない）。
 - 記憶フォルダがローカルでないときは ok を false にして、終了コード 1 で終わる。
+- 追いつき合流（--catch-up）: 今日より前の日付の件だけを足す。Mac など夜に閉じているPCでも、その日の最初のセッション開始（memory_boot.py）が裏で呼ぶ。
+  足し終えたら記憶フォルダの .agent/ledger-fold.json に {"last": 今日, "device": 端末名} を書く（--apply だけのときも書く）。同じ日に合流済みの印があれば、始めない。
+  切るには、環境変数 WORK_AGENT_LEDGER_CATCHUP=0、または設定の "ledger_catchup": false。
 - 複数のPCが同時に合流すると競合コピーの元になるので、夜間の定期実行は1台だけに設定する（ほかのPCは台帳へ書くだけ）。
 """
 import argparse
@@ -24,11 +28,14 @@ import memory_boot
 import memory_compile
 import vault_names
 import vault_tools
+import work_config
 
 
-def plan(root, names):
-    """合流する予定。{'decisions': [件…], 'logs': [件…]}（日付・時刻の順）。"""
+def plan(root, names, before=None):
+    """合流する予定。{'decisions': [件…], 'logs': [件…]}（日付・時刻の順）。before（YYYY-MM-DD）を渡すと、それより前の日付の件だけ。"""
     todo = ledger.unfolded(root, names)
+    if before:
+        todo = [a for a in todo if a['date'] < str(before)]
     return {'decisions': [a for a in todo if a['kind'] == 'decision'], 'logs': [a for a in todo if a['kind'] == 'log']}
 
 
@@ -111,20 +118,23 @@ def apply_plan(root, names, todo):
     return count, [str(item[0]) for item in done]
 
 
-def build(root, apply=False):
+def build(root, apply=False, catch_up=False, today=None):
     names = vault_names.load(root)
-    report = {'ok': True, 'apply': bool(apply), 'ledger': ledger.enabled(root, names)}
+    today = today or vault_tools.today_jst()
+    report = {'ok': True, 'apply': bool(apply), 'catch_up': bool(catch_up), 'ledger': ledger.enabled(root, names)}
     if not report['ledger']:
         report.update(decisions=[], logs=[], folded=0, note='台帳フォルダ（%s/）が無いので、台帳モードではありません。何もしていません' % names['ledger'])
         return report
     with vault_tools.locked(root):
-        todo = plan(root, names)
+        todo = plan(root, names, today if catch_up else None)
         report['decisions'] = [describe(a) for a in todo['decisions']]
         report['logs'] = [describe(a) for a in todo['logs']]
         report['folded'] = 0
         report['superseded'] = sorted(ledger.superseded(ledger.read_atoms(root, names)))
         if apply and (todo['decisions'] or todo['logs']):
             report['folded'], report['written'] = apply_plan(root, names, todo)
+        if apply:
+            report['marker'] = ledger.write_marker(root, today, work_config.device())
     if apply and report['folded']:
         report['boot_file'] = memory_boot.write_boot_file(root) is not None
         report['build_index'] = bool(memory_compile.compile_vault(root).get('ok'))
@@ -135,13 +145,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から）')
     parser.add_argument('--apply', action='store_true', help='実際に決定ログ・日記へ足す（無いときは予定だけ表示）')
+    parser.add_argument('--catch-up', dest='catch_up', action='store_true', help='今日より前の日付の件だけ足す（セッション開始時の追いつき。--apply と使う）')
     args = parser.parse_args(argv)
     root, reason = vault_tools.resolve_vault(args.vault)
     if root is None:
         vault_tools.emit(vault_tools.fail(reason))
         return 1
     try:
-        report = build(root, args.apply)
+        report = build(root, args.apply, args.catch_up)
     except (OSError, ValueError) as error:
         report = vault_tools.fail('合流できません: %s' % error)
     vault_tools.emit(report)

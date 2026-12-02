@@ -12,6 +12,7 @@
   会話の記録・導入済みプラグインの場所は scripts/work_host.py がこの値で切り替える。
 - 端末の名前（台帳の書き先のファイル名。記憶フォルダに ledger/ があるときだけ使う）: 環境変数 WORK_AGENT_DEVICE、または設定の "device"。
   どちらも無いときは、このPCのホスト名を小文字の英数字とハイフンだけ・24文字までにしたもの（取れなければ "device"）。
+- 台帳の追いつき合流（セッション開始時に、前日までの台帳を裏で合流する。既定は入）: 環境変数 WORK_AGENT_LEDGER_CATCHUP=0、または設定の "ledger_catchup": false で切る。
 - 記憶フォルダの中の裏方のファイルは、隠しフォルダ .agent/ に集める（ロック・boot.md）。
 """
 import json
@@ -125,3 +126,11 @@ def device():
         if isinstance(value, str) and sanitize_device(value):
             return sanitize_device(value)
     return DEVICE_FALLBACK
+
+
+def ledger_catchup():
+    """台帳の追いつき合流を行うか。環境変数 WORK_AGENT_LEDGER_CATCHUP=0 または設定の ledger_catchup が false なら False（既定は True）。"""
+    env = os.environ.get('WORK_AGENT_LEDGER_CATCHUP')
+    if env is not None and env.strip():
+        return env.strip().lower() not in ('0', 'false', 'off', 'no')
+    return load().get('ledger_catchup') is not False

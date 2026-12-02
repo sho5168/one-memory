@@ -24,6 +24,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 from datetime import date, timedelta
@@ -306,7 +307,37 @@ def memory_context(today=None, host=None):
     return local_context(vault, today, host)
 
 
-def combined(today=None, host=None):
+def spawn_catch_up():
+    """追いつき合流（ledger_fold.py --apply --catch-up）を、会話と切り離した裏のプロセスで始める。待たない・出力しない。"""
+    command = [sys.executable, '-X', 'utf8', str(Path(__file__).resolve().parent / 'ledger_fold.py'), '--apply', '--catch-up']
+    options = {'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL, 'close_fds': True}
+    if os.name == 'nt':
+        options['creationflags'] = getattr(subprocess, 'DETACHED_PROCESS', 0x8) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x200)
+    else:
+        options['start_new_session'] = True
+    subprocess.Popen(command, **options)
+
+
+def start_catch_up(spawn=None, vault=None, today=None):
+    """セッション開始時の追いつき合流。前日までの合流前の件があれば裏で始め、文脈に足す1行を返す。要らないとき・失敗したときは空文字（会話は止めない）。"""
+    try:
+        if (os.environ.get('WORK_AGENT_MEMORY_BOOT') or '').strip() == '0':
+            return ''
+        if vault is None:
+            vault = work_config.vault_path()
+            if work_config.vault_access() == 'connector':
+                return ''
+        names = vault_names.load(vault)
+        if not ledger.should_catch_up(vault, names, today):
+            return ''
+        count = len(ledger.catchup_pending(vault, names, today))
+        (spawn or spawn_catch_up)()
+        return '[台帳] 前日までの台帳の %d 件を、いま裏で決定ログ・日記へ合流しています（合流前の行も、この要点には入っています）。' % count
+    except Exception:
+        return ''
+
+
+def combined(today=None, host=None, note=''):
     """SessionStart で渡す文脈の全体（出力形式の規則＋記憶）。約 TOTAL_CAP 文字まで（codex は CODEX_CAP）。"""
     cap = CODEX_CAP if host == 'codex' else TOTAL_CAP
     base = output_format.INSTRUCTION
@@ -322,7 +353,10 @@ def combined(today=None, host=None):
     thread = threading.Thread(target=work, daemon=True)
     thread.start()
     thread.join(TIMEOUT_SECONDS)
-    return join_context(holder.get('text') or '', base, cap)
+    text = holder.get('text') or ''
+    if text and note:
+        text += '\n\n' + note
+    return join_context(text, base, cap)
 
 
 def join_context(memory, base, cap=TOTAL_CAP):
@@ -402,7 +436,7 @@ def resolve_host(args):
 def main_antigravity(host):
     read_payload()  # 入力は読むだけ（項目は要らない）
     try:
-        text = combined(host=host)
+        text = combined(host=host, note=start_catch_up())
         out = {'injectSteps': [{'systemMessage': {'systemMessage': text}}]}
     except Exception:
         out = {}
@@ -414,7 +448,7 @@ def main_antigravity(host):
 def main_cursor(host):
     read_payload()  # 入力は読むだけ（sessionStart の項目は要らない）
     try:
-        out = {'additional_context': combined(host=host)}
+        out = {'additional_context': combined(host=host, note=start_catch_up())}
     except Exception:
         out = {}
     print(json.dumps(out, ensure_ascii=False))
@@ -459,7 +493,7 @@ def main(argv=None):
             event = event or payload.get('hookEventName') or 'SessionStart'
         if event != 'SessionStart':
             return 0
-        out = {'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': combined(host=host)}}
+        out = {'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': combined(host=host, note=start_catch_up())}}
         print(json.dumps(out, ensure_ascii=False))
         sys.stdout.flush()
     except Exception:
