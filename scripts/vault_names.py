@@ -1,6 +1,6 @@
 """記憶フォルダの設定ファイル（settings.md。旧名の 設定.md も読める）から、起点ファイルとフォルダの「実名」を読む共通モジュール。
 
-- 「起点ファイルの実名」の表: 目次・決定ログ・確認メモ・目標・日記フォルダ・アーカイブフォルダ
+- 「起点ファイルの実名」の表: 目次・決定ログ・確認メモ・目標・日記フォルダ・アーカイブフォルダ・台帳フォルダ
 - 「テーマ別フォルダの構成」の表: 置く先に書かれたフォルダ（例: Personal/・Study/・Work/）
 - セルに注記が付いていてもよい（例: 「memory.md（作り方は…）」）。最初の .md か / で終わるパス風の語を実名にする。
 - 書いていない・空・「（例」を含む（雛形のまま）ときは未設定として、既定名にもどる。
@@ -20,8 +20,9 @@ ROLES = {
     '目標': ('goal', 'GOAL.md'),
     '日記フォルダ': ('diary', 'diary'),
     'アーカイブフォルダ': ('archive', 'archive'),
+    '台帳フォルダ': ('ledger', 'ledger'),
 }
-FOLDER_KEYS = ('diary', 'archive')
+FOLDER_KEYS = ('diary', 'archive', 'ledger')
 DEFAULT_THEME_FOLDERS = ('profile', 'work', 'research')
 NAMES_HEADING = '起点ファイルの実名'
 THEMES_HEADING = 'テーマ別フォルダの構成'

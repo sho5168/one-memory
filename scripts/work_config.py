@@ -10,10 +10,14 @@
 - 雛形は examples/config.example.json。書いた項目だけが既定値を上書きする。
 - 実行環境（host）: 環境変数 WORK_AGENT_HOST、または設定の "host"（"claude-code"・"antigravity"・"codex"・"cursor" のどれか。既定は claude-code）。
   会話の記録・導入済みプラグインの場所は scripts/work_host.py がこの値で切り替える。
+- 端末の名前（台帳の書き先のファイル名。記憶フォルダに ledger/ があるときだけ使う）: 環境変数 WORK_AGENT_DEVICE、または設定の "device"。
+  どちらも無いときは、このPCのホスト名を小文字の英数字とハイフンだけ・24文字までにしたもの（取れなければ "device"）。
 - 記憶フォルダの中の裏方のファイルは、隠しフォルダ .agent/ に集める（ロック・boot.md）。
 """
 import json
 import os
+import re
+import socket
 import sys
 from pathlib import Path
 
@@ -98,3 +102,26 @@ def host():
     if value not in HOSTS:
         raise ValueError('host には %s のどれかを指定してください（指定値: %s）' % (' / '.join(HOSTS), value))
     return value
+
+
+DEVICE_MAX = 24
+DEVICE_FALLBACK = 'device'
+
+
+def sanitize_device(name):
+    """端末名を、ファイル名に使える形（小文字の英数字とハイフンだけ・24文字まで）にする。空になるときは空文字。"""
+    text = re.sub(r'[^a-z0-9]+', '-', str(name or '').strip().lower()).strip('-')
+    return text[:DEVICE_MAX].strip('-')
+
+
+def device():
+    """この端末の名前。環境変数 WORK_AGENT_DEVICE > 設定の device > ホスト名。どれも使えなければ "device"。"""
+    candidates = [os.environ.get('WORK_AGENT_DEVICE'), load().get('device')]
+    try:
+        candidates.append(socket.gethostname().split('.')[0])
+    except OSError:
+        pass
+    for value in candidates:
+        if isinstance(value, str) and sanitize_device(value):
+            return sanitize_device(value)
+    return DEVICE_FALLBACK

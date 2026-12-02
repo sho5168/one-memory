@@ -12,6 +12,7 @@
   書く行の形は「- HH:MM〜HH:MM（分類）話題 — 頼まれたこと／やったこと・決めたこと（拾い直し: <IDの先頭8文字>）」。
 - 日記の「ログ」節に「- HH:MM …」の行が帯の時間帯（始まりの5分前〜終わりの15分後）にある、または ID の先頭8文字がある行の時間帯が帯と重なるものは、記録済みとして除く（ID が日記にあるだけでは、同じ会話の別の帯を隠さない）。
   拾い直して書く行の末尾に「（拾い直し: <IDの先頭8文字>）」と付けると、次の実行で確実に記録済みになる。
+- 台帳モード（記憶フォルダに ledger/ がある）では、台帳にあるその日のログの行（日記へ合流する前のもの）も、日記の行と同じに「記録済み」として数える。
 - 記憶フォルダがローカルのフォルダでないとき（コネクタ経由など）は日記を照合できないので、diary_checked を false にして全部を出す。照合は呼び出し側が行う。
 - 設定ファイルの「機密の扱い」の「記録しない作業フォルダ」（名前の一部）に当たる作業フォルダの会話は読まない・「記録しない語」が出る帯は出さない（既定で働く。--exclude-dir / --exclude-word で足せる）。
   除いた帯の数だけを excluded_skipped に出す（中身・名前は出さない）。
@@ -25,6 +26,7 @@ import sys
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
+import ledger
 import usage_categories
 import vault_names
 import vault_settings
@@ -193,6 +195,12 @@ def build(day, project=None, home_dir=None, host=None, vault=None, diary_dir=Non
         else:
             report['diary_checked'] = True
     lines = log_section(diary_text)
+    if root is not None and report['diary_checked']:
+        # 台帳モード: 台帳に書かれた、その日のログも「記録済み」として数える（日記へ合流する前でも）
+        names = vault_names.load(root)
+        if ledger.enabled(root, names):
+            lines = lines + ['- ' + a['text'] for a in ledger.read_atoms(root, names, since=day.isoformat(), kind='log')
+                             if a['date'] == day.isoformat()]
     ranges = logged_ranges(lines)
     pending, logged, private = [], 0, 0
     for session in sessions:
