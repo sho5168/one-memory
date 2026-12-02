@@ -14,7 +14,7 @@
 - 設定ファイルの「機密の扱い」の「禁止語」が --text（decision は --field も）に入っていると、書かずに止めて blocked を true にする（ok は false・終了コード 1。
   理由は平易な文で reason に、見つけた語は blocked_words に）。--mask を付けると、その語を「■■」に置き換えて書く（masked_words に出す）。
   すでにあるファイルの行は、夜の点検（vault_check.py の banned_hits）が見つけて確認メモへ挙げる。
-- 書いたあと（重複でないとき）、記憶フォルダの .agent/boot.md（セッション開始で渡す文脈と同じ内容。Python もフックも使えない入口が読む）を作り直す。失敗しても追記の結果は変えない。boot_file に書いたか（true/false）を出す。
+- 書いたあと（重複でないとき）、記憶フォルダの .agent/boot.md（セッション開始で渡す文脈と同じ内容。Python もフックも使えない入口が読む）を作り直す。失敗しても追記の結果は変えない。boot_file に書いたか（true/false）を出す。続けて、AI 用の索引と要約（.agent/build/。memory_compile.py）も作り直し、build_index に成功したか（true/false）を出す（失敗しても追記の結果は変えない）。
 - 出力は JSON {ok, path, line, ...}。ファイル名は設定ファイルの実名（vault_names）に従う。時刻・日付の既定は日本時間。
 - 記憶フォルダがローカルでないときは ok を false にして理由を出し、終了コード 1 で終わる。
 """
@@ -25,6 +25,7 @@ from collections import Counter
 from pathlib import Path
 
 import memory_boot
+import memory_compile
 import vault_names
 import vault_settings
 import vault_tools
@@ -227,6 +228,7 @@ def main(argv=None):
             report['masked_words'] = masked
         if report.get('ok') and not report.get('duplicate'):
             report['boot_file'] = memory_boot.write_boot_file(root) is not None
+            report['build_index'] = bool(memory_compile.compile_vault(root).get('ok'))
     except (OSError, ValueError) as error:
         report = vault_tools.fail('追記できません: %s' % error)
     vault_tools.emit(report)

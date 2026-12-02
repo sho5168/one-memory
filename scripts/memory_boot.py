@@ -41,6 +41,7 @@ READ_LIMIT = 400000
 TIMEOUT_SECONDS = 2.0
 DECISION_LINES = 10
 UNRESOLVED_SHOWN = 2
+DIGEST_CAP = 1200
 
 # 設定ファイルから拾う節の見出しの先頭（それ以外の節は入れない）
 KEY_HEADINGS = ('起点ファイルの実名', '口調と呼び方', '取り消せない操作', '分野の一覧', 'テーマ別フォルダの構成', 'ストレージ固有')
@@ -231,6 +232,12 @@ def diary_summary(vault, today, names=None):
     return '日記（%s/）: ' % names['diary'] + '、'.join(labels)
 
 
+def digest_summary(vault, cap=DIGEST_CAP):
+    """.agent/build/digest.md（memory_compile.py が作る、ファイルごとの中身の要約）。無ければ空。"""
+    text = read_text(Path(vault) / '.agent' / 'build' / 'digest.md', 8000)
+    return clip(text, cap) if text and text.strip() else ''
+
+
 def local_context(vault, today=None, host=None):
     today = today or date.today()
     shown = clip(str(vault), 300)
@@ -244,7 +251,7 @@ def local_context(vault, today=None, host=None):
     if warning:
         parts.append('[注意] ' + warning + '会話の最初に、利用者へ一言伝えて確かめること（確かめるまで、会社の情報を新しく書かない）。')
     parts.append(rules(names, confidential['banned']))
-    for section in (settings_summary(vault), index_summary(vault, names=names), decisions_summary(vault, names=names),
+    for section in (settings_summary(vault), index_summary(vault, names=names), digest_summary(vault), decisions_summary(vault, names=names),
                     review_summary(vault, names=names), diary_summary(vault, today, names)):
         if section:
             parts.append(section)

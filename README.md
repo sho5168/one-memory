@@ -15,7 +15,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 
 会話が記憶になり、育っていく流れは4つの段でできている。
 
-1. **読む**：セッションを始めると、記憶フォルダの場所・設定の要点・目次・決定ログの新しい行・確認メモの未解決・書く規則が自動で入る（`scripts/memory_boot.py`）。自動で入らない入口では、手順書（`memory-core`）に従ってエージェントが自分で読む
+1. **読む**：セッションを始めると、記憶フォルダの場所・設定の要点・目次・決定ログの新しい行・確認メモの未解決・書く規則が自動で入る（`scripts/memory_boot.py`）。自動で入らない入口では、手順書（`memory-core`）に従ってエージェントが自分で読む。さらに、依頼のたびに、索引（夜と追記のあとに `scripts/memory_compile.py` が `.agent/build/` へ作る）から関係しそうな記憶の行を最大3行だけ先回りで渡す（`scripts/memory_recall.py`。候補なので外れていたら無視される。止めるには環境変数 `WORK_AGENT_RECALL=0`）
 2. **書く**：会話中に、決まったこと・好み・「覚えて」は `decisions.md` の先頭へ、本人の仕事のことは `profile/` へ、ターンの終わりに `diary/` の日記の「ログ」節へ、その場で書く（`scripts/memory_append.py`）
 3. **拾い直す**：書き忘れた会話は、夜に、ローカルの会話ログから探して日記に補う（`scripts/diary_backfill.py`。Claude Code のみ。会話の全文は保存しない）
 4. **育てる（ドリーミング）**：日記のログから学びを `profile/` などへ移し、重複の統合・肥大の分割・矛盾の検出をして、目次を作り直す（`dreaming`）。矛盾は直さず確認メモに書き、次の会話で利用者に聞く
@@ -125,7 +125,7 @@ diary/            日ごとの記録（要約と「ログ」節）
 profile/          本人の仕事のこと（進め方・好み・関わる人）
 work/  research/  仕事の学び・調べもの
 archive/          終わったもの（消さない）。merged-YYYY-MM-DD/・sync-conflicts-YYYY-MM-DD/
-.agent/           道具が作る裏方のファイル（ロック・boot.md）
+.agent/           道具が作る裏方のファイル（ロック・boot.md・build/ の索引）
 ```
 
 見本は [examples/sample-vault](examples/sample-vault/README.md)（5日分の日記から、好みと決定が育つ様子）。

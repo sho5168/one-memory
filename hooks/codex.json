@@ -1,5 +1,5 @@
 {
-  "description": "セッション開始で、記憶フォルダの要点と書く規則と出力形式の規則を入れる（Codex 用。どの失敗でも会話を止めない）。",
+  "description": "セッション開始で、記憶フォルダの要点と書く規則と出力形式の規則を入れる。依頼ごとに、関係しそうな記憶を最大3行だけ先回りで渡す（Codex 用。どの失敗でも会話を止めない）。",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +8,17 @@
             "type": "command",
             "command": "python3 -X utf8 \"${PLUGIN_ROOT}/scripts/memory_boot.py\" --host codex 2>/dev/null || py -3 -X utf8 \"${PLUGIN_ROOT}/scripts/memory_boot.py\" --host codex 2>/dev/null || python -X utf8 \"${PLUGIN_ROOT}/scripts/memory_boot.py\" --host codex 2>/dev/null || true",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -X utf8 \"${PLUGIN_ROOT}/scripts/memory_recall.py\" --host codex 2>/dev/null || py -3 -X utf8 \"${PLUGIN_ROOT}/scripts/memory_recall.py\" --host codex 2>/dev/null || python -X utf8 \"${PLUGIN_ROOT}/scripts/memory_recall.py\" --host codex 2>/dev/null || true",
+            "timeout": 5
           }
         ]
       }
