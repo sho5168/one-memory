@@ -20,7 +20,7 @@ import memory_append  # noqa: E402
 import memory_boot  # noqa: E402
 import memory_compile  # noqa: E402
 import memory_recall  # noqa: E402
-import setup as setup_module  # noqa: E402
+import setup as setup_script  # noqa: E402
 import vault_check  # noqa: E402
 import vault_tools  # noqa: E402
 import work_config  # noqa: E402
@@ -350,6 +350,56 @@ class Fold(LedgerCase):
         self.assertEqual(new['ok'], True)
 
 
+class CloudFile(LedgerCase):
+    """コネクタ経由（ID なしの行）で作られた台帳ファイル。"""
+    CLOUD = 'ledger/2026-12/cloud-20261202-141500.md'
+    BODY = ('- 2026-12-02 14:15 decision [仕事] 週次の確認は金曜にする（会話）\n'
+            '- 2026-12-02 14:15 log 13:00〜14:10（開発）クラウドでの相談 — 要約\n')
+
+    def setUp(self):
+        super().setUp()
+        write(self.root / 'ledger' / 'README.md', '# 台帳\n')
+        write(self.root / self.CLOUD, self.BODY)
+        write(self.root / 'decisions.md', '# 決定ログ\n\n<!-- ここから下に、新しい行を先頭へ足していく -->\n')
+        self.day = date(2026, 12, 2)
+
+    def test_read_atoms_computes_ids(self):
+        atoms = ledger.read_atoms(self.root)
+        self.assertEqual([a['kind'] for a in atoms], ['decision', 'log'])
+        self.assertEqual(atoms[0]['id'], ledger.atom_id('2026-12-02', 'decision', '[仕事] 週次の確認は金曜にする（会話）'))
+        self.assertEqual(atoms[0]['device'], 'cloud-20261202-141500')
+        self.assertEqual(atoms[0]['file'], self.CLOUD)
+        self.assertEqual(len(atoms[1]['id']), 6)
+
+    def test_unfolded_and_fold(self):
+        self.assertEqual(len(ledger.unfolded(self.root)), 2)
+        report = ledger_fold.build(self.root, apply=True)
+        self.assertTrue(report['ok'], report)
+        self.assertEqual(report['folded'], 2)
+        self.assertIn('- 2026-12-02 [仕事] 週次の確認は金曜にする（会話） ^', read(self.root / 'decisions.md'))
+        diary = read(self.root / 'diary' / '2026-12-02.md')
+        self.assertIn('- 13:00〜14:10（開発）クラウドでの相談 — 要約 ^', diary)
+        self.assertEqual(ledger.unfolded(self.root), [])
+
+    def test_same_decision_from_pc_and_cloud_is_one(self):
+        self.decision('仕事', '週次の確認は金曜にする（会話）', device='pc-a', day=self.day, now=at(9, 0, self.day))
+        atoms = [a for a in ledger.read_atoms(self.root) if a['kind'] == 'decision']
+        self.assertEqual(len(atoms), 1)
+        ledger_fold.build(self.root, apply=True)
+        lines = [l for l in read(self.root / 'decisions.md').split('\n') if '週次の確認' in l]
+        self.assertEqual(len(lines), 1)
+
+    def test_vault_check_does_not_flag_cloud_file(self):
+        write(self.root / 'index.md', '# 目次\n')
+        write(self.root / 'review-notes.md', '# 確認メモ\n')
+        write(self.root / 'GOAL.md', '# 目標\n')
+        write(self.root / 'settings.md', '# 設定\n')
+        write(self.root / 'ledger' / 'README.md', (ROOT / 'templates' / 'folders' / 'ledger' / 'README.md').read_text(encoding='utf-8'))
+        report = vault_check.build(self.root, self.day)
+        for key in ('readme_missing', 'readme_mismatch', 'oversized', 'duplicates', 'conflict_copies', 'root_extra'):
+            self.assertEqual(report[key], [], key)
+
+
 class Layout(LedgerCase):
     def test_vault_check_ignores_ledger_month_folders(self):
         write(self.root / 'index.md', '# 目次\n')
@@ -375,18 +425,18 @@ class Layout(LedgerCase):
             with mock.patch.dict(os.environ, {'WORK_AGENT_CONFIG': str(base / 'cfg' / 'config.json')}):
                 os.environ.pop('WORK_AGENT_VAULT', None)
                 new = base / 'new'
-                setup_module.run(str(new), 'claude-code', assume_yes=True, out=lambda _t: None)
+                setup_script.run(str(new), 'claude-code', assume_yes=True, out=lambda _t: None)
                 readme = new / 'ledger' / 'README.md'
                 self.assertIn('| パス | 何のファイルか |', readme.read_text(encoding='utf-8'))
                 old = base / 'old'
                 write(old / 'decisions.md', '自分の内容\n')
-                setup_module.run(str(old), 'claude-code', assume_yes=True, overwrite_config=True, out=lambda _t: None)
+                setup_script.run(str(old), 'claude-code', assume_yes=True, overwrite_config=True, out=lambda _t: None)
                 self.assertFalse((old / 'ledger').exists())
-                setup_module.run(str(old), 'claude-code', assume_yes=True, overwrite_config=True, out=lambda _t: None, ledger_arg='on')
+                setup_script.run(str(old), 'claude-code', assume_yes=True, overwrite_config=True, out=lambda _t: None, ledger_arg='on')
                 self.assertTrue((old / 'ledger' / 'README.md').is_file())
                 self.assertEqual(read(old / 'decisions.md'), '自分の内容\n')
                 off = base / 'off'
-                setup_module.run(str(off), 'claude-code', assume_yes=True, overwrite_config=True, out=lambda _t: None, ledger_arg='off')
+                setup_script.run(str(off), 'claude-code', assume_yes=True, overwrite_config=True, out=lambda _t: None, ledger_arg='off')
                 self.assertFalse((off / 'ledger').exists())
 
     def test_ledger_folder_name_can_be_overridden_and_is_not_a_theme(self):

@@ -14,7 +14,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import doctor  # noqa: E402
 import memory_boot  # noqa: E402
-import setup as setup_module  # noqa: E402
+import setup as setup_script  # noqa: E402
 import vault_check  # noqa: E402
 import vault_settings  # noqa: E402
 
@@ -45,7 +45,7 @@ class Base(unittest.TestCase):
         self.base = Path(self.tmp.name)
         self.vault = self.base / 'vault'
         self.vault.mkdir()
-        setup_module.copy_starters(self.vault)
+        setup_script.copy_starters(self.vault)
         (self.vault / 'settings.md').write_text(SETTINGS, encoding='utf-8')
         self.env = {'HOME': str(self.base), 'USERPROFILE': str(self.base), 'WORK_AGENT_CONFIG': str(self.base / 'config.json')}
         (self.base / 'config.json').write_text(json.dumps({'vault': str(self.vault)}), encoding='utf-8')
@@ -186,7 +186,7 @@ class StorageClass(Base):
 
     def test_boot_injection_warns_and_lists_banned_words(self):
         home, vault = self.personal_vault()
-        setup_module.copy_starters(vault)
+        setup_script.copy_starters(vault)
         env = dict(self.env, HOME=str(home), USERPROFILE=str(home))
         (self.base / 'config.json').write_text(json.dumps({'vault': str(vault)}), encoding='utf-8')
         text = json.loads(run('memory_boot.py', [], env, SESSION).stdout.decode('utf-8'))['hookSpecificOutput']['additionalContext']

@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 
-import setup as setup_module  # noqa: E402
+import setup as setup_script  # noqa: E402
 import storage_roots  # noqa: E402
 
 
@@ -26,7 +26,7 @@ class Roots(unittest.TestCase):
         return path
 
     def labels(self, work_pc=None):
-        return [(label, p) for label, p in setup_module.vault_candidates(self.home, [], work_pc)]
+        return [(label, p) for label, p in setup_script.vault_candidates(self.home, [], work_pc)]
 
     def test_personal_clouds_are_listed_and_labeled_plainly(self):
         self.mk('OneDrive')
@@ -89,10 +89,10 @@ class Roots(unittest.TestCase):
         self.mk('OneDrive')
         company = self.mk('OneDrive - Contoso')
         lines = []
-        chosen = setup_module.choose_vault_text(lambda _q: '1', lines.append, self.home)
+        chosen = setup_script.choose_vault_text(lambda _q: '1', lines.append, self.home)
         self.assertEqual(chosen, str(company / 'AgentMemory'))
         self.assertFalse(any('おすすめ' in l for l in lines))
-        self.assertEqual(setup_module.choose_vault_text(lambda _q: '/some/where', lambda _l: None, self.home), '/some/where')
+        self.assertEqual(setup_script.choose_vault_text(lambda _q: '/some/where', lambda _l: None, self.home), '/some/where')
 
     def test_classify_path(self):
         company = self.mk('OneDrive - Contoso')
@@ -110,7 +110,7 @@ class Roots(unittest.TestCase):
         self.mk(*cloud, 'Box-Box')
         self.mk('Library', 'Mobile Documents', 'com~apple~CloudDocs')
         self.mk('Documents')
-        items = setup_module.vault_candidates(self.home, [])
+        items = setup_script.vault_candidates(self.home, [])
         labels = [l for l, _ in items]
         self.assertIn(('会社の OneDrive（株式会社サンプル）', company / 'AgentMemory'), items)
         for expected in ('個人の OneDrive', '個人の iCloud Drive', '個人の Dropbox', 'このPCの中だけ（ほかのPCとは共有されません）'):
@@ -127,7 +127,7 @@ class Roots(unittest.TestCase):
         self.mk('Box')
         drive = Path(self.folder.name) / 'G' / 'マイドライブ'
         drive.mkdir(parents=True)
-        items = setup_module.vault_candidates(self.home, [str(drive)])
+        items = setup_script.vault_candidates(self.home, [str(drive)])
         labels = [l for l, _ in items]
         self.assertIn(('会社の OneDrive（会社 名）', company / 'AgentMemory'), items)
         self.assertTrue(any(l.startswith('Google ドライブ') for l in labels))
@@ -135,9 +135,9 @@ class Roots(unittest.TestCase):
 
     def test_linux_has_only_local_and_typed_path(self):
         lines = []
-        self.assertEqual(setup_module.vault_candidates(self.home, []), [('このPCの中だけ（ほかのPCとは共有されません）', self.home / 'AgentMemory')])
+        self.assertEqual(setup_script.vault_candidates(self.home, []), [('このPCの中だけ（ほかのPCとは共有されません）', self.home / 'AgentMemory')])
         answers = iter(['2', '/mnt/shared/AgentMemory'])
-        self.assertEqual(setup_module.choose_vault_text(lambda _q: next(answers), lines.append, self.home), '/mnt/shared/AgentMemory')
+        self.assertEqual(setup_script.choose_vault_text(lambda _q: next(answers), lines.append, self.home), '/mnt/shared/AgentMemory')
         self.assertTrue(any('別の場所を入力する' in l for l in lines))
 
 

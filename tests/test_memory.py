@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 
-import setup as setup_module  # noqa: E402
+import setup as setup_script  # noqa: E402
 
 
 def run_script(args, stdin='', env_extra=None, remove=()):
@@ -39,7 +39,7 @@ class SetupRecommendation(unittest.TestCase):
         self.folder.cleanup()
 
     def paths(self):
-        return [p for _, p in setup_module.vault_candidates(self.home, [])]
+        return [p for _, p in setup_script.vault_candidates(self.home, [])]
 
     def test_falls_back_to_documents_then_home(self):
         self.assertEqual(self.paths(), [self.home / 'AgentMemory'])
@@ -53,7 +53,7 @@ class SetupRecommendation(unittest.TestCase):
         (self.home / 'OneDrive - 会社').mkdir()
         icloud = self.home / 'Library' / 'Mobile Documents' / 'com~apple~CloudDocs'
         icloud.mkdir(parents=True)
-        items = setup_module.vault_candidates(self.home, [])
+        items = setup_script.vault_candidates(self.home, [])
         labels = [label for label, _ in items]
         for expected in ('会社の OneDrive（会社）', '個人の OneDrive', '個人の iCloud Drive', '個人の Dropbox'):
             self.assertIn(expected, labels)
@@ -63,15 +63,15 @@ class SetupRecommendation(unittest.TestCase):
         (self.home / 'OneDrive - 会社').mkdir()
         lines = []
         answers = iter(['', '', ''])
-        with self.assertRaises(setup_module.SetupError):
-            setup_module.choose_vault_text(lambda _q: next(answers), lines.append, self.home)
+        with self.assertRaises(setup_script.SetupError):
+            setup_script.choose_vault_text(lambda _q: next(answers), lines.append, self.home)
         self.assertFalse(any('おすすめ' in line for line in lines))
         self.assertTrue(any('別の場所を入力する' in line for line in lines))
-        self.assertEqual(setup_module.choose_vault_text(lambda _q: '/some/where', lambda _l: None, self.home), '/some/where')
-        self.assertEqual(setup_module.choose_vault_text(lambda _q: '2', lambda _l: None, self.home),
+        self.assertEqual(setup_script.choose_vault_text(lambda _q: '/some/where', lambda _l: None, self.home), '/some/where')
+        self.assertEqual(setup_script.choose_vault_text(lambda _q: '2', lambda _l: None, self.home),
                          str(self.home / 'AgentMemory'))
         other = iter(['3', '/typed/path'])
-        self.assertEqual(setup_module.choose_vault_text(lambda _q: next(other), lambda _l: None, self.home), '/typed/path')
+        self.assertEqual(setup_script.choose_vault_text(lambda _q: next(other), lambda _l: None, self.home), '/typed/path')
 
     def test_yes_without_vault_stops_and_asks_for_the_location(self):
         config = Path(self.folder.name) / 'cfg' / 'config.json'
@@ -91,31 +91,31 @@ class SetupStructure(unittest.TestCase):
             (vault / 'decisions.md').write_text('自分の内容\n', encoding='utf-8')
             (vault / 'work').mkdir()
             (vault / 'work' / 'README.md').write_text('自分の案内\n', encoding='utf-8')
-            created, kept = setup_module.copy_starters(vault)
+            created, kept = setup_script.copy_starters(vault)
             for name in ('index.md', 'review-notes.md', 'GOAL.md', 'settings.md'):
                 self.assertTrue((vault / name).is_file(), name)
             self.assertEqual((vault / 'decisions.md').read_text(encoding='utf-8'), '自分の内容\n')
             self.assertEqual((vault / 'work' / 'README.md').read_text(encoding='utf-8'), '自分の案内\n')
             self.assertIn('decisions.md', kept)
             self.assertIn('work/README.md', kept)
-            for name in [n for n in setup_module.STARTER_FOLDERS if n != 'work']:
+            for name in [n for n in setup_script.STARTER_FOLDERS if n != 'work']:
                 readme = (vault / name / 'README.md').read_text(encoding='utf-8')
                 self.assertIn('| パス | 何のファイルか |', readme)
             diaries = list((vault / 'diary').glob('2*.md'))
             self.assertEqual(len(diaries), 1)
             self.assertIn('## ログ', diaries[0].read_text(encoding='utf-8'))
             index = (vault / 'index.md').read_text(encoding='utf-8')
-            for name in setup_module.STARTER_FOLDERS:
+            for name in setup_script.STARTER_FOLDERS:
                 self.assertIn(name + '/', index)
             # 2回目は何も作らない
-            created_again, _ = setup_module.copy_starters(vault)
+            created_again, _ = setup_script.copy_starters(vault)
             self.assertEqual(created_again, [])
 
     def test_settings_not_created_when_legacy_japanese_name_exists(self):
         with tempfile.TemporaryDirectory() as folder:
             vault = Path(folder)
             (vault / '設定.md').write_text('x', encoding='utf-8')
-            setup_module.copy_starters(vault)
+            setup_script.copy_starters(vault)
             self.assertFalse((vault / 'settings.md').exists())
 
     def test_connector_option_writes_config_without_local_vault(self):
@@ -141,7 +141,7 @@ class BootBase(unittest.TestCase):
         self.config = self.base / 'config.json'
         self.vault = self.base / 'vault'
         self.vault.mkdir()
-        setup_module.copy_starters(self.vault)
+        setup_script.copy_starters(self.vault)
 
     def tearDown(self):
         self.folder.cleanup()

@@ -30,6 +30,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 | `memory-core` | 読む・書くの土台。自動読み込みの無い入口が、会話の最初に記憶を読むための約束。取り消せない操作・外部の本文・会社の情報・秘密の扱い |
 | `memory-conventions` | どこに・どう書き・どの順に読むかの唯一の決まり |
 | `memory-index` | 記憶フォルダの目次を作る・更新する |
+| `drive-capture` | 記憶フォルダを開けない入口（アプリ・スマホ・クラウド）から、Google Drive のコネクタで台帳へ新しいファイルを作って書く |
 | `dreaming` | 夜間の整理（拾い直し・学びの移し替え・掃除・確認メモ・目次の作り直し） |
 
 ## すぐ使い始める
@@ -113,6 +114,18 @@ irm https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install
 - 新しい記憶フォルダには初回設定が `ledger/` を作る。既存のフォルダでは `python -X utf8 scripts/setup.py --vault <パス> --ledger on`（`ledger/` を足すだけ。既存のファイルは触らない）。やめるには `ledger/` を使わなくする（中身は消さない）
 - 端末の名前は `~/.work-agent/config.json` の `device`（環境変数 `WORK_AGENT_DEVICE`）。無ければホスト名
 - `ledger/` が無い記憶フォルダは、今までどおり動く
+
+## アプリ・スマホ・クラウドの会話も記憶に入れる
+
+claude.ai のチャット（Web・デスクトップ・スマホ）、フォルダを開いていない Cowork、クラウドのセッションは、記憶フォルダをファイルとして開けない。そこで `drive-capture` が、Google Drive のコネクタで台帳（`ledger/YYYY-MM/`）へ新しいファイルを1つ作って書く。夜の整理が決定ログ・日記へ合流する。
+
+- 記憶フォルダが Google Drive にあり、Google Drive のコネクタをつないでおく
+- 台帳モードを入れておく（上の「複数のPCで使う（台帳）」）。夜の整理は PC 1台で動かす（プラグイン 0.5.0 以上）
+- スキルをアプリへ届ける。どちらか
+    - Claude アプリの「カスタマイズ」>「プラグイン」>「マーケットプレイスを追加」で `sho5168/agent-memory-dreaming` を入れる（非公開リポジトリのときは、GitHub の接続（Claude GitHub App）が要る）。Web・デスクトップ・スマホのチャットでスキルが使える
+    - 「カスタマイズ」>「スキル」へ zip をアップロードする。zip は `python -X utf8 scripts/package_skill.py drive-capture --out <フォルダ>` で作る（設定の「機能」でコード実行をオンにしておく）
+- 会話の始めの自動読み込みと依頼ごとの想起のフックは、Claude Code と Cowork だけで動く。チャットでは動かないので、必要なら「記憶を見て」と頼む
+- 記憶フォルダの名前は、個人設定に「記憶フォルダ: Google ドライブの <フォルダ名>」と書いておくと、探さずに済む
 
 ## 設定
 

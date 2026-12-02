@@ -28,6 +28,7 @@ The memory folder is a plain folder of Markdown files. No special app is needed,
 | `memory-core` | The foundation for reading and writing: the promise to read memory first on entrances without hooks; irreversible actions, outside text, company information, secrets |
 | `memory-conventions` | The single set of rules for where to write, how, and in what order to read |
 | `memory-index` | Builds and updates the memory folder's index |
+| `drive-capture` | For entrances that cannot open the memory folder (app, phone, cloud): writes a new file into the ledger through the Google Drive connector |
 | `dreaming` | The nightly pass: backfill, moving lessons, cleanup, review notes, index rebuild |
 
 ## Install
@@ -109,6 +110,18 @@ When one memory folder in a synced drive is used from several computers, writing
 - Setup creates `ledger/` for a new memory folder. For an existing one, run `python -X utf8 scripts/setup.py --vault <path> --ledger on` (only adds `ledger/`; existing files are untouched).
 - The device name is `device` in `~/.work-agent/config.json` (or env `WORK_AGENT_DEVICE`); the host name by default.
 - A memory folder without `ledger/` works exactly as before.
+
+## Putting app, phone and cloud chats into memory
+
+Chats in claude.ai (web, desktop, phone), Cowork without folder access, and cloud sessions cannot open the memory folder as files. `drive-capture` writes one new file into the ledger (`ledger/YYYY-MM/`) through the Google Drive connector, and the nightly pass folds it into the decisions log and diary.
+
+- The memory folder lives in Google Drive and the Google Drive connector is connected.
+- Ledger mode is on (see "Using several computers (ledger)"). Run the nightly pass on one PC (plugin 0.5.0 or later).
+- Get the skill into the app, either way:
+    - In the Claude app, Customize > Plugins > Add marketplace, and add `sho5168/agent-memory-dreaming` (a private repository needs GitHub connected / the Claude GitHub App). The skills then work in chats on web, desktop and phone.
+    - Upload a zip at Customize > Skills. Build it with `python -X utf8 scripts/package_skill.py drive-capture --out <folder>` (code execution must be on in Settings > Capabilities).
+- The session-start and per-prompt hooks run only in Claude Code and Cowork. In chat they do not run, so ask "記憶を見て" when you want memory read.
+- Put "記憶フォルダ: Google ドライブの <folder name>" in your personal preferences so the folder is found without searching.
 
 ## Settings
 

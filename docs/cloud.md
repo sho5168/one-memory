@@ -18,6 +18,10 @@ python3 -X utf8 "${dir}scripts/setup.py" --connector "Google Drive の AgentMemo
 - 設定ファイル（`~/.work-agent/config.json`）が既にあれば、確認なしには書き換えない
 - 最初のファイルは、会話で「設定を始める」と言ったときに、setup 手順書がコネクタ経由で作る
 
+## クラウドの会話から記憶へ書く（drive-capture）
+
+クラウドのセッションは、記憶フォルダをファイルとして開けないことが多い。Google Drive のコネクタがあれば、`drive-capture` が台帳（`ledger/YYYY-MM/`）へ新しいファイルを1つ作って書く。夜の整理が PC で決定ログ・日記へ合流する。台帳モードが要る（README の「複数のPCで使う（台帳）」）。セッション開始の自動読み込みは、記憶フォルダを開けないときは動かない。
+
 ## リポジトリで自動に入れる（`.claude/settings.json`）
 
 チームのリポジトリに次を置くと、そのリポジトリで Claude Code を開いた人に、プラグインの導入が案内される。
