@@ -26,7 +26,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 
 | スキル | 役割 |
 |---|---|
-| `setup` | 初回設定。記憶フォルダの場所を利用者が選び、設定ファイルと最初の構成を作る。会話の始めの自動読み込み（任意）と夜間の整理の定期実行（任意）を設定する |
+| `setup` | 初回設定。記憶フォルダの場所を利用者が選び、設定ファイルと最初の構成を作る。夜間の整理の定期実行（任意）を設定する（会話の始めの自動読み込みはプラグインのフックが行う） |
 | `memory-core` | 読む・書くの土台。自動読み込みの無い入口が、会話の最初に記憶を読むための約束。取り消せない操作・外部の本文・会社の情報・秘密の扱い |
 | `memory-conventions` | どこに・どう書き・どの順に読むかの唯一の決まり |
 | `memory-index` | 記憶フォルダの目次を作る・更新する |
@@ -51,7 +51,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 /plugin install agent-memory-dreaming@agent-memory-dreaming
 ```
 
-Claude Code を開き直して「**設定を始める**」（`/agent-memory-dreaming:start` でも同じ）。記憶フォルダの場所を選ぶと、フォルダと最初のファイルが作られ、「会話を始めるたびに、記憶フォルダの要点を自動で読み込みますか」と聞かれる。「はい」なら、あなたの Claude の設定（`~/.claude/settings.json`）に1件だけ足す（元は `settings.json.bak` に残る）。断っても、エージェントが会話の始めに自分で記憶フォルダを読む。
+Claude Code を開き直す。初回設定がまだなら、会話の最初にエージェントが「記憶フォルダの設定をいま始めますか」と尋ねるので、「はい」と答えるだけで始まる（「**設定を始める**」や `/agent-memory-dreaming:start` を自分で打ってもよい）。記憶フォルダの場所を選ぶと、フォルダと最初のファイルが作られる。「あとで」と答えれば、その会話では勧められない（次の会話でまた尋ねる）。会話の始めに記憶フォルダの要点を読み込むのは、プラグイン自身のフック（`hooks/hooks.json`）が行うので、あなたの Claude 設定（`~/.claude/settings.json`）には何も足さない。設定済みなのにフォルダを開けないとき（クラウドの同期前など）は、開けないことだけ伝え、設定は勧めない。
 
 ### Codex
 
@@ -152,7 +152,7 @@ python3 -X utf8 scripts/vault_check.py     # 記憶フォルダの構造の点�
 ## やめるとき
 
 ```
-# Claude Code の自動読み込みを登録したときは、先に外す
+# 0.1.x で自動読み込みを登録したときは、先に外す（0.2.0 以降は登録不要）
 python3 -X utf8 ~/.claude/plugins/cache/agent-memory-dreaming/agent-memory-dreaming/<版>/scripts/setup.py --claude-autoload off
 claude plugin uninstall agent-memory-dreaming@agent-memory-dreaming
 ```

@@ -4,7 +4,8 @@
 
 - 記憶フォルダがローカルで読めるとき: 記憶フォルダの場所・設定ファイルの要点・目次・決定ログの新しい行・確認メモの未解決・日記の有無・書く規則。
 - 設定が "vault_access": "connector" のとき: コネクタ経由で目次と決定ログを読む規則と、書く規則（"vault_hint" に場所の説明）。
-- 記憶フォルダが決まっていないとき: 記憶の作業の前に setup 手順書を提案する1行。
+- 記憶フォルダが決まっていない・設定ファイルが無いとき（初回設定が未了）: 会話の最初に利用者へ一言伝えて、初回設定を今始めるか尋ねる短い文脈（NOT_CONFIGURED）。
+  設定済みなのにフォルダが開けないとき（クラウドの同期前など）は、開けないことだけ伝える文脈（設定は勧めない）。判定は setup_state() が1か所で行う。
 - 環境変数 WORK_AGENT_MEMORY_BOOT=0 のときは、記憶の部分を入れない（出力形式の規則だけ入る）。
 - どんな失敗でも会話を止めない（常に終了コード0）。読み取りに時間がかかるときは諦めて出力形式の規則だけ渡す。出力は約6000文字までに切る。
 
@@ -70,8 +71,37 @@ def rules(names=None, banned=None):
 
 RULES = rules()
 
-NOT_CONFIGURED = ('[記憶] 記憶フォルダの場所がまだ決まっていません。利用者自身のこと・「覚えて」・日記など記憶に関わる作業の前に、'
-                  '初回設定（setup 手順書）を利用者に提案すること。場所は利用者が決める（見つかった候補を並べるだけで、おすすめはしない）。')
+NOT_CONFIGURED = ('[記憶] 記憶フォルダの場所がまだ決まっていません（初回設定が済んでいません）。\n'
+                  'この会話の最初に、利用者の最初の依頼に深く入る前に、一言だけ伝えて、今すぐ初回設定を始めるかを尋ねること'
+                  '（手順は setup 手順書 agent-memory-dreaming:setup。場所は利用者が決める。候補を並べるだけで、おすすめはしない）。\n'
+                  '「はい」なら、その手順書に従って進める。「いいえ」「あとで」なら、この会話では二度と勧めず、ふつうに依頼に答える。')
+
+
+def unreachable_context(shown):
+    return ('[記憶] 設定された記憶フォルダ（%s）を開けません（フォルダが無い、またはクラウドの同期・ドライブの接続がまだ）。'
+            '初回設定のやり直しは勧めない。記憶に関わる作業の前に、利用者へ一言伝えて場所を確かめること。' % shown)
+
+
+def setup_state():
+    """初回設定が済んでいるかの判定（ここ1か所。LLM には任せない）。(状態, 記憶フォルダの Path か None) を返す。
+    状態: 'ready'（済み。フォルダがあり設定ファイル settings.md／設定.md がある。コネクタ経由の設定も済み）、
+          'not_configured'（未了。場所が決まっていない、またはフォルダはあるが設定ファイルが無い）、
+          'unreachable'（設定はあるのにフォルダを開けない。クラウドの同期前など。設定を勧めない）。"""
+    env_vault = (os.environ.get('WORK_AGENT_VAULT') or '').strip()
+    if not env_vault and work_config.vault_access() == 'connector':
+        return 'ready', None
+    try:
+        vault = work_config.vault_path()
+    except work_config.VaultNotConfigured:
+        return 'not_configured', None
+    try:
+        if not vault.is_dir():
+            return 'unreachable', vault
+        if not any((vault / name).is_file() for name in SETTINGS_NAMES):
+            return 'not_configured', vault
+    except OSError:
+        return 'unreachable', vault
+    return 'ready', vault
 
 
 def clip(text, limit):
@@ -205,8 +235,7 @@ def local_context(vault, today=None, host=None):
     today = today or date.today()
     shown = clip(str(vault), 300)
     if not vault.is_dir():
-        return ('[記憶] 設定された記憶フォルダ（%s）を開けません（フォルダが無い、または同期が終わっていない）。'
-                '記憶の作業の前に、場所を利用者に確かめ、必要なら初回設定（setup 手順書）を提案すること。' % shown)
+        return unreachable_context(shown)
     head = '[記憶フォルダ] 場所: %s（会話の最初に、下の要点を前提にする。詳しくは必要なファイルだけ開く）' % shown
     names = vault_names.load(vault)
     confidential = vault_settings.load(vault)
@@ -232,14 +261,14 @@ def connector_context(hint):
 
 
 def memory_context(today=None, host=None):
-    """記憶の部分の文脈（出力形式の規則は含まない）。記憶フォルダが決まっていなければ setup の提案を返す。"""
-    env_vault = (os.environ.get('WORK_AGENT_VAULT') or '').strip()
-    if not env_vault and work_config.vault_access() == 'connector':
-        return connector_context(work_config.vault_hint())
-    try:
-        vault = work_config.vault_path()
-    except work_config.VaultNotConfigured:
+    """記憶の部分の文脈（出力形式の規則は含まない）。初回設定が未了なら、設定を始める提案の文脈を返す。"""
+    state, vault = setup_state()
+    if state == 'not_configured':
         return NOT_CONFIGURED
+    if state == 'unreachable':
+        return unreachable_context(clip(str(vault), 300))
+    if vault is None:
+        return connector_context(work_config.vault_hint())
     return local_context(vault, today, host)
 
 

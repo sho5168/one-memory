@@ -223,11 +223,7 @@ if ($OverwriteConfig) { $SetupArgs += '--overwrite-config' }
 Py (Join-Path $Scripts 'setup.py') @SetupArgs
 if ($LASTEXITCODE -ne 0) { Die "初回設定が終わらなかった。もう一度: python -X utf8 `"$(Join-Path $Scripts 'setup.py')`"" }
 
-# --- 会話の始めの自動読み込み（Claude Code のみ。任意。失敗しても続ける。-NoAutoload で登録しない。やめるときは --claude-autoload off） ---
-if ($Target -eq 'claude-code' -and -not $NoAutoload) {
-    Py (Join-Path $Scripts 'setup.py') --claude-autoload on
-    if ($LASTEXITCODE -ne 0) { Say '  （会話の始めの自動読み込みは登録できなかった。無くても使える。あとで「設定を始める」で登録できる）' }
-}
+# （会話の始めの自動読み込みは、0.2.0 からプラグイン自身のフックが行う。-NoAutoload は互換のために残してあり、何もしない）
 
 # --- 点検 ---
 if (-not $NoDoctor) {

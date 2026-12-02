@@ -129,8 +129,11 @@ class HookFiles(unittest.TestCase):
             self.script_in(entry['command'])
             self.assertIn('--host cursor --format cursor', entry['command'])
 
-    def test_claude_hooks_are_not_in_the_plugin(self):
-        self.assertFalse((ROOT / 'hooks' / 'hooks.json').exists())
+    def test_claude_plugin_hook_runs_memory_boot(self):
+        hooks = load('hooks/hooks.json')
+        command = hooks['hooks']['SessionStart'][0]['hooks'][0]['command']
+        self.assertIn('${CLAUDE_PLUGIN_ROOT}/scripts/memory_boot.py', command)
+        self.assertIn('--host claude-code', command)
         self.assertFalse((ROOT / 'plugins').exists())
 
 

@@ -4,6 +4,8 @@
 プラグインの版が変わっても場所が変わらないように、プラグインのキャッシュの外に置く。
 
 プラグイン（agent-memory-dreaming）の scripts/memory_boot.py を探して、同じ引数・標準入力で実行し、出力をそのまま渡す。
+プラグイン本体に hooks/hooks.json がある版（0.2.0 以降）では、プラグインのフックが同じ文脈を渡すので、二重にならないよう何も出さない
+（この起動役は、古い登録の残りを無害にするためだけに残してある。外すには setup.py --claude-autoload off）。
 どんな失敗でも会話を止めない（常に終了コード0・何も出さない）。待つのは約4.5秒まで（フックの上限は5秒）。
 
 探す順:
@@ -65,6 +67,10 @@ def find_script():
 def main():
     script = find_script()
     if script is None:
+        return
+    # プラグイン自身のフック（hooks/hooks.json）が会話の始めに読み込むので、ここでも出すと二重になる。出さない
+    # （hooks/hooks.json が無い古い版のプラグインのときだけ、この起動役が働く。WORK_AGENT_FORCE_LAUNCHER=1 で強制）
+    if (script.parent.parent / 'hooks' / 'hooks.json').is_file() and os.environ.get('WORK_AGENT_FORCE_LAUNCHER') != '1':
         return
     try:
         data = sys.stdin.buffer.read() if not sys.stdin.isatty() else b''

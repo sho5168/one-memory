@@ -1,0 +1,17 @@
+{
+  "description": "セッション開始で、記憶フォルダの要点と書く規則と出力形式の規則を入れる。初回設定が済んでいなければ、設定を始めるか利用者に尋ねる文脈を入れる（Claude Code 用。どの失敗でも会話を止めない）。",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_boot.py\" --host claude-code 2>/dev/null || py -3 -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_boot.py\" --host claude-code 2>/dev/null || python -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_boot.py\" --host claude-code 2>/dev/null || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

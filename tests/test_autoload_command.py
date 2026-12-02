@@ -77,7 +77,7 @@ class DoctorAutoload(unittest.TestCase):
     def test_not_registered_is_ok_but_says_so(self):
         found = doctor.check_autoload(self.config)
         self.assertTrue(found['ok'])
-        self.assertIn('未登録', found['detail'])
+        self.assertIn('プラグインのフック', found['detail'])
 
     def test_registered_command_that_works(self):
         setup.enable_autoload(self.config, out=lambda _l: None)
@@ -95,7 +95,7 @@ class DoctorAutoload(unittest.TestCase):
         self.assertFalse(found['ok'])
         self.assertTrue(found['required'])
         self.assertIn('Python が見つかりません', found['detail'])
-        self.assertIn('--claude-autoload on', found['hint'])
+        self.assertIn('--claude-autoload off', found['hint'])
 
     def test_missing_launcher_is_reported(self):
         self.settings('"%s" -X utf8 "%s/agent-memory-dreaming/boot.py" 2>/dev/null || true' % (Path(sys.executable).as_posix(), self.config.as_posix()))

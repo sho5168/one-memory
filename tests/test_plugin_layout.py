@@ -22,10 +22,8 @@ def tracked_or_present(folder):
 
 
 class Layout(unittest.TestCase):
-    def test_no_claude_hooks_file_at_plugin_root(self):
-        self.assertFalse((ROOT / 'hooks' / 'hooks.json').exists())
-        # 他の入口のフックは残す
-        for relative in ('hooks/codex.json', 'hooks/cursor.json', 'hooks.json'):
+    def test_claude_hooks_file_and_other_entrance_hooks_exist(self):
+        for relative in ('hooks/hooks.json', 'hooks/codex.json', 'hooks/cursor.json', 'hooks.json'):
             self.assertTrue((ROOT / relative).is_file(), relative)
 
     def test_no_plugins_folder_and_single_marketplace_entry(self):
@@ -75,8 +73,14 @@ class Launcher(unittest.TestCase):
         self.assertEqual(done.returncode, 0)
         self.assertEqual(done.stdout, b'')
 
-    def test_passes_through_main_plugin_output_via_env_root(self):
+    def test_silent_when_plugin_has_its_own_hook(self):
         done = self.run_boot({'WORK_AGENT_ROOT': str(ROOT), 'WORK_AGENT_VAULT': '', 'WORK_AGENT_MEMORY_BOOT': '0'},
+                             stdin=json.dumps({'hook_event_name': 'SessionStart'}).encode('utf-8'))
+        self.assertEqual(done.returncode, 0)
+        self.assertEqual(done.stdout, b'')  # hooks/hooks.json があるので、二重に出さない
+
+    def test_passes_through_main_plugin_output_via_env_root(self):
+        done = self.run_boot({'WORK_AGENT_FORCE_LAUNCHER': '1', 'WORK_AGENT_ROOT': str(ROOT), 'WORK_AGENT_VAULT': '', 'WORK_AGENT_MEMORY_BOOT': '0'},
                              stdin=json.dumps({'hook_event_name': 'SessionStart'}).encode('utf-8'))
         self.assertEqual(done.returncode, 0)
         out = json.loads(done.stdout.decode('utf-8'))
@@ -218,7 +222,7 @@ class AutoloadRegistration(unittest.TestCase):
 
     def test_cli_flag_uses_claude_config_dir(self):
         env = dict(os.environ, CLAUDE_CONFIG_DIR=str(self.config))
-        for flag, expect in (('on', True), ('on', True), ('off', False)):
+        for flag, expect in (('on', False), ('off', False)):  # on は何もしない（プラグインのフックが読み込む）
             done = subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'scripts' / 'setup.py'), '--claude-autoload', flag],
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=60)
             self.assertEqual(done.returncode, 0, done.stderr)

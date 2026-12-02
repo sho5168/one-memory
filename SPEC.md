@@ -32,11 +32,11 @@
 | 記憶の土台 | `skills/memory-core` | 読む・書くの約束の土台。自動読み込みの無い入口が会話の最初に記憶を読むための手順と、取り消せない操作・外部の本文・会社の情報・秘密の扱い |
 | 記憶の作法 | `skills/memory-conventions` | 記憶を、どこに・どう書き・どの順に読むかの唯一の決まり。ほかの記憶の手順はすべてこれに従う |
 | 記憶の手順 | `skills/memory-index`・`dreaming`、`scripts/vault_check.py`・`decisions_rollover.py`・`conflict_merge.py` | 目次を保ち、夜間の整理で日々の記録を長期の記憶へ移す |
-| 記憶のエンジン | `scripts/memory_boot.py`・`memory_append.py`・`diary_backfill.py`、`hooks/`・`boot_launcher.py`、`skills/memory-conventions`・`dreaming` | 会話を記憶に変える流れ。読む（セッション開始で自動。Claude Code では、「設定を始める」のときに利用者が選ぶと `setup.py` が利用者の Claude 設定にフックを登録して行い、登録していなければエージェントが自分で読む）→ 書く（会話中にその場で）→ 拾い直す（夜間に書き忘れを補う）→ 育てる（日記から長期の記憶へ移し、目次を作り直す）。どの段も失敗しても会話を止めず、会話の全文は保存しない |
-| 初回設定 | `skills/setup`・`scripts/setup.py`・`doctor.py` | 使い始めに、記憶フォルダの場所を利用者が選び（おすすめを示すが、決めるのは利用者）、設定ファイルと最初の構成を作る。既存のファイルは上書きしない。自動読み込みと夜間の定期実行は、任意で設定する |
+| 記憶のエンジン | `scripts/memory_boot.py`・`memory_append.py`・`diary_backfill.py`、`hooks/`・`boot_launcher.py`、`skills/memory-conventions`・`dreaming` | 会話を記憶に変える流れ。読む（セッション開始で自動。Claude Code ではプラグインのフック `hooks/hooks.json` が行う。初回設定が済んでいなければ、会話の最初に「設定を今始めるか」を尋ねる文脈が入る。済みかどうかの判定は `memory_boot.py` の `setup_state()` が行い、エージェントには任せない。設定済みなのにフォルダを開けないとき（クラウドの同期前など）は、開けないことだけ伝え、設定は勧めない）→ 書く（会話中にその場で）→ 拾い直す（夜間に書き忘れを補う）→ 育てる（日記から長期の記憶へ移し、目次を作り直す）。どの段も失敗しても会話を止めず、会話の全文は保存しない |
+| 初回設定 | `skills/setup`・`scripts/setup.py`・`doctor.py` | 使い始めに、記憶フォルダの場所を利用者が選び（おすすめを示すが、決めるのは利用者）、設定ファイルと最初の構成を作る。既存のファイルは上書きしない。夜間の定期実行は、任意で設定する（会話の始めの自動読み込みはプラグインのフックが行うので、設定の質問に含めない） |
 | 雛形 | `templates/`・`examples/` | 使い始めの記憶フォルダと設定ファイルのひな形、見本の記憶フォルダ |
 | 環境の差を吸収する層 | `scripts/work_config.py`・`work_host.py`・`file_lock.py`・`storage_roots.py`、`hooks/` | 実行環境（Claude Code・Antigravity・Codex・Cursor）、OS、保存先の違いをここに閉じ込め、ほかのスクリプトと手順書を環境から切り離す |
-| 定義ファイル | `.claude-plugin/`（正）・`.antigravity-plugin/`・`.codex-plugin/`・`.cursor-plugin/`・`gemini-extension.json` と `GEMINI.md`・`rules/AGENTS.md`・`hooks.json`・`hooks/`（Claude Code 用のフックは本体のプラグインに置かない。利用者の設定に `setup.py --claude-autoload` が登録する） | 入口ごとに入れるための名札と文脈ファイル。手順書は入口で分けない。名前と版はそろえる |
+| 定義ファイル | `.claude-plugin/`（正）・`.antigravity-plugin/`・`.codex-plugin/`・`.cursor-plugin/`・`gemini-extension.json` と `GEMINI.md`・`rules/AGENTS.md`・`hooks.json`・`hooks/`（Claude Code 用のフックは `hooks/hooks.json`。0.2.0 から本体のプラグインに置く。以前の `setup.py --claude-autoload` で登録した古い読み込みは、`boot_launcher.py` がプラグインのフックを見つけると黙るので二重にならない。外すには `--claude-autoload off`） | 入口ごとに入れるための名札と文脈ファイル。手順書は入口で分けない。名前と版はそろえる |
 
 使い方の説明は `README.md`（日本語）と `README.en.md`（英語）。定期実行の作り方は `docs/scheduling.md`。
 

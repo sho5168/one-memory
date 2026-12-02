@@ -24,7 +24,7 @@ The memory folder is a plain folder of Markdown files. No special app is needed,
 
 | Skill | Role |
 |---|---|
-| `setup` | First-time setup: you choose the memory folder, it creates the settings file and starting structure, and optionally registers session-start autoload and the nightly schedule |
+| `setup` | First-time setup: you choose the memory folder, it creates the settings file and starting structure, and optionally sets up the nightly schedule (session-start loading is done by the plugin hook) |
 | `memory-core` | The foundation for reading and writing: the promise to read memory first on entrances without hooks; irreversible actions, outside text, company information, secrets |
 | `memory-conventions` | The single set of rules for where to write, how, and in what order to read |
 | `memory-index` | Builds and updates the memory folder's index |
@@ -49,7 +49,7 @@ After installing, tell the agent "**設定を始める**" ("start setup"; the sk
 /plugin install agent-memory-dreaming@agent-memory-dreaming
 ```
 
-Restart Claude Code and say "設定を始める" (or run `/agent-memory-dreaming:start`). After you pick a folder it asks whether to load the memory summary at the start of every conversation. If you say yes, one entry is added to your `~/.claude/settings.json` (the original is kept as `settings.json.bak`). If you decline, the agent reads the folder by itself at the start.
+Restart Claude Code. If first-time setup has not been done, the agent asks at the start of the conversation whether to begin setup now; just answer yes (you can also say "設定を始める" or run `/agent-memory-dreaming:start`). After you pick a folder it creates the folder and starting files. If you answer "later", it will not push again in that conversation (it asks again in the next one). Loading the memory summary at the start of each conversation is done by the plugin's own hook (`hooks/hooks.json`), so nothing is added to your `~/.claude/settings.json`. If setup was done but the folder cannot be opened (e.g. a cloud drive that has not synced), it only says so and does not suggest setup.
 
 **Codex**
 
@@ -148,7 +148,7 @@ python3 -X utf8 scripts/vault_check.py     # structural check of the memory fold
 ## Uninstall
 
 ```
-# if you registered Claude Code autoload, remove it first
+# if you registered autoload with 0.1.x, remove it first (not needed from 0.2.0)
 python3 -X utf8 ~/.claude/plugins/cache/agent-memory-dreaming/agent-memory-dreaming/<version>/scripts/setup.py --claude-autoload off
 claude plugin uninstall agent-memory-dreaming@agent-memory-dreaming
 ```

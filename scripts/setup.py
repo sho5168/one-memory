@@ -4,7 +4,7 @@
     python -X utf8 scripts/setup.py --vault PATH --host claude-code --yes   # 対話なし
     python -X utf8 scripts/setup.py --connector "Google Drive の AgentMemory/" --yes   # コネクタ経由の記憶フォルダを設定に書く
     python -X utf8 scripts/setup.py --vault PATH --dry-run   # 何も書かず、作る予定だけを表示する
-    python -X utf8 scripts/setup.py --claude-autoload on    # Claude Code: 会話の始めに記憶フォルダの要点を自動で読み込む設定を、利用者の settings.json に登録する
+    python -X utf8 scripts/setup.py --claude-autoload on    # （0.2.0 以降は何もしない。プラグインのフックが読み込む）旧: 会話の始めに記憶フォルダの要点を自動で読み込む設定を、利用者の settings.json に登録する
     python -X utf8 scripts/setup.py --claude-autoload off   # 上の登録を外す（やめるとき）
     python -X utf8 scripts/setup.py self-test             # 一時フォルダでの自己点検
 
@@ -645,11 +645,15 @@ def main(argv=None):
     parser.add_argument('--dry-run', action='store_true', help='何も書かず、作る予定だけを表示する')
     parser.add_argument('--overwrite-config', action='store_true', help='既存の設定ファイルの記憶フォルダを書き換える')
     parser.add_argument('--claude-autoload', choices=['on', 'off'],
-                        help='Claude Code: 会話の始めに記憶フォルダの要点を自動で読み込む設定を、利用者の settings.json に登録する(on)・外す(off)。これだけを行う')
+                        help='Claude Code: on は何もしない（0.2.0 以降はプラグインのフックが読み込む）。off は、以前に利用者の settings.json へ登録した読み込みを外す')
     args = parser.parse_args(argv)
     if args.claude_autoload:
         try:
-            enable_autoload() if args.claude_autoload == 'on' else disable_autoload()
+            if args.claude_autoload == 'on':
+                print('0.2.0 から、会話の始めの読み込みはプラグイン自身のフック（hooks/hooks.json）が行うので、登録は要りません（何も変えていません）。'
+                      '以前の登録が残っているときは、--claude-autoload off で外せます（残っていても二重には出ません）。')
+            else:
+                disable_autoload()
         except (SetupError, OSError) as error:
             sys.stderr.write(str(error) + '\n')
             return 1

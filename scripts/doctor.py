@@ -180,7 +180,7 @@ def check_hooks():
     return item('hooks', label, True, 'additionalContext %d 文字' % len(special['additionalContext']))
 
 
-AUTOLOAD_FIX = ('「設定を始める」と話しかけると、登録し直せる。自分で行うなら: ' + 'python3 -X utf8 "%s" --claude-autoload on' % (ROOT / 'scripts' / 'setup.py')
+AUTOLOAD_FIX = ('以前の登録が壊れている。外すなら（外しても、プラグインのフックが読み込む）: ' + 'python3 -X utf8 "%s" --claude-autoload off' % (ROOT / 'scripts' / 'setup.py')
                 + '（python3 が無い PC では python か py -3 で実行する）')
 VERSION_PROBE = 'import sys; print(sys.version_info[0] * 100 + sys.version_info[1])'
 SEGMENT = re.compile(r'^(?:\w+="[^"]*"\s+)?(?P<exe>"[^"]+"|py -3|\S+)\s+-X\s+utf8\s+(?P<script>"[^"]+")')
@@ -239,7 +239,9 @@ def check_autoload(config_dir=None):
     except setup.SetupError as error:
         return item('autoload', label, True, 'Claude の設定ファイルを読めないので確認できない（%s）' % error, required=False)
     if command is None:
-        return item('autoload', label, True, '未登録（「設定を始める」で登録できる。登録しなくても、会話の始めにエージェントが記憶フォルダを読む）', required=False)
+        if (ROOT / 'hooks' / 'hooks.json').is_file():
+            return item('autoload', label, True, 'プラグインのフック（hooks/hooks.json）が会話の始めに読み込む。個別の登録は要らない（初回設定の前は、設定の案内が入る）', required=False)
+        return item('autoload', label, True, '未登録（登録しなくても、会話の始めにエージェントが記憶フォルダを読む）', required=False)
     working, problems = inspect_command(command)
     shell = hook_shell()
     if shell:
@@ -247,6 +249,7 @@ def check_autoload(config_dir=None):
         env = dict(os.environ)
         env['PYTHONUTF8'] = '1'
         env.pop('WORK_AGENT_MEMORY_BOOT', None)
+        env['WORK_AGENT_FORCE_LAUNCHER'] = '1'  # 起動役は、プラグインのフックがあると黙る。ここは古い登録が動くかだけを見る
         try:
             done = subprocess.run([shell, '-c', command], input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=30)
             out = json.loads(done.stdout.decode('utf-8'))

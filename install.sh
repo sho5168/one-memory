@@ -25,7 +25,7 @@ usage() {
   --yes                確認に「はい」と答える（対話なし。場所は --vault PATH で必ず指定する）
   --overwrite-config   既存の設定ファイルの記憶フォルダを書き換える
   --no-doctor          最後の点検を行わない
-  --no-autoload        Claude Code の会話の始めの自動読み込み（setup.py --claude-autoload on）を登録しない
+  --no-autoload        （互換のため残してある。0.2.0 から会話の始めの読み込みはプラグインのフックが行うので、何もしない）
   -h, --help           この説明
 USAGE
 }
@@ -249,14 +249,7 @@ run_setup() {
 }
 run_setup || die "初回設定が終わらなかった。もう一度: $PY -X utf8 \"$PLUGIN_DIR/scripts/setup.py\""
 
-# --- 会話の始めの自動読み込み（Claude Code のみ。任意。失敗しても続ける。--no-autoload で登録しない。やめるときは --claude-autoload off） ---
-if [ "$HOST" = "claude-code" ] && [ "$AUTOLOAD" = 1 ]; then
-  if "$PY" -X utf8 "$PLUGIN_DIR/scripts/setup.py" --claude-autoload on; then
-    :
-  else
-    say "  （会話の始めの自動読み込みは登録できなかった。無くても使える。あとで「設定を始める」で登録できる）"
-  fi
-fi
+# （会話の始めの自動読み込みは、0.2.0 からプラグイン自身のフックが行う。--no-autoload は互換のために残してあり、何もしない）
 
 # --- 点検 ---
 if [ "$DOCTOR" = 1 ]; then
