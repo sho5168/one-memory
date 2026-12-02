@@ -1,0 +1,153 @@
+"""記憶フォルダの設定ファイル（settings.md。旧名の 設定.md も読める）から、起点ファイルとフォルダの「実名」を読む共通モジュール。
+
+- 「起点ファイルの実名」の表: 目次・決定ログ・確認メモ・目標・日記フォルダ・アーカイブフォルダ
+- 「テーマ別フォルダの構成」の表: 置く先に書かれたフォルダ（例: Personal/・Study/・Work/）
+- セルに注記が付いていてもよい（例: 「memory.md（作り方は…）」）。最初の .md か / で終わるパス風の語を実名にする。
+- 書いていない・空・「（例」を含む（雛形のまま）ときは未設定として、既定名にもどる。
+- 読み取り専用。標準ライブラリだけ。
+"""
+import re
+from pathlib import Path
+
+# 設定ファイルの名前。settings.md が先（既定）。旧名の 設定.md も、あれば読む。
+SETTINGS_NAMES = ('settings.md', '設定.md')
+
+# 役割 -> (キー, 既定名)。フォルダの既定名は末尾の / なしで持つ。
+ROLES = {
+    '目次': ('index', 'index.md'),
+    '決定ログ': ('decisions', 'decisions.md'),
+    '確認メモ': ('review', 'review-notes.md'),
+    '目標': ('goal', 'GOAL.md'),
+    '日記フォルダ': ('diary', 'diary'),
+    'アーカイブフォルダ': ('archive', 'archive'),
+}
+FOLDER_KEYS = ('diary', 'archive')
+DEFAULT_THEME_FOLDERS = ('profile', 'work', 'research')
+NAMES_HEADING = '起点ファイルの実名'
+THEMES_HEADING = 'テーマ別フォルダの構成'
+
+_FILE_TOKEN = re.compile(r'[^\s（）()「」『』、，,；;|`*]+\.md')
+_DIR_TOKEN = re.compile(r'[^\s（）()「」『』、，,；;|`*]+/')
+
+
+def defaults():
+    return dict((key, default) for key, default in ROLES.values())
+
+
+def settings_file(vault):
+    for name in SETTINGS_NAMES:
+        path = Path(vault) / name
+        if path.is_file():
+            return path
+    return None
+
+
+def _cells(line):
+    line = line.strip()
+    if not line.startswith('|'):
+        return None
+    return [c.strip() for c in line.strip('|').split('|')]
+
+
+def _tables(text):
+    """見出し（## …）ごとの表の行 {見出し: [[セル, …], …]}。区切り行と見出し行は含めない（先頭の行は見出し行として除く）。"""
+    sections, heading, rows = {}, None, []
+    for line in text.splitlines():
+        if line.startswith('## '):
+            heading, rows = line[3:].strip(), []
+            sections[heading] = rows
+            continue
+        cells = _cells(line)
+        if heading is None or cells is None:
+            continue
+        if all(re.fullmatch(r':?-{2,}:?', c) for c in cells if c) and any(cells):
+            continue
+        rows.append(cells)
+    return sections
+
+
+def _section(sections, prefix):
+    for heading, rows in sections.items():
+        if heading.startswith(prefix):
+            return rows
+    return None
+
+
+def _is_unset(cell):
+    return not cell or '（例' in cell or '(例' in cell
+
+
+def first_path(cell, folder=False):
+    """セルの文章から、最初のパス風の語を返す（無ければ None）。folder=True は末尾の / を取って返す。"""
+    if _is_unset(cell):
+        return None
+    cell = cell.replace('`', '')
+    if folder:
+        found = _DIR_TOKEN.search(cell)
+        if found:
+            return found.group(0).strip('/') or None
+        return None
+    found = _FILE_TOKEN.search(cell)
+    return found.group(0) if found else None
+
+
+def all_folders(cell):
+    if _is_unset(cell):
+        return []
+    return [t.strip('/') for t in _DIR_TOKEN.findall(cell.replace('`', '')) if t.strip('/')]
+
+
+def parse(text):
+    """設定ファイルの本文から {名前のキー: 実名, 'themes': [フォルダ, …], 'has_theme_table': bool, 'declared': {キー, …}} を返す。"""
+    result = defaults()
+    declared = set()
+    sections = _tables(text or '')
+    rows = _section(sections, NAMES_HEADING) or []
+    for cells in rows:
+        if len(cells) < 2 or cells[0] not in ROLES:
+            continue
+        key, _ = ROLES[cells[0]]
+        value = first_path(cells[1], folder=key in FOLDER_KEYS)
+        if value:
+            result[key] = value
+            declared.add(key)
+    themes, theme_rows = [], []
+    for cells in _section(sections, THEMES_HEADING) or []:
+        if len(cells) < 2:
+            continue
+        folders = all_folders(cells[1])
+        if folders:
+            theme_rows.append((cells[0], folders))
+        for folder in folders:
+            if folder not in themes:
+                themes.append(folder)
+    result['themes'] = themes
+    result['theme_rows'] = theme_rows
+    result['has_theme_table'] = bool(themes)
+    result['declared'] = declared
+    return result
+
+
+def load(vault):
+    """記憶フォルダの設定ファイルから実名を読む。設定ファイルが無い・読めないときは既定名。settings に設定ファイルの場所を入れる。"""
+    path = settings_file(vault) if vault else None
+    text = ''
+    if path is not None:
+        try:
+            text = path.read_bytes().decode('utf-8', 'replace').lstrip('﻿')
+        except OSError:
+            path = None
+    names = parse(text)
+    names['settings_file'] = path
+    return names
+
+
+def theme_hint(names):
+    """本人の仕事のこと（進め方・好み・関わる人）を置くフォルダの案内。設定の表があればそれ、無ければ既定の profile/。"""
+    rows = names.get('theme_rows') or []
+    if not rows:
+        return 'profile/'
+    for label, folders in rows:
+        if re.search(r'好み|価値観|習慣|本人|人', label):
+            return folders[0] + '/'
+    return '／'.join(t + '/' for t in names['themes'])

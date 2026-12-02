@@ -1,0 +1,87 @@
+"""Claude Code の SessionStart の起動役。
+
+「設定を始める」のときに利用者が選ぶと、setup.py がこのファイルを ~/.claude/agent-memory-dreaming/boot.py に写し、利用者の Claude 設定（settings.json）のフックから呼ぶ。
+プラグインの版が変わっても場所が変わらないように、プラグインのキャッシュの外に置く。
+
+プラグイン（agent-memory-dreaming）の scripts/memory_boot.py を探して、同じ引数・標準入力で実行し、出力をそのまま渡す。
+どんな失敗でも会話を止めない（常に終了コード0・何も出さない）。待つのは約4.5秒まで（フックの上限は5秒）。
+
+探す順:
+  1. 環境変数 WORK_AGENT_ROOT（プラグインのフォルダ）
+  2. ~/.claude/plugins/cache/*/agent-memory-dreaming/*/scripts/memory_boot.py（いちばん新しい版・新しい更新日時）
+  3. ~/.claude/plugins/marketplaces/*/scripts/memory_boot.py（その親に .claude-plugin/plugin.json があり name が agent-memory-dreaming のもの）
+  CLAUDE_CONFIG_DIR があれば ~/.claude の代わりにそれを使う。
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+MAIN_NAME = 'agent-memory-dreaming'
+BUDGET_SECONDS = 4.5
+
+
+def config_dir():
+    env = os.environ.get('CLAUDE_CONFIG_DIR')
+    return Path(env) if env else Path.home() / '.claude'
+
+
+def version_key(path):
+    """.../agent-memory-dreaming/<版>/scripts/memory_boot.py の <版> を、数の並びにして比べられるようにする。"""
+    numbers = tuple(int(n) for n in re.findall(r'\d+', path.parent.parent.name)[:4])
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        mtime = 0
+    return (numbers, mtime)
+
+
+def is_main_plugin(folder):
+    try:
+        data = json.loads((folder / '.claude-plugin' / 'plugin.json').read_text(encoding='utf-8'))
+        return data.get('name') == MAIN_NAME
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def find_script():
+    root = os.environ.get('WORK_AGENT_ROOT')
+    if root:
+        candidate = Path(root) / 'scripts' / 'memory_boot.py'
+        if candidate.is_file():
+            return candidate
+    base = config_dir() / 'plugins'
+    cached = [p for p in base.glob('cache/*/%s/*/scripts/memory_boot.py' % MAIN_NAME) if p.is_file()]
+    if cached:
+        return max(cached, key=version_key)
+    for candidate in sorted(base.glob('marketplaces/*/scripts/memory_boot.py')):
+        if candidate.is_file() and is_main_plugin(candidate.parent.parent):
+            return candidate
+    return None
+
+
+def main():
+    script = find_script()
+    if script is None:
+        return
+    try:
+        data = sys.stdin.buffer.read() if not sys.stdin.isatty() else b''
+    except (OSError, ValueError):
+        data = b''
+    env = dict(os.environ)
+    env['PYTHONUTF8'] = '1'
+    done = subprocess.run([sys.executable, '-X', 'utf8', str(script)] + sys.argv[1:], input=data,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, timeout=BUDGET_SECONDS)
+    if done.returncode == 0 and done.stdout:
+        sys.stdout.buffer.write(done.stdout)
+        sys.stdout.buffer.flush()
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except BaseException:  # どんな失敗でも会話を止めない
+        pass
+    sys.exit(0)

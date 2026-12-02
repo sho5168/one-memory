@@ -1,0 +1,11 @@
+{
+  "agent-memory-dreaming": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 -X utf8 ./scripts/memory_boot.py --host antigravity --format antigravity 2>/dev/null || py -3 -X utf8 ./scripts/memory_boot.py --host antigravity --format antigravity 2>/dev/null || python -X utf8 ./scripts/memory_boot.py --host antigravity --format antigravity 2>/dev/null || echo {}",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,215 @@
+"""実行環境（host）ごとの違いを閉じ込める層。
+
+host は work_config.host()（環境変数 WORK_AGENT_HOST／設定の "host"。claude-code / antigravity / codex / cursor）。
+入口ごとの違いをこの層に閉じ込める。呼び出し側（diary_backfill.py・doctor.py）は入口の違いを意識しない。
+
+- 会話の記録の読み取り: その日に始まった応答回（activity_turns。作業フォルダ cwd も付く）。読めるのは claude-code だけ。他の入口は HostError（理由つき）
+- このプラグインの入っていそうな場所（plugin_dirs）: doctor や案内が使う
+
+会話ログ: ~/.claude/projects/<プロジェクト>/*.jsonl（JSON Lines）を読む。環境変数 CLAUDE_CONFIG_DIR があればそこを使う。
+  形式は公開仕様ではなく推測を含む。読めない形（時刻や種別が1件も読み取れない等）に当たったときは、
+  理由つきの HostError で止まる。一部の行だけ読めないときは読み飛ばし、notes に件数を返す。
+"""
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import time
+
+import work_config
+
+INTERRUPT_PREFIX = '[Request interrupted by user'
+IN_PROGRESS_SECONDS = 300
+
+
+class HostError(ValueError):
+    """この環境の会話ログ・導入先を読み取れないとき（理由つき）。"""
+
+
+# ---- 名前・指標 ------------------------------------------------------------------
+
+def name():
+    return work_config.host()
+
+
+def home(host=None):
+    """host の設定フォルダ（CLAUDE_CONFIG_DIR か ~/.claude）。"""
+    return Path(os.environ.get('CLAUDE_CONFIG_DIR') or Path.home() / '.claude')
+
+
+def _check(host):
+    host = host or name()
+    if host not in work_config.HOSTS:
+        raise HostError('知らない入口です: %s（%s のどれか）' % (host, ' / '.join(work_config.HOSTS)))
+    return host
+
+
+def plugin_dirs(host=None):
+    """このプラグインが入っていそうな場所の候補（存在するものだけ。新しい版が後ろ）。"""
+    host = _check(host)
+    if host == 'antigravity':
+        found = [Path.home() / '.gemini' / 'config' / 'plugins' / 'agent-memory-dreaming']
+    elif host == 'cursor':
+        found = [Path.home() / '.cursor' / 'plugins' / 'local' / 'agent-memory-dreaming']
+    else:
+        if host == 'codex':
+            base = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
+        else:
+            base = home(host)
+        found = sorted((base / 'plugins' / 'cache' / 'agent-memory-dreaming' / 'agent-memory-dreaming').glob('*'))
+    return [p for p in found if p.is_dir()]
+
+
+# ---- 会話の記録（Claude Code） ---------------------------------------------------
+
+def _timestamp(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.timestamp()
+
+
+def _message_text(entry):
+    message = entry.get('message')
+    content = message.get('content') if isinstance(message, dict) else None
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return '\n'.join(block['text'] for block in content
+                         if isinstance(block, dict) and block.get('type') == 'text' and isinstance(block.get('text'), str))
+    return ''
+
+
+def _is_prompt(entry):
+    """利用者が打った依頼か（ツールの結果・メタ情報・要約・割り込みの印・子エージェントの発言は除く）。"""
+    if entry.get('type') != 'user' or entry.get('isSidechain') or entry.get('isMeta') or entry.get('isCompactSummary'):
+        return False
+    text = _message_text(entry).strip()
+    return bool(text) and not text.startswith(INTERRUPT_PREFIX) and not text.startswith('<local-command')
+
+
+def _claude_files(base, since):
+    root = Path(base) / 'projects'
+    if not root.is_dir():
+        raise HostError('Claude Code の会話ログの場所が見つかりません: %s（CLAUDE_CONFIG_DIR を確認してください）' % root)
+    files = []
+    for path in root.glob('*/*.jsonl'):
+        try:
+            if path.stat().st_mtime >= since:
+                files.append(path)
+        except OSError:
+            continue
+    return sorted(files)
+
+
+def _claude_parse(path):
+    """1つの会話ログから応答回の一覧を作る。戻り値は (turns, 読めなかった行数, 時刻と種別を読めた行数)。"""
+    entries, bad = [], 0
+    with path.open(encoding='utf-8', errors='replace') as stream:
+        for line in stream:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                value = json.loads(line)
+            except ValueError:
+                bad += 1
+                continue
+            if isinstance(value, dict):
+                entries.append(value)
+            else:
+                bad += 1
+    try:
+        modified = path.stat().st_mtime
+    except OSError:
+        modified = 0
+    turns, current, valid, title = [], None, 0, ''
+    for entry in entries:
+        stamp = _timestamp(entry.get('timestamp'))
+        if stamp is None or not isinstance(entry.get('type'), str):
+            continue
+        valid += 1
+        if _is_prompt(entry):
+            text = _message_text(entry).strip()
+            title = title or text[:160]
+            current = dict(thread_id=str(entry.get('sessionId') or path.stem), turn_id=str(entry.get('uuid') or ''),
+                           started_at=stamp, end=stamp, cwd=entry.get('cwd'), user_text=text, assistant_text='',
+                           interrupted=False, answered=False)
+            turns.append(current)
+            continue
+        if current is None:
+            continue
+        if entry['type'] in ('user', 'assistant', 'system'):
+            current['end'] = max(current['end'], stamp)
+        if entry['type'] == 'user' and _message_text(entry).strip().startswith(INTERRUPT_PREFIX):
+            current['interrupted'] = True
+        if entry['type'] == 'assistant' and not entry.get('isSidechain'):
+            text = _message_text(entry).strip()
+            if text:
+                current['assistant_text'] = text
+                current['answered'] = True
+    fallback = next((e.get('cwd') for e in entries if isinstance(e.get('cwd'), str)), None)
+    for turn in turns:
+        turn['title'] = title
+        turn['cwd'] = turn['cwd'] or fallback
+    if turns and time.time() - modified < IN_PROGRESS_SECONDS and not turns[-1]['answered'] and not turns[-1]['interrupted']:
+        turns[-1]['status'] = 'inprogress'
+    for turn in turns:
+        turn.setdefault('status', 'interrupted' if turn['interrupted'] else 'completed' if turn['answered'] else 'failed')
+    return turns, bad, valid
+
+
+def _claude_turns(base, since):
+    """since 以降に更新された会話ログの全応答回と、読み取りの注記。形式が読めなければ HostError。"""
+    files = _claude_files(base, since)
+    turns, notes, unreadable, bad_lines = [], [], [], 0
+    for path in files:
+        try:
+            found, bad, valid = _claude_parse(path)
+        except OSError as error:
+            unreadable.append('%s（%s）' % (path.name, type(error).__name__))
+            continue
+        if valid == 0:
+            unreadable.append('%s（時刻と種別を読み取れる行がありません）' % path.name)
+            continue
+        bad_lines += bad
+        turns.extend(found)
+    if files and len(unreadable) == len(files):
+        raise HostError('Claude Code の会話ログの形式を読み取れません（形式が変わった可能性）: ' + '、'.join(unreadable[:3]))
+    if unreadable:
+        notes.append('読み取れない会話ログを %d 件読み飛ばしました: %s' % (len(unreadable), '、'.join(unreadable[:3])))
+    if bad_lines:
+        notes.append('JSON として読めない行を %d 行読み飛ばしました' % bad_lines)
+    return turns, notes
+
+
+def _claude_activity(base, since, until):
+    found, notes = _claude_turns(base, since)
+    turns = []
+    for turn in found:
+        pending = turn['status'] == 'inprogress'
+        if turn['started_at'] >= until or (not pending and turn['end'] < since):
+            continue
+        turns.append(dict(thread_id=turn['thread_id'], turn_id=turn['turn_id'], started_at=turn['started_at'],
+                          completed_at=None if pending else turn['end'],
+                          duration_ms=None if pending else int(round((turn['end'] - turn['started_at']) * 1000)),
+                          status=turn['status'], source='claude-code', title=turn['title'], cwd=turn.get('cwd'),
+                          user_text=turn['user_text'][:500], assistant_text=turn['assistant_text'][:500]))
+    turns.sort(key=lambda t: (t['started_at'], t['turn_id']))
+    return turns, notes
+
+
+# ---- 会話の記録（切り替え） ------------------------------------------------------
+
+def activity_turns(since, until, home_dir=None, host=None):
+    """日記の拾い直しの元になる応答回（since 以降に終わった・まだ終わっていない・until より前に始まった）と注記。"""
+    host = _check(host)
+    if host != 'claude-code':
+        raise HostError('この入口の会話ログはまだ読めません。会話中の書き込みが基本です')
+    return _claude_activity(home_dir or home(host), since, until)

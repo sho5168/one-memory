@@ -1,0 +1,122 @@
+"""自動読み込みのコマンド（setup.autoload_command）と、doctor が登録済みコマンドそのものを調べること、各入口のフックの py -3 の確認。"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'scripts'))
+
+import doctor  # noqa: E402
+import setup  # noqa: E402
+
+
+class Command(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name)
+
+    def test_embeds_absolute_python_with_spaces_and_fallbacks(self):
+        folder = self.base / '山田 太郎' / 'Python 3'
+        folder.mkdir(parents=True)
+        exe = folder / 'python.exe'
+        exe.write_bytes(b'')
+        script = self.base / '.claude' / 'agent-memory-dreaming' / 'boot.py'
+        command = setup.autoload_command(script, None, python_exe=str(exe))
+        self.assertTrue(command.startswith('"%s" -X utf8 "%s" 2>/dev/null || ' % (exe.as_posix(), script.as_posix())), command)
+        for name in ('python3 -X utf8', 'py -3 -X utf8', 'python -X utf8'):
+            self.assertIn(' || ' + name, command)
+        self.assertTrue(command.endswith(' || true'))
+
+    def test_microsoft_store_alias_and_missing_python_are_not_embedded(self):
+        alias = self.base / 'AppData' / 'Local' / 'Microsoft' / 'WindowsApps' / 'python.exe'
+        alias.parent.mkdir(parents=True)
+        alias.write_bytes(b'')
+        self.assertIsNone(setup.usable_python(str(alias)))
+        real = self.base / 'AppData' / 'Local' / 'Microsoft' / 'WindowsApps' / 'PythonSoftwareFoundation.Python.3.12_x' / 'python.exe'
+        real.parent.mkdir(parents=True)
+        real.write_bytes(b'')
+        self.assertEqual(setup.usable_python(str(real)), real.as_posix())
+        self.assertIsNone(setup.usable_python(str(self.base / 'no' / 'python.exe')))
+        command = setup.autoload_command(self.base / 'b.py', None, python_exe=str(alias))
+        self.assertTrue(command.startswith('python3 -X utf8 '))
+
+    def test_root_prefix_on_every_interpreter(self):
+        command = setup.autoload_command(self.base / 'b.py', self.base / 'plugin')
+        parts = command.split(' || ')[:-1]
+        self.assertTrue(parts)
+        for part in parts:
+            self.assertTrue(part.startswith('WORK_AGENT_ROOT="%s" ' % (self.base / 'plugin').as_posix()), part)
+
+
+class DoctorAutoload(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.config = Path(self.tmp.name) / 'claude config'
+        self.config.mkdir()
+        self.saved = dict(os.environ)
+        os.environ['WORK_AGENT_CONFIG'] = str(Path(self.tmp.name) / 'none.json')
+        os.environ.pop('WORK_AGENT_VAULT', None)
+        os.environ['HOME'] = self.tmp.name
+        os.environ['USERPROFILE'] = self.tmp.name
+        self.addCleanup(self.restore)
+
+    def restore(self):
+        os.environ.clear()
+        os.environ.update(self.saved)
+
+    def settings(self, command):
+        (self.config / 'settings.json').write_text(json.dumps({'hooks': {'SessionStart': [{'hooks': [
+            {'type': 'command', 'command': command}]}]}}), encoding='utf-8')
+
+    def test_not_registered_is_ok_but_says_so(self):
+        found = doctor.check_autoload(self.config)
+        self.assertTrue(found['ok'])
+        self.assertIn('未登録', found['detail'])
+
+    def test_registered_command_that_works(self):
+        setup.enable_autoload(self.config, out=lambda _l: None)
+        found = doctor.check_autoload(self.config)
+        self.assertTrue(found['ok'], found)
+
+    @unittest.skipIf(shutil.which('sh') is None and shutil.which('bash') is None, 'シェルが無い')
+    def test_registered_command_with_missing_python_is_reported(self):
+        script = self.config / 'agent-memory-dreaming' / 'boot.py'
+        script.parent.mkdir(parents=True)
+        script.write_text('print(1)\n', encoding='utf-8')
+        missing = self.config / 'gone' / 'python.exe'
+        self.settings('"%s" -X utf8 "%s/agent-memory-dreaming/boot.py" 2>/dev/null || true' % (missing.as_posix(), self.config.as_posix()))
+        found = doctor.check_autoload(self.config)
+        self.assertFalse(found['ok'])
+        self.assertTrue(found['required'])
+        self.assertIn('Python が見つかりません', found['detail'])
+        self.assertIn('--claude-autoload on', found['hint'])
+
+    def test_missing_launcher_is_reported(self):
+        self.settings('"%s" -X utf8 "%s/agent-memory-dreaming/boot.py" 2>/dev/null || true' % (Path(sys.executable).as_posix(), self.config.as_posix()))
+        found = doctor.check_autoload(self.config)
+        self.assertFalse(found['ok'])
+
+    def test_inspect_command(self):
+        working, problems = doctor.inspect_command('"%s" -X utf8 "%s" 2>/dev/null || python3 -X utf8 "%s" 2>/dev/null || true'
+                                                   % (Path(sys.executable).as_posix(), Path(__file__).as_posix(), Path(__file__).as_posix()))
+        self.assertIn(Path(sys.executable).as_posix(), working)
+        self.assertEqual(problems, [])
+
+
+class OtherHosts(unittest.TestCase):
+    def test_every_host_hook_tries_py_launcher_and_keeps_posix_fallback(self):
+        for name in ('hooks.json', 'hooks/codex.json', 'hooks/cursor.json'):
+            text = (ROOT / name).read_text(encoding='utf-8')
+            self.assertIn('py -3 -X utf8', text, name)
+            self.assertTrue(text.index('python3 -X utf8') < text.index('py -3 -X utf8') < text.index('python -X utf8'), name)
+            json.loads(text)
+
+
+if __name__ == '__main__':
+    unittest.main()

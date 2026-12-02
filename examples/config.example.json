@@ -1,0 +1,4 @@
+{
+  "vault": "/path/to/your/memory-folder",
+  "host": "claude-code"
+}

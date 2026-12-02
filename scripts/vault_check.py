@@ -1,0 +1,319 @@
+"""記憶フォルダの構造の点検（読み取り専用）。夜間の整理（dreaming）の「構造の点検」と、目次の作り直し（memory-index）の突き合わせの材料。
+
+    python -X utf8 scripts/vault_check.py
+    python -X utf8 scripts/vault_check.py --vault <記憶フォルダ> --max-lines 300 --days 31 --index-limit 40
+
+何も書き換えない。結果は JSON で標準出力に出す。直すかどうかの判断と修正は、呼び出し側（AI）が行う。
+
+出力の項目:
+- root_extra: 直下にある、起点ファイル（目次・決定ログ・確認メモ・目標・設定ファイル）と README.md 以外のファイル
+- readme_missing: README.md の無いフォルダ（アーカイブの中の下のフォルダは見ない）
+- readme_mismatch: README の表の先頭の列に書かれたパスが実在しない（listed_missing）／実物が README のどこにも書かれていない（unlisted）
+- oversized: 行数が --max-lines（既定300）を超える .md
+- conflict_copies: 同期の競合コピー（OneDrive の「decisions-PC名.md」・Google ドライブの「decisions (1).md」・Dropbox の「conflicted copy」・「競合」）。
+  mergeable が true のもの（決定ログ・確認メモ・日記）は `conflict_merge.py --apply` で統合する。消さない・root_extra として動かさない
+- duplicates: 同じフォルダにある、コピーの印（「 (1)」「 copy」「のコピー」など）か大文字小文字だけが違う名前のファイルの組（更新日時つき）
+- banned_hits: 設定の「禁止語」を含む行の場所（path・line・words。本文は出さない）。banned_review_lines は、確認メモの先頭へ足す行（すでに未解決で挙がっているものを除く）。
+  storage_warning は、設定の「保存先の区分」が会社が管理なのに記憶フォルダが個人のクラウドにあるときの注意
+- decisions_no_field: 決定ログの「- YYYY-MM-DD」の行のうち、日付の直後に [分野] が無い行
+- decisions_rollover_due: 決定ログのうち --days（既定31）日より古い行の数（月別ファイルへ移す対象）
+- index_lines: 目次の行数と、上限（--index-limit、既定40）を超えているか
+- review_open: 確認メモの「— 未解決」の行の数（矛盾・確認・提案・その他）
+- summary: 上の件数
+
+隠しファイル・隠しフォルダ（. で始まる）は見ない。ファイル名は設定ファイルの実名（vault_names）に従う。
+記憶フォルダがローカルのフォルダでないときは ok を false にして理由（reason）を出し、終了コード 1 で終わる。
+"""
+import argparse
+import os
+import re
+import sys
+from collections import defaultdict
+from datetime import timedelta
+from pathlib import Path
+
+import conflict_merge
+import vault_names
+import vault_settings
+import vault_tools
+
+LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
+PATH_TOKEN = re.compile(r'[^\s|*?"<>:()（）「」『』、，,;；]+(?:/|\.[A-Za-z][A-Za-z0-9]{0,7})')
+RULE_ROW = re.compile(r'^[\s:|-]+$')
+PLACEHOLDER = re.compile(r'YYYY|MM-DD')
+DATED_FILE = re.compile(r'^\d{4}-\d{2}-\d{2}\.md$')
+COPY_SUFFIX = re.compile(r'(?:\s*\(\d+\)|\s*[-_ ]?copy(?:\s*\d+)?|\s*のコピー(?:\s*\(?\d+\)?)?|\s*-\s*コピー)\s*$', re.I)
+COPY_PREFIX = re.compile(r'^(?:copy of |コピー\s*[~～]\s*)', re.I)
+
+
+def visible(name):
+    return not name.startswith('.')
+
+
+def entries(folder):
+    try:
+        return sorted((p for p in Path(folder).iterdir() if visible(p.name)), key=lambda p: p.name)
+    except OSError:
+        return []
+
+
+def walk_dirs(root, archive_name):
+    """(全フォルダ, README を見るフォルダ)。どちらも記憶フォルダからの相対パス。README の対象はアーカイブの中の下のフォルダを除く。"""
+    everything, for_readme = [], []
+    pending = [Path('.')]
+    while pending:
+        current = pending.pop(0)
+        for child in entries(root / current):
+            if not child.is_dir():
+                continue
+            rel = current / child.name
+            everything.append(rel)
+            inside_archive = current != Path('.') and rel.parts[0] == archive_name
+            if not inside_archive:
+                for_readme.append(rel)
+            pending.append(rel)
+    return sorted(everything), sorted(for_readme)
+
+
+def readme_tokens(text):
+    """README の表の先頭の列から、パス風の語（拡張子つきのファイル名・末尾が / の名前）を順に拾う。"""
+    found = []
+    for line in text.split('\n'):
+        line = line.strip()
+        if not line.startswith('|') or RULE_ROW.match(line):
+            continue
+        cells = line.strip('|').split('|')
+        first = LINK.sub(r'\1', cells[0]).replace('`', '').replace('*', '')
+        if '://' in first:
+            continue
+        for token in PATH_TOKEN.findall(first):
+            token = token.strip()
+            if token and '..' not in token.split('/') and token not in found:
+                found.append(token)
+    return found
+
+
+def check_readme(root, rel):
+    folder = root / rel
+    text, _, _ = vault_tools.read_doc(folder / 'README.md')
+    missing, patterns = [], False
+    for token in readme_tokens(text):
+        if PLACEHOLDER.search(token):   # 「YYYY-MM-DD.md」のような、日付ごとのファイルの形の説明（実物の一覧ではない）
+            patterns = True
+            continue
+        target = folder / token.rstrip('/')
+        if not target.exists():
+            missing.append(token)
+    unlisted = [p.name + ('/' if p.is_dir() else '') for p in entries(folder)
+                if p.name != 'README.md' and p.name not in text and not (patterns and DATED_FILE.match(p.name))]
+    return missing, unlisted
+
+
+def copy_key(name, siblings=None):
+    """コピー・同期の競合コピーは元の名前に、それ以外は大文字小文字をそろえた名前にする。"""
+    original = conflict_merge.conflict_original(name, siblings)
+    if original is not None:
+        name = original
+    path = Path(name)
+    stem = COPY_PREFIX.sub('', path.stem)
+    stem = COPY_SUFFIX.sub('', stem)
+    return (stem + path.suffix).lower()
+
+
+def mtime_text(path):
+    try:
+        return vault_tools.datetime.fromtimestamp(path.stat().st_mtime, vault_tools.JST).strftime('%Y-%m-%d %H:%M')
+    except OSError:
+        return None
+
+
+def find_duplicates(root, folders):
+    groups = []
+    for rel in [Path('.')] + folders:
+        buckets = defaultdict(list)
+        files = [c for c in entries(root / rel) if c.is_file()]
+        siblings = set(c.name for c in files)
+        for child in files:
+            buckets[copy_key(child.name, siblings)].append(child)
+        for key in sorted(buckets):
+            items = buckets[key]
+            if len(items) < 2:
+                continue
+            items.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+            groups.append({'folder': rel.as_posix(),
+                           'files': [{'name': p.name, 'mtime': mtime_text(p)} for p in items],
+                           'newest': items[0].name})
+    return groups
+
+
+def find_banned(root, names, words, today, limit=60):
+    """禁止語を含む行 [{'path', 'line', 'words'}]（行の本文は出さない）と、確認メモへ足す行（まだ未解決として挙がっていないものだけ）。
+    設定ファイル・確認メモ・隠しフォルダは見ない（禁止語そのものが書かれているため）。"""
+    if not words:
+        return [], []
+    skip = set(vault_names.SETTINGS_NAMES) | {names['review']}
+    hits, groups = [], {}
+    pending = [Path('.')]
+    while pending and len(hits) < limit * 5:
+        current = pending.pop(0)
+        for child in entries(root / current):
+            rel = current / child.name
+            if child.is_dir():
+                pending.append(rel)
+                continue
+            if not child.is_file() or child.suffix.lower() != '.md' or (current == Path('.') and child.name in skip):
+                continue
+            try:
+                text, _, _ = vault_tools.read_doc(child)
+            except OSError:
+                continue
+            for number, line in enumerate(text.split('\n'), 1):
+                found = vault_settings.find_words(line, words)
+                if found:
+                    hits.append({'path': rel.as_posix(), 'line': number, 'words': found})
+                    for word in found:
+                        groups.setdefault((rel.as_posix(), word), []).append(number)
+    review_text = ''
+    review_path = root / names['review']
+    if review_path.is_file():
+        review_text = '\n'.join(l for l in vault_tools.read_doc(review_path)[0].split('\n') if vault_tools.OPEN_SUFFIX.search(l))
+    lines = []
+    for (path, word), numbers in sorted(groups.items()):
+        if ('禁止語「%s」' % word) in review_text and path in review_text:
+            continue
+        lines.append('- %s [確認] 禁止語「%s」を含む行が %s に %d 行ある（最初は %d 行目）。会社の情報なら、消すか言い換えるか決める — 未解決'
+                     % (today.isoformat(), word, path, len(numbers), numbers[0]))
+    return hits[:limit], lines
+
+
+def count_lines(text):
+    return len(text.split('\n')) - (1 if text.endswith('\n') else 0) if text else 0
+
+
+def build(root, today, max_lines=300, days=31, index_limit=40):
+    names = vault_names.load(root)
+    root_files = set([names['index'], names['decisions'], names['review'], names['goal'], 'README.md'])
+    root_files.update(vault_names.SETTINGS_NAMES)
+    report = {'ok': True, 'vault': str(root), 'today': today.isoformat(), 'notes': []}
+
+    conflicts = [c for c in conflict_merge.find_conflicts(root, names)]
+    report['conflict_copies'] = [{'path': (c['folder'] / c['name']).as_posix(), 'original': (c['folder'] / c['original']).as_posix(),
+                                  'mergeable': c['kind'] is not None and c['original_exists'], 'kind': c['kind']} for c in conflicts]
+    conflict_names = set(c['name'] for c in conflicts if c['folder'] == Path('.'))
+    report['root_extra'] = [p.name for p in entries(root) if p.is_file() and p.name not in root_files and p.name not in conflict_names]
+
+    all_dirs, readme_dirs = walk_dirs(root, names['archive'])
+    report['readme_missing'] = [rel.as_posix() + '/' for rel in readme_dirs if not (root / rel / 'README.md').is_file()]
+    mismatch = []
+    for rel in [Path('.')] + readme_dirs:
+        if (root / rel / 'README.md').is_file():
+            missing, unlisted = check_readme(root, rel)
+            if missing or unlisted:
+                mismatch.append({'folder': rel.as_posix(), 'listed_missing': missing, 'unlisted': unlisted})
+    report['readme_mismatch'] = mismatch
+
+    oversized = []
+    for rel in [Path('.')] + all_dirs:
+        for child in entries(root / rel):
+            if child.is_file() and child.suffix.lower() == '.md':
+                try:
+                    text, _, _ = vault_tools.read_doc(child)
+                except OSError:
+                    continue
+                lines = count_lines(text)
+                if lines > max_lines:
+                    oversized.append({'path': (rel / child.name).as_posix(), 'lines': lines})
+    oversized.sort(key=lambda item: (-item['lines'], item['path']))
+    report['oversized'] = oversized
+    report['duplicates'] = find_duplicates(root, all_dirs)
+
+    no_field, due, decisions_exists = [], 0, False
+    path = root / names['decisions']
+    if path.is_file():
+        decisions_exists = True
+        cutoff = today - timedelta(days=days)
+        text, _, _ = vault_tools.read_doc(path)
+        for number, line in enumerate(text.split('\n'), 1):
+            found = vault_tools.DATED.match(line)
+            if not found:
+                continue
+            if not vault_tools.DATED_WITH_FIELD.match(line):
+                no_field.append({'line': number, 'text': line})
+            try:
+                if vault_tools.parse_date(found.group(1)) < cutoff:
+                    due += 1
+            except ValueError:
+                report['notes'].append('決定ログ %d 行目の日付が正しくありません: %s' % (number, found.group(1)))
+    else:
+        report['notes'].append('決定ログ（%s）がありません' % names['decisions'])
+    confidential = vault_settings.load(root)
+    hits, review_lines = find_banned(root, names, confidential['banned'], today)
+    report['banned_hits'] = hits
+    report['banned_review_lines'] = review_lines   # 確認メモの先頭へ足す行（すでに未解決で挙がっているものは含まない）
+    warning = vault_settings.storage_warning(root, confidential)
+    report['storage_warning'] = warning
+    if warning:
+        report['notes'].append(warning)
+    report['decisions_no_field'] = no_field
+    report['decisions_rollover_due'] = {'days': days, 'lines': due}
+
+    index_path = root / names['index']
+    if index_path.is_file():
+        lines = count_lines(vault_tools.read_doc(index_path)[0])
+        report['index_lines'] = {'path': names['index'], 'lines': lines, 'limit': index_limit, 'over': lines > index_limit}
+    else:
+        report['index_lines'] = {'path': names['index'], 'lines': None, 'limit': index_limit, 'over': False}
+        report['notes'].append('目次（%s）がありません' % names['index'])
+
+    review = {'total': 0, '矛盾': 0, '確認': 0, '提案': 0, 'その他': 0}
+    review_path = root / names['review']
+    if review_path.is_file():
+        for line in vault_tools.read_doc(review_path)[0].split('\n'):
+            if not line.startswith('- ') or not vault_tools.OPEN_SUFFIX.search(line):
+                continue
+            review['total'] += 1
+            kind = next((k for k in vault_tools.KINDS if '[%s]' % k in line), 'その他')
+            review[kind] += 1
+    report['review_open'] = review
+
+    report['summary'] = {
+        'root_extra': len(report['root_extra']),
+        'conflict_copies': len(report['conflict_copies']),
+        'readme_missing': len(report['readme_missing']),
+        'readme_mismatch': len(mismatch),
+        'oversized': len(oversized),
+        'duplicates': len(report['duplicates']),
+        'banned_hits': len(hits),
+        'decisions_no_field': len(no_field),
+        'decisions_rollover_due': due,
+        'index_over': bool(report['index_lines']['over']),
+        'review_open': review['total'],
+    }
+    report['decisions_exists'] = decisions_exists
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から）')
+    parser.add_argument('--max-lines', type=int, default=300, help='肥大とみなす行数（既定 300）')
+    parser.add_argument('--days', type=int, default=31, help='決定ログの月送りの日数（既定 31）')
+    parser.add_argument('--index-limit', type=int, default=40, help='目次の行数の上限（既定 40）')
+    parser.add_argument('--today', help='今日の日付 YYYY-MM-DD（試験用。既定は日本時間の今日）')
+    args = parser.parse_args(argv)
+    root, reason = vault_tools.resolve_vault(args.vault)
+    if root is None:
+        vault_tools.emit(vault_tools.fail(reason))
+        return 1
+    try:
+        today = vault_tools.parse_date(args.today) if args.today else vault_tools.today_jst()
+        report = build(root, today, args.max_lines, args.days, args.index_limit)
+    except (OSError, ValueError) as error:
+        vault_tools.emit(vault_tools.fail('記憶フォルダを点検できません: %s' % error))
+        return 1
+    vault_tools.emit(report)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

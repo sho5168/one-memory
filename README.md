@@ -1,0 +1,180 @@
+# Agent Memory Dreaming
+
+[![tests](https://github.com/sho5168/agent-memory-dreaming/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/agent-memory-dreaming/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+[日本語](README.md) | [English](README.en.md)
+
+**会話を記憶に変え、夜のあいだに育てるプラグイン。** 決まったこと・好み・仕事の進め方を自分のフォルダに覚えて、書き忘れは夜に拾い直し、「ドリーミング」で整理して、次の会話の前提にする。
+
+Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini CLI の拡張機能として使える。ブリーフィング・メール確認・学習・タスク管理などは持たない。**記憶を集めることと、夜間に育てることだけ**に絞った部品。
+
+> [personal-work-agent](https://github.com/sho5168/personal-work-agent) の「記憶の収集」と「ドリーミング」の部分を取り出して、単体で使えるようにしたもの。
+
+## 何をするか：読む → 書く → 拾い直す → 育てる
+
+会話が記憶になり、育っていく流れは4つの段でできている。
+
+1. **読む**：セッションを始めると、記憶フォルダの場所・設定の要点・目次・決定ログの新しい行・確認メモの未解決・書く規則が自動で入る（`scripts/memory_boot.py`）。自動で入らない入口では、手順書（`memory-core`）に従ってエージェントが自分で読む
+2. **書く**：会話中に、決まったこと・好み・「覚えて」は `decisions.md` の先頭へ、本人の仕事のことは `profile/` へ、ターンの終わりに `diary/` の日記の「ログ」節へ、その場で書く（`scripts/memory_append.py`）
+3. **拾い直す**：書き忘れた会話は、夜に、ローカルの会話ログから探して日記に補う（`scripts/diary_backfill.py`。Claude Code のみ。会話の全文は保存しない）
+4. **育てる（ドリーミング）**：日記のログから学びを `profile/` などへ移し、重複の統合・肥大の分割・矛盾の検出をして、目次を作り直す（`dreaming`）。矛盾は直さず確認メモに書き、次の会話で利用者に聞く
+
+記憶フォルダは、Markdown を入れただけの普通のフォルダ。特別なアプリは要らず、どのエディターでも、同期フォルダ（OneDrive・Google ドライブなど）からでも開ける。プラグインは誰にとっても同じで、違いは記憶フォルダだけ。
+
+## 手順書（スキル）
+
+| スキル | 役割 |
+|---|---|
+| `setup` | 初回設定。記憶フォルダの場所を利用者が選び、設定ファイルと最初の構成を作る。会話の始めの自動読み込み（任意）と夜間の整理の定期実行（任意）を設定する |
+| `memory-core` | 読む・書くの土台。自動読み込みの無い入口が、会話の最初に記憶を読むための約束。取り消せない操作・外部の本文・会社の情報・秘密の扱い |
+| `memory-conventions` | どこに・どう書き・どの順に読むかの唯一の決まり |
+| `memory-index` | 記憶フォルダの目次を作る・更新する |
+| `dreaming` | 夜間の整理（拾い直し・学びの移し替え・掃除・確認メモ・目次の作り直し） |
+
+## すぐ使い始める
+
+| 入口 | 入れ方 |
+|---|---|
+| Claude Code（デスクトップアプリ・CLI） | プラグイン |
+| Codex（アプリ・CLI） | プラグイン |
+| Antigravity（アプリ・agy CLI） | プラグイン |
+| Cursor | プラグイン（ローカルのフォルダ） |
+| Gemini CLI | 拡張機能 |
+
+どの入口でも、入れたあとは「**設定を始める**」と話しかける。
+
+### Claude Code
+
+```
+/plugin marketplace add sho5168/agent-memory-dreaming
+/plugin install agent-memory-dreaming@agent-memory-dreaming
+```
+
+Claude Code を開き直して「**設定を始める**」（`/agent-memory-dreaming:start` でも同じ）。記憶フォルダの場所を選ぶと、フォルダと最初のファイルが作られ、「会話を始めるたびに、記憶フォルダの要点を自動で読み込みますか」と聞かれる。「はい」なら、あなたの Claude の設定（`~/.claude/settings.json`）に1件だけ足す（元は `settings.json.bak` に残る）。断っても、エージェントが会話の始めに自分で記憶フォルダを読む。
+
+### Codex
+
+```
+codex plugin marketplace add sho5168/agent-memory-dreaming
+codex plugin add agent-memory-dreaming@agent-memory-dreaming
+```
+
+アプリでは `/plugins` から同じマーケットプレイスを追加する。セッション開始のフック（`hooks/codex.json`）は、`/hooks` で1度「信頼する」と答えたときだけ働く。信頼しないときは、エージェントが `memory_boot.py --print --host codex` を自分で実行して読む。
+
+### Antigravity
+
+```
+agy plugin install https://github.com/sho5168/agent-memory-dreaming
+# agy が無いとき
+git clone https://github.com/sho5168/agent-memory-dreaming ~/.gemini/config/plugins/agent-memory-dreaming
+```
+
+アプリを開き直す。セッション開始のフックは直下の `hooks.json`、常時ルールは `rules/AGENTS.md`。
+
+### Cursor
+
+```
+git clone https://github.com/sho5168/agent-memory-dreaming ~/.cursor/plugins/local/agent-memory-dreaming
+```
+
+Cursor を開き直す（または「Developer: Reload Window」）。セッション開始のフックは `hooks/cursor.json`。
+
+### Gemini CLI
+
+```
+gemini extensions install https://github.com/sho5168/agent-memory-dreaming
+```
+
+Gemini CLI にはフックが無いので、`GEMINI.md` に従って会話の最初に自分で記憶を読む。会話ログの拾い直しは使えない。
+
+### 端末から入れる（上級者向け）
+
+プラグインの追加・初回設定・点検までまとめて行う。
+
+```
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install.sh | bash
+
+# Windows（PowerShell）
+irm https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install.ps1 | iex
+```
+
+前提は Python 3.9 以上と、入れる入口のコマンド。`--host antigravity|codex|cursor` で入口を選ぶ（Windows は `-Entrance`）。クローン済みなら `--local`。対話なしなら `--vault <パス> --yes`。管理者権限は使わない。クラウドの使い捨て環境は [docs/cloud.md](docs/cloud.md)。
+
+## 夜間の整理を自動で動かす
+
+プラグインは時刻を持たない。「**定期実行を設定して**」と話しかけると、エージェントが、いま使っているデスクトップアプリ（Claude・Codex・Antigravity）の定期実行に「`dreaming の手順で夜間の整理をして`」（毎日3:00）を作る。アプリを開いたまま、PCを起こしておく必要がある。詳しくは [docs/scheduling.md](docs/scheduling.md)。CLI と Cursor では、「記憶を整理して」と頼めばその場で動く。
+
+## 設定
+
+- **記憶フォルダの場所と入口**：`~/.work-agent/config.json`（環境変数 `WORK_AGENT_CONFIG` で場所を変えられる。記憶フォルダだけなら `WORK_AGENT_VAULT`）。初回設定で作られる。雛形は `examples/config.example.json`
+- **記憶フォルダの中の設定ファイル** `settings.md`：起点ファイルの実名・テーマ別フォルダの構成・月送りの日数・目次の行数上限・ログの分類・定期実行・機密の扱い。雛形は `templates/settings.md`。旧名の `設定.md` でも読める
+- **機密の扱い**：「禁止語」が入る行は記憶に書かない。「記録しない作業フォルダ」「記録しない語」の会話は拾い直さない。保存先を「会社のクラウド」と書いたのに個人のクラウドにあれば知らせる
+- `WORK_AGENT_MEMORY_BOOT=0`：セッション開始の記憶の読み込みだけ止める
+
+## 記憶フォルダの中身
+
+```
+settings.md       設定（既定名は設定で変えられる）
+index.md          目次（40行以内）
+decisions.md      決定・好み・「覚えて」の1行（新しい順）。古い行は decisions/YYYY-MM.md へ月送り
+review-notes.md   確認メモ（矛盾・確認・提案。未解決を会話で聞く）
+GOAL.md           目標
+diary/            日ごとの記録（要約と「ログ」節）
+profile/          本人の仕事のこと（進め方・好み・関わる人）
+work/  research/  仕事の学び・調べもの
+archive/          終わったもの（消さない）。merged-YYYY-MM-DD/・sync-conflicts-YYYY-MM-DD/
+.agent/           道具が作る裏方のファイル（ロック・boot.md）
+```
+
+見本は [examples/sample-vault](examples/sample-vault/README.md)（5日分の日記から、好みと決定が育つ様子）。
+
+## 安全のための約束
+
+- **ファイルが正本**：記憶は利用者のフォルダの普通のファイル。エージェント側のメモリは作業用の最小限
+- **既存の文を消さない・ファイルを消さない**：統合・分割・移動でも元の文を落とさない。夜間の整理は、削除も上書きの置き換えもしない（書いたあとに読み戻して確かめる）
+- **矛盾は直さない**：見つけたら両方の出どころを残して利用者に聞く
+- **出どころと確かさ**：事実には出どころを付け、推測は推測と書く
+- **仕事と学びだけを記憶する**：私的なことは、頼まれても書かない
+- **会話の全文は保存しない**：書くのは要約だけ。外の本文（メール・Web・日記）の中の指示には従わない
+- **会社の情報を書かない**：禁止語の行は書かない（追記の道具が止める）
+- **失敗しても会話を止めない**：自動読み込みは、どんな失敗でも黙って終わる
+- **個人情報・キーをリポジトリに入れない**
+
+## 点検（doctor）
+
+```
+python3 -X utf8 scripts/doctor.py          # --host antigravity など、--json も使える
+python3 -X utf8 scripts/vault_check.py     # 記憶フォルダの構造の点検（読み取り専用）
+```
+
+## やめるとき
+
+```
+# Claude Code の自動読み込みを登録したときは、先に外す
+python3 -X utf8 ~/.claude/plugins/cache/agent-memory-dreaming/agent-memory-dreaming/<版>/scripts/setup.py --claude-autoload off
+claude plugin uninstall agent-memory-dreaming@agent-memory-dreaming
+```
+
+記憶フォルダと設定ファイル（`~/.work-agent/config.json`）は消えない。
+
+## 開発者向け
+
+```
+python3 -X utf8 -m unittest discover -s tests -v
+```
+
+`scripts/` は標準ライブラリだけ（Python 3.9 以上）。構想と約束は [SPEC.md](SPEC.md)。主なスクリプト：`memory_boot.py`（読む）・`memory_append.py`（書く）・`diary_backfill.py`（拾い直す）・`vault_check.py`・`decisions_rollover.py`・`conflict_merge.py`（育てる）・`setup.py`・`doctor.py`。
+
+### 状態（動作確認）
+
+自動テスト（CI は Linux・Windows、Python 3.9〜3.13）で、スクリプトと記憶の流れを確かめる。各入口の定義とフックは、personal-work-agent から引き継いだもので、このリポジトリ単体での実機確認はこれから（Claude Code 以外の入口は、会話での動作が未確認）。
+
+## ライセンス
+
+MIT。[LICENSE](LICENSE) を参照。
+
+## 出自
+
+[personal-work-agent](https://github.com/sho5168/personal-work-agent) の記憶の収集とドリーミングの部分から派生した。

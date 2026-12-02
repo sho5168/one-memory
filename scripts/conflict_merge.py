@@ -1,0 +1,268 @@
+"""同期の競合コピー（OneDrive・Google ドライブ・Dropbox などが、別々のPCで同時に直されたときに作る別名のファイル）を見つけ、
+決定ログ・確認メモ・日記は行の和集合で元のファイルへ統合する道具。標準ライブラリだけ（Python 3.9 互換）。
+
+    python -X utf8 scripts/conflict_merge.py             # 予定だけ表示（何も書き換えない）
+    python -X utf8 scripts/conflict_merge.py --apply     # 統合して、コピーを archive/ へ移し、確認メモに1行足す
+
+見つける名前の形（例は decisions.md の場合）:
+- OneDrive: `decisions-LAPTOP-AB12.md`（元の名前 + `-` + PC の名前。元のファイルが同じフォルダにあるときだけ）
+- Google ドライブ・Windows: `decisions (1).md`・`decisions - コピー.md`・`decisions のコピー.md`・`decisions copy.md`
+- Dropbox: `decisions (LAPTOP's conflicted copy 2026-11-28).md`
+- 日本語の環境: `decisions (競合 2026-11-28).md`・`decisions（競合コピー）.md`
+
+統合するのは、決定ログ・確認メモ・日記（日記フォルダの .md）だけ。ほかのファイルの競合コピーは触らず、unmerged に出す（呼び出し側が確認メモへ書く）。
+- 統合は「行の和集合」: 元のファイルの行は順番も内容もそのまま残し、コピーにだけある行を、コピーの中で直前にあった共通の行の次へ差し込む。
+  同じ内容の行は1つにする（「- 」で始まる項目は、続きのインデント行も1まとまりで比べる）。空行は足さない。
+- 書いたあとに読み戻し、元の行とコピーの行が全部残っていることを確かめる。確かめられなければ何も動かさない。
+- コピーは消さない。`archive/sync-conflicts-YYYY-MM-DD/` へ移す（同名があれば連番）。確認メモの先頭へ「- YYYY-MM-DD [確認] …」を1行足す。
+- 書き込みはロックして行う。出力は JSON。記憶フォルダがローカルでないときは ok を false にして、終了コード 1。
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+import vault_names
+import vault_tools
+
+# 元の名前が分かる形（元のファイルの有無を問わない）
+COPY_SUFFIX = re.compile(r'(?:\s*\(\d+\)|\s*[-_ ]?copy(?:\s*\d+)?|\s*のコピー(?:\s*\(?\d+\)?)?|\s*-\s*コピー)\s*$', re.I)
+COPY_PREFIX = re.compile(r'^(?:copy of |コピー\s*[~～]\s*)', re.I)
+DROPBOX_SUFFIX = re.compile(r'\s*\([^()]*conflicted copy[^()]*\)\s*$|\s*\([^()]*case conflict[^()]*\)\s*$', re.I)
+JAPANESE_SUFFIX = re.compile(r'\s*[(（][^()（）]*競合[^()（）]*[)）]\s*$')
+# OneDrive: 元の名前 + "-" + PC の名前（英大文字を含む）
+PC_SUFFIX = re.compile(r'^(?=.*[A-Z])[A-Za-z0-9][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*$')
+
+
+def strip_conflict(stem):
+    """名前（拡張子なし）から、元の名前を返す。競合コピーの形でなければ None。元のファイルの有無は見ない形だけ。"""
+    for pattern in (DROPBOX_SUFFIX, JAPANESE_SUFFIX, COPY_SUFFIX):
+        base = pattern.sub('', stem)
+        if base != stem and base.strip():
+            return base.strip()
+    base = COPY_PREFIX.sub('', stem)
+    if base != stem and base.strip():
+        return base.strip()
+    return None
+
+
+def conflict_original(name, siblings=None):
+    """ファイル名が同期の競合コピーなら、元のファイル名を返す。違えば None。
+    OneDrive の「-PC名」の形は、同じフォルダ（siblings: ファイル名の集まり）に元のファイルがあるときだけ競合とみなす。"""
+    path = Path(name)
+    stem, suffix = path.stem, path.suffix
+    base = strip_conflict(stem)
+    if base is not None:
+        return base + suffix
+    if siblings:
+        lowered = dict((s.lower(), s) for s in siblings)
+        parts = stem.split('-')
+        for cut in range(len(parts) - 1, 0, -1):
+            head, tail = '-'.join(parts[:cut]), '-'.join(parts[cut:])
+            if PC_SUFFIX.match(tail) and (head + suffix).lower() in lowered and (head + suffix).lower() != name.lower():
+                return lowered[(head + suffix).lower()]
+    return None
+
+
+def blocks_of(text):
+    """本文を、比べる単位（ブロック）の行のリストにする。「- 」で始まる行は、続くインデント行までを1つにする。"""
+    blocks = []
+    for line in text.split('\n'):
+        line = line.rstrip()
+        if blocks and line[:1] in (' ', '\t') and blocks[-1].startswith(('- ', '* ')):
+            blocks[-1] += '\n' + line
+        else:
+            blocks.append(line)
+    return blocks
+
+
+def union_merge(base_text, other_text):
+    """行の和集合。(統合後の本文, 足したブロックのリスト)。元の本文の行は順番も内容もそのまま残る。"""
+    base_blocks = blocks_of(base_text)
+    seen = set(b for b in base_blocks if b.strip())
+    other_blocks = blocks_of(other_text)
+    inserts = {}   # 元の何番目のブロックの「次」に入れるか -> [ブロック]
+    leading = []   # 直前の共通ブロックが無いもの
+    added, anchor_index = [], None
+    index_of = {}
+    for number, block in enumerate(base_blocks):
+        if block.strip():
+            index_of.setdefault(block, number)
+    for block in other_blocks:
+        if not block.strip():
+            continue
+        if block in index_of:
+            anchor_index = index_of[block]
+            continue
+        if block in seen:   # コピーの中での重複
+            continue
+        seen.add(block)
+        added.append(block)
+        if anchor_index is None:
+            leading.append(block)
+        else:
+            inserts.setdefault(anchor_index, []).append(block)
+    result = []
+    # 先頭に来るべきものは、最初の「- 」の項目の手前（見出し・説明の後）へ
+    first_item = next((n for n, b in enumerate(base_blocks) if b.startswith(('- ', '* '))), None)
+    for number, block in enumerate(base_blocks):
+        if leading and number == (first_item if first_item is not None else len(base_blocks)):
+            result.extend(leading)
+            leading = []
+        result.append(block)
+        result.extend(inserts.get(number, []))
+    if leading:
+        while result and result[-1] == '':
+            result.pop()
+        result.extend(leading + [''])
+    text = '\n'.join(result)
+    if base_text.endswith('\n') and not text.endswith('\n'):
+        text += '\n'
+    return text, added
+
+
+def mergeable_kind(names, rel_folder, original_name):
+    """統合してよいファイルなら '決定ログ'・'確認メモ'・'日記'。違えば None。rel_folder は記憶フォルダからの相対（Path）。"""
+    if rel_folder == Path('.'):
+        if original_name == names['decisions']:
+            return '決定ログ'
+        if original_name == names['review']:
+            return '確認メモ'
+    if rel_folder.parts and rel_folder.parts[0] == names['diary'] and original_name.lower().endswith('.md'):
+        return '日記'
+    return None
+
+
+def find_conflicts(root, names=None):
+    """記憶フォルダの中の競合コピー [{'folder', 'name', 'original', 'original_exists', 'kind'}]。隠しファイルとアーカイブの中は見ない。"""
+    names = names or vault_names.load(root)
+    found = []
+    pending = [Path('.')]
+    while pending:
+        current = pending.pop(0)
+        try:
+            children = sorted((p for p in (root / current).iterdir() if not p.name.startswith('.')), key=lambda p: p.name)
+        except OSError:
+            continue
+        files = set(p.name for p in children if p.is_file())
+        for child in children:
+            if child.is_dir():
+                if not (current == Path('.') and child.name == names['archive']):
+                    pending.append(current / child.name)
+                continue
+            original = conflict_original(child.name, files)
+            if original is None:
+                continue
+            found.append({'folder': current, 'name': child.name, 'original': original,
+                          'original_exists': original in files,
+                          'kind': mergeable_kind(names, current, original)})
+    return found
+
+
+def unique_target(folder, name):
+    target = folder / name
+    number = 2
+    while target.exists():
+        target = folder / ('%s (%d)%s' % (Path(name).stem, number, Path(name).suffix))
+        number += 1
+    return target
+
+
+def add_review_line(root, names, line):
+    """確認メモの先頭の項目の手前へ1行足す（無ければ作る）。"""
+    path = root / names['review']
+    if path.is_file():
+        text, newline, bom = vault_tools.read_doc(path, strict=True)
+    else:
+        text, newline, bom = '# 確認メモ\n\n', '\n', False
+    lines = text.split('\n')
+    position = next((n for n, l in enumerate(lines) if l.startswith('- ')), None)
+    if position is None:
+        while lines and lines[-1] == '':
+            lines.pop()
+        lines.extend(['', line, ''])
+    else:
+        lines.insert(position, line)
+    vault_tools.write_doc(path, '\n'.join(lines), newline, bom)
+
+
+def merge_one(root, names, item, today, apply):
+    rel = item['folder']
+    copy_path = root / rel / item['name']
+    original_path = root / rel / item['original']
+    entry = {'path': (rel / item['name']).as_posix(), 'original': (rel / item['original']).as_posix(), 'kind': item['kind']}
+    if item['kind'] is None:
+        entry['reason'] = '決定ログ・確認メモ・日記ではないので、統合しません（両方残します）'
+        return entry, False
+    if not item['original_exists']:
+        entry['reason'] = '元のファイルが見つかりません（コピーだけがあります。そのまま残します）'
+        return entry, False
+    try:
+        base_text, newline, bom = vault_tools.read_doc(original_path, strict=True)
+        other_text, _, _ = vault_tools.read_doc(copy_path, strict=True)
+    except (OSError, ValueError) as error:
+        entry['reason'] = '読めないので統合しません（両方残します）: %s' % error
+        return entry, False
+    merged, added = union_merge(base_text, other_text)
+    entry['added_lines'] = len(added)
+    if not apply:
+        entry['added'] = added
+        return entry, False
+    with vault_tools.locked(root):
+        # 書く直前に読み直す
+        base_text, newline, bom = vault_tools.read_doc(original_path, strict=True)
+        merged, added = union_merge(base_text, other_text)
+        entry['added_lines'] = len(added)
+        if merged != base_text:
+            vault_tools.write_doc(original_path, merged, newline, bom)
+        back, _, _ = vault_tools.read_doc(original_path, strict=True)
+        back_blocks, need = set(blocks_of(back)), blocks_of(base_text) + blocks_of(other_text)
+        if any(b.strip() and b not in back_blocks for b in need):
+            vault_tools.write_doc(original_path, base_text, newline, bom)   # 元へ戻す
+            entry['reason'] = '統合後の確認に失敗したので、何も動かしていません（両方残します）'
+            return entry, False
+        folder = root / names['archive'] / ('sync-conflicts-%s' % today.isoformat())
+        folder.mkdir(parents=True, exist_ok=True)
+        target = unique_target(folder, item['name'])
+        copy_path.replace(target)
+        entry['moved_to'] = target.relative_to(root).as_posix()
+        add_review_line(root, names, '- %s [確認] 同期の競合コピー「%s」を「%s」へ統合し（足した行 %d）、%s へ移した。内容を見て問題なければこの行を解決にする — 未解決' % (
+            today.isoformat(), item['name'], item['original'], len(added), target.relative_to(root).as_posix()))
+    return entry, True
+
+
+def run(root, today, apply=False):
+    names = vault_names.load(root)
+    report = {'ok': True, 'vault': str(root), 'apply': apply, 'merged': [], 'unmerged': []}
+    for item in find_conflicts(root, names):
+        entry, done = merge_one(root, names, item, today, apply)
+        if done or (apply is False and 'reason' not in entry):
+            report['merged'].append(entry)
+        else:
+            report['unmerged'].append(entry)
+    report['summary'] = {'merged': len(report['merged']), 'unmerged': len(report['unmerged'])}
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から）')
+    parser.add_argument('--apply', action='store_true', help='統合して、コピーを archive/ へ移す（既定は予定の表示だけ）')
+    parser.add_argument('--today', help='今日の日付 YYYY-MM-DD（試験用）')
+    args = parser.parse_args(argv)
+    root, reason = vault_tools.resolve_vault(args.vault)
+    if root is None:
+        vault_tools.emit(vault_tools.fail(reason))
+        return 1
+    try:
+        today = vault_tools.parse_date(args.today) if args.today else vault_tools.today_jst()
+        report = run(root, today, args.apply)
+    except (OSError, ValueError) as error:
+        vault_tools.emit(vault_tools.fail('同期の競合を処理できません（何も消していません）: %s' % error))
+        return 1
+    vault_tools.emit(report)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
