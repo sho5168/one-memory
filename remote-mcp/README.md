@@ -29,7 +29,7 @@
 
 ## 有効にしたあと
 
-- **夜の合流は1か所だけで動かす**。この Worker の Cron を使うなら、Mac の夜間の `ledger_fold.py`（`dreaming` の合流）は止める。両方が動くと、同期の競合コピーの元になる。
+- **夜の合流は1か所だけで動かす**。この Worker の Cron を使うなら、settings.md の `## 台帳（ledger）` の下に `- 合流する場所：クラウド` を足す。すると各PCの `ledger_fold.py`（`dreaming` の合流）は何もせず飛ばす（手動で行うときだけ `--force`）。両方が動くと、同期の競合コピーの元になる。記憶フォルダに `ledger/` が無いときは、先に `setup.py --ledger on` で台帳モードにする。
 - 合流は、直近 `FOLD_WINDOW_DAYS` 日（既定 7）に変わった台帳ファイルだけ読む（Workers の1回あたりの外部リクエスト数の上限のため）。長く止めたあとは、この値を一時的に大きくする。
 - 最後の合流の結果は `memory_brief` の末尾に出る。ログは `npx wrangler tail`。
 
