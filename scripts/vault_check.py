@@ -17,6 +17,8 @@
   storage_warning は、設定の「保存先の区分」が会社が管理なのに記憶フォルダが個人のクラウドにあるときの注意
 - decisions_no_field: 決定ログの「- YYYY-MM-DD」の行のうち、日付の直後に [分野] が無い行
 - decisions_rollover_due: 決定ログのうち --days（既定31）日より古い行の数（月別ファイルへ移す対象）
+- ledger: 台帳モード（記憶フォルダに ledger/ がある）か、決定ログ・日記へまだ合流していない件の数（unfolded_decisions・unfolded_logs）。
+  合流前の決定は、decisions_no_field・decisions_rollover_due の数にも入る。台帳のフォルダは、README・肥大・コピーの点検の対象にしない（月フォルダは README に書かなくてよい）
 - index_lines: 目次の行数と、上限（--index-limit、既定40）を超えているか
 - review_open: 確認メモの「— 未解決」の行の数（矛盾・確認・提案・その他）
 - summary: 上の件数
@@ -33,6 +35,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import conflict_merge
+import ledger
 import vault_names
 import vault_settings
 import vault_tools
@@ -42,6 +45,7 @@ PATH_TOKEN = re.compile(r'[^\s|*?"<>:()（）「」『』、，,;；]+(?:/|\.[A-
 RULE_ROW = re.compile(r'^[\s:|-]+$')
 PLACEHOLDER = re.compile(r'YYYY|MM-DD')
 DATED_FILE = re.compile(r'^\d{4}-\d{2}-\d{2}\.md$')
+MONTH_DIR = re.compile(r'^\d{4}-\d{2}$')
 COPY_SUFFIX = re.compile(r'(?:\s*\(\d+\)|\s*[-_ ]?copy(?:\s*\d+)?|\s*のコピー(?:\s*\(?\d+\)?)?|\s*-\s*コピー)\s*$', re.I)
 COPY_PREFIX = re.compile(r'^(?:copy of |コピー\s*[~～]\s*)', re.I)
 
@@ -57,8 +61,8 @@ def entries(folder):
         return []
 
 
-def walk_dirs(root, archive_name):
-    """(全フォルダ, README を見るフォルダ)。どちらも記憶フォルダからの相対パス。README の対象はアーカイブの中の下のフォルダを除く。"""
+def walk_dirs(root, archive_name, ledger_name=None):
+    """(全フォルダ, README を見るフォルダ)。どちらも記憶フォルダからの相対パス。README の対象はアーカイブ・台帳の中の下のフォルダ（台帳の月フォルダ）を除く。"""
     everything, for_readme = [], []
     pending = [Path('.')]
     while pending:
@@ -68,7 +72,7 @@ def walk_dirs(root, archive_name):
                 continue
             rel = current / child.name
             everything.append(rel)
-            inside_archive = current != Path('.') and rel.parts[0] == archive_name
+            inside_archive = current != Path('.') and rel.parts[0] in (archive_name, ledger_name)
             if not inside_archive:
                 for_readme.append(rel)
             pending.append(rel)
@@ -105,7 +109,7 @@ def check_readme(root, rel):
         if not target.exists():
             missing.append(token)
     unlisted = [p.name + ('/' if p.is_dir() else '') for p in entries(folder)
-                if p.name != 'README.md' and p.name not in text and not (patterns and DATED_FILE.match(p.name))]
+                if p.name != 'README.md' and p.name not in text and not (patterns and (DATED_FILE.match(p.name) or MONTH_DIR.match(p.name)))]
     return missing, unlisted
 
 
@@ -202,7 +206,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     conflict_names = set(c['name'] for c in conflicts if c['folder'] == Path('.'))
     report['root_extra'] = [p.name for p in entries(root) if p.is_file() and p.name not in root_files and p.name not in conflict_names]
 
-    all_dirs, readme_dirs = walk_dirs(root, names['archive'])
+    all_dirs, readme_dirs = walk_dirs(root, names['archive'], names['ledger'])
     report['readme_missing'] = [rel.as_posix() + '/' for rel in readme_dirs if not (root / rel / 'README.md').is_file()]
     mismatch = []
     for rel in [Path('.')] + readme_dirs:
@@ -212,8 +216,11 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
                 mismatch.append({'folder': rel.as_posix(), 'listed_missing': missing, 'unlisted': unlisted})
     report['readme_mismatch'] = mismatch
 
+    # 台帳（端末ごとの追記だけのファイル）は、分けない・コピーの組として見ない（競合コピーは conflict_copies に出る）
+    ledger_dir = names['ledger']
+    plain_dirs = [rel for rel in all_dirs if rel.parts[0] != ledger_dir]
     oversized = []
-    for rel in [Path('.')] + all_dirs:
+    for rel in [Path('.')] + plain_dirs:
         for child in entries(root / rel):
             if child.is_file() and child.suffix.lower() == '.md':
                 try:
@@ -225,7 +232,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
                     oversized.append({'path': (rel / child.name).as_posix(), 'lines': lines})
     oversized.sort(key=lambda item: (-item['lines'], item['path']))
     report['oversized'] = oversized
-    report['duplicates'] = find_duplicates(root, all_dirs)
+    report['duplicates'] = find_duplicates(root, plain_dirs)
 
     no_field, due, decisions_exists = [], 0, False
     path = root / names['decisions']
@@ -246,6 +253,23 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
                 report['notes'].append('決定ログ %d 行目の日付が正しくありません: %s' % (number, found.group(1)))
     else:
         report['notes'].append('決定ログ（%s）がありません' % names['decisions'])
+    ledger_info = {'enabled': ledger.enabled(root, names), 'unfolded_decisions': 0, 'unfolded_logs': 0}
+    if ledger_info['enabled']:
+        # 台帳にあって決定ログ・日記へまだ合流していない件も、決定ログの行として数える
+        cutoff = today - timedelta(days=days)
+        for atom in ledger.unfolded(root, names):
+            if atom['kind'] == 'log':
+                ledger_info['unfolded_logs'] += 1
+                continue
+            ledger_info['unfolded_decisions'] += 1
+            if not atom['text'].startswith('['):
+                no_field.append({'line': None, 'text': ledger.view_line(atom)})
+            try:
+                if vault_tools.parse_date(atom['date']) < cutoff:
+                    due += 1
+            except ValueError:
+                report['notes'].append('台帳の件の日付が正しくありません: %s' % atom['date'])
+    report['ledger'] = ledger_info
     confidential = vault_settings.load(root)
     hits, review_lines = find_banned(root, names, confidential['banned'], today)
     report['banned_hits'] = hits

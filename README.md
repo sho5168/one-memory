@@ -106,6 +106,14 @@ irm https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install
 
 プラグインは時刻を持たない。「**定期実行を設定して**」と話しかけると、エージェントが、いま使っているデスクトップアプリ（Claude・Codex・Antigravity）の定期実行に「`dreaming の手順で夜間の整理をして`」（毎日3:00）を作る。アプリを開いたまま、PCを起こしておく必要がある。詳しくは [docs/scheduling.md](docs/scheduling.md)。CLI と Cursor では、「記憶を整理して」と頼めばその場で動く。
 
+## 複数のPCで使う（台帳）
+
+同期フォルダの記憶フォルダを複数のPCから使うと、同じ `decisions.md`・日記へ同時に書いて、同期の競合コピーができることがある。記憶フォルダに `ledger/` を作ると「台帳モード」になり、昼間の書き込みは端末ごとの自分のファイル（`ledger/YYYY-MM/<端末名>.md`）への追記だけになって、共有のファイルに触らない。夜に **1台だけ** が決定ログ・日記へ合流する（`scripts/ledger_fold.py`。夜間の整理が行う）ので、夜間の定期実行は1台にだけ設定する。合流前の行も、セッション開始の要点・索引・拾い直しは読む。
+
+- 新しい記憶フォルダには初回設定が `ledger/` を作る。既存のフォルダでは `python -X utf8 scripts/setup.py --vault <パス> --ledger on`（`ledger/` を足すだけ。既存のファイルは触らない）。やめるには `ledger/` を使わなくする（中身は消さない）
+- 端末の名前は `~/.work-agent/config.json` の `device`（環境変数 `WORK_AGENT_DEVICE`）。無ければホスト名
+- `ledger/` が無い記憶フォルダは、今までどおり動く
+
 ## 設定
 
 - **記憶フォルダの場所と入口**：`~/.work-agent/config.json`（環境変数 `WORK_AGENT_CONFIG` で場所を変えられる。記憶フォルダだけなら `WORK_AGENT_VAULT`）。初回設定で作られる。雛形は `examples/config.example.json`
@@ -122,6 +130,7 @@ decisions.md      決定・好み・「覚えて」の1行（新しい順）。�
 review-notes.md   確認メモ（矛盾・確認・提案。未解決を会話で聞く）
 GOAL.md           目標
 diary/            日ごとの記録（要約と「ログ」節）
+ledger/           （任意）端末ごとの追記台帳。夜に決定ログ・日記へ合流（上の「複数のPCで使う」）
 profile/          本人の仕事のこと（進め方・好み・関わる人）
 work/  research/  仕事の学び・調べもの
 archive/          終わったもの（消さない）。merged-YYYY-MM-DD/・sync-conflicts-YYYY-MM-DD/

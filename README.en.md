@@ -102,6 +102,14 @@ Requires Python 3.9+ and the entrance's own command. Use `--host antigravity|cod
 
 The plugin holds no clock. Say "定期実行を設定して" ("set up the schedule") and the agent creates a recurring task in the desktop app you are using (Claude, Codex or Antigravity) that runs `dreaming の手順で夜間の整理をして` every day at 3:00. The app must stay open and the PC awake. See [docs/scheduling.md](docs/scheduling.md). In CLIs and Cursor, just ask "記憶を整理して" ("tidy my memory").
 
+## Using several computers (ledger)
+
+When one memory folder in a synced drive is used from several computers, writing the same `decisions.md` or diary at the same time can create sync-conflict copies. Create a `ledger/` folder inside the memory folder to turn on "ledger mode": daytime writes are append-only to this device's own file (`ledger/YYYY-MM/<device>.md`) and never touch a shared file. At night **one machine only** folds the ledger into the decisions log and the diary (`scripts/ledger_fold.py`, run by the nightly pass), so schedule the nightly job on a single machine. Session-start context, the search index and the backfill also read ledger lines that have not been folded yet.
+
+- Setup creates `ledger/` for a new memory folder. For an existing one, run `python -X utf8 scripts/setup.py --vault <path> --ledger on` (only adds `ledger/`; existing files are untouched).
+- The device name is `device` in `~/.work-agent/config.json` (or env `WORK_AGENT_DEVICE`); the host name by default.
+- A memory folder without `ledger/` works exactly as before.
+
 ## Settings
 
 - **Memory folder location and entrance**: `~/.work-agent/config.json` (move it with `WORK_AGENT_CONFIG`; the folder alone can be set with `WORK_AGENT_VAULT`). Created by setup; template in `examples/config.example.json`.
@@ -118,6 +126,7 @@ decisions.md      one line per decision/preference/"remember" (newest first); ol
 review-notes.md   contradictions, questions, proposals found overnight (unresolved ones are asked about)
 GOAL.md           goals
 diary/            one file per day (summary + "log" section)
+ledger/           (optional) per-device append-only ledger, folded into decisions/diary at night (see "Using several computers")
 profile/          how you work: process, preferences, people you work with
 work/  research/  work lessons, research notes
 archive/          finished things, never deleted: merged-YYYY-MM-DD/, sync-conflicts-YYYY-MM-DD/

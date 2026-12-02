@@ -2,6 +2,8 @@
 
     python -X utf8 scripts/memory_compile.py [--vault PATH]
 
+- 台帳モード（記憶フォルダに ledger/ があるとき）: 台帳（ledger.py）のうち決定ログ・日記へ合流前の件も集める（合流後は決定ログ・日記の行として入る）。
+  別の件に置き換えられた件（「（置換: ^ID）」）は、決定ログ・日記・台帳のどれの行でも集めない。台帳のフォルダは、テーマ別フォルダとして読まない。
 - 原本は Markdown のまま。作り物はいつでも消して作り直せる（記憶フォルダの .agent/build/ の外には何も書かない）。
 - 集める行（atoms）: 決定ログの日付つきの行 / テーマ別フォルダ（archive・日記・隠しフォルダ・README.md を除く）の箇条書きと表の行 /
   日記の「ログ」節の直近30日の行。設定の禁止語が入る行は集めない。
@@ -20,6 +22,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import file_lock
+import ledger
 import memory_boot
 import vault_names
 import vault_settings
@@ -88,7 +91,7 @@ def markdown_files(folder):
 
 
 def theme_folders(vault, names):
-    skip = {names['archive'], names['diary']}
+    skip = {names['archive'], names['diary'], names['ledger']}
     try:
         return sorted(p for p in Path(vault).iterdir()
                       if p.is_dir() and not p.name.startswith('.') and p.name not in skip)
@@ -125,7 +128,7 @@ def diary_files(vault, names, today):
 
 
 def source_files(vault, names, today):
-    """(Path, 日付 or None, 種類) の一覧。種類は decisions / theme / diary。"""
+    """(Path, 日付 or None, 種類) の一覧。種類は decisions / theme / diary / ledger。"""
     vault = Path(vault)
     sources = []
     decisions = vault / names['decisions']
@@ -135,6 +138,8 @@ def source_files(vault, names, today):
         sources.append((path, None, 'theme'))
     for path, day in diary_files(vault, names, today):
         sources.append((path, day, 'diary'))
+    for path in ledger.files(vault, names):
+        sources.append((path, None, 'ledger'))   # 指紋のためだけ（行は collect_atoms が、合流前の件として別に集める）
     return sources
 
 
@@ -181,10 +186,22 @@ def lines_of(kind, text):
     return out
 
 
+def line_key(kind, day, body):
+    """決定ログ・日記の行の、台帳の件としての ID（置き換えられたかを見るため）。theme の行は None。"""
+    if kind == 'decisions':
+        match = DATE_HEAD.match(body)
+        return ledger.line_id('decision', match.group(1), body[match.end():]) if match else None
+    if kind == 'diary' and day:
+        return ledger.line_id('log', day, body)
+    return None
+
+
 def collect_atoms(vault, names, banned, today):
     vault = Path(vault)
-    atoms, seen = [], set()
+    atoms, keys, seen, replaced = [], [], set(), set()
     for path, day, kind in source_files(vault, names, today):
+        if kind == 'ledger':
+            continue
         text = read(path)
         if text is None:
             continue
@@ -192,6 +209,7 @@ def collect_atoms(vault, names, banned, today):
         for body in lines_of(kind, text):
             if banned and vault_settings.find_words(body, banned):
                 continue
+            replaced.update(ledger.replaced_ids(body))
             clipped = memory_boot.clip(body, ATOM_CLIP)
             ident = hashlib.sha1((rel + '\0' + clipped).encode('utf-8')).hexdigest()[:6]
             if ident in seen:
@@ -199,9 +217,26 @@ def collect_atoms(vault, names, banned, today):
             seen.add(ident)
             match = DATE_HEAD.match(clipped)
             atoms.append({'id': ident, 'text': clipped, 'file': rel, 'date': match.group(1) if match else day})
-            if len(atoms) >= MAX_ATOMS:
-                return atoms
-    return atoms
+            keys.append(line_key(kind, day, body))
+    if ledger.enabled(vault, names):
+        every = ledger.read_atoms(vault, names)
+        replaced.update(ledger.superseded(every))
+        since = (today - timedelta(days=DIARY_DAYS)).isoformat()
+        for atom in ledger.unfolded(vault, names):
+            if atom['kind'] == 'log' and (atom['date'] < since or atom['date'] > today.isoformat()):
+                continue
+            body = clean('%s %s' % (atom['date'], atom['text']) if atom['kind'] == 'decision' else atom['text'])
+            if len(body) < MIN_ATOM_CHARS or (banned and vault_settings.find_words(body, banned)):
+                continue
+            clipped = memory_boot.clip(body, ATOM_CLIP)
+            ident = hashlib.sha1((atom['file'] + '\0' + clipped).encode('utf-8')).hexdigest()[:6]
+            if ident in seen:
+                continue
+            seen.add(ident)
+            atoms.append({'id': ident, 'text': clipped, 'file': atom['file'], 'date': atom['date']})
+            keys.append(atom['id'])
+    atoms = [a for a, key in zip(atoms, keys) if not (key and key in replaced)]
+    return atoms[:MAX_ATOMS]
 
 
 def fingerprint(vault, sources):
