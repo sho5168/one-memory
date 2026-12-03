@@ -256,8 +256,8 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     report['duplicates'] = find_duplicates(root, plain_dirs)
 
     no_field, due, decisions_exists = [], 0, False
-    path = root / names['decisions']
-    if path.is_file():
+    path = vault_names.safe_inside(root, names['decisions'])   # 記憶フォルダの外を指すリンクは読まない
+    if path is not None and path.is_file():
         decisions_exists = True
         cutoff = today - timedelta(days=days)
         text, _, _ = vault_tools.read_doc(path)

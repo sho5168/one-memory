@@ -2,6 +2,7 @@
 
 - 索引（記憶フォルダの .agent/build/index.json。memory_compile.py が作る）を、依頼文の文字の2文字組・英数字の語で BM25 風に引く。
   索引が無い・古い・読めないときは何も出さない（この場で作らない。クラウドドライブでは遅いため）。
+  引いた行の元ファイルが索引のあとで変わった・消えたときは、その行を出さない（候補の数件だけ stat する）。今の設定の禁止語を含む行も出さない。
 - 上位 LIMIT 行のうち、点数と、依頼文と重なった語の数が足りるものだけを出す。関係の薄い依頼（雑談・一般の質問）では何も出さない。
 - 出力は Claude Code / Codex の形式 {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": ...}}。約 TOTAL_CAP 文字まで。
 - 環境変数 WORK_AGENT_RECALL=0 で止める。記憶フォルダが未設定でも、どんな失敗でも、何も出さず終了コード0（会話を止めない）。
@@ -17,6 +18,7 @@ from pathlib import Path
 
 import memory_boot
 import memory_compile
+import vault_settings
 import work_config
 
 LIMIT = 3
@@ -43,7 +45,7 @@ def load_index(vault):
         return None
     if not isinstance(data, dict) or data.get('version') != memory_compile.VERSION:
         return None
-    if not all(key in data for key in ('atoms', 'lens', 'terms')):
+    if not all(key in data for key in ('atoms', 'lens', 'terms', 'files')) or not isinstance(data['files'], dict):
         return None
     return data
 
@@ -74,16 +76,34 @@ def score_atoms(index, prompt):
     return ranked
 
 
+def is_fresh(vault, index, atom):
+    """atom の元ファイルが、索引を作ったときのまま（更新時刻・大きさが同じ）か。変わった・無くなった・控えが無いときは False。候補の数件だけ stat する。"""
+    saved = index['files'].get(atom.get('file'))
+    if not isinstance(saved, list) or len(saved) != 2:
+        return False
+    try:
+        stat = os.stat(os.path.join(str(vault), *str(atom['file']).split('/')))
+    except (OSError, ValueError):
+        return False
+    return [stat.st_mtime_ns, stat.st_size] == saved
+
+
 def recall(vault, prompt, limit=LIMIT):
-    """依頼文に関係しそうな atom（{id, text, file, date, score}）を、最大 limit 件。索引が無ければ空。"""
+    """依頼文に関係しそうな atom（{id, text, file, date, score}）を、最大 limit 件。索引が無ければ空。
+    元ファイルが索引のあとで変わっていれば出さない。設定の禁止語（今の設定）を含む行は出さない。"""
     index = load_index(vault)
     if index is None:
         return []
+    banned = vault_settings.load(vault)['banned']
     found = []
     for score, matched, number in score_atoms(index, prompt):
         if score < MIN_SCORE or matched < MIN_MATCHED:
             continue
         atom = dict(index['atoms'][number])
+        if banned and (vault_settings.find_words(atom.get('text', ''), banned) or vault_settings.find_words(atom.get('file', ''), banned)):
+            continue
+        if not is_fresh(vault, index, atom):
+            continue
         atom['score'] = round(score, 2)
         found.append(atom)
         if len(found) >= limit:
@@ -91,11 +111,13 @@ def recall(vault, prompt, limit=LIMIT):
     return found
 
 
-def context_text(atoms):
+def context_text(atoms, banned=None):
     """atom から注入する文章。全体で約 TOTAL_CAP 文字まで。空なら空文字。"""
     lines, size = [], len(HEADER)
     for atom in atoms:
         line = '- %s（%s）' % (memory_boot.clip(atom['text'], LINE_CAP), atom['file'])
+        if banned:   # 念のため（recall が除いているはず）
+            line = vault_settings.mask(line, banned)
         if lines and size + len(line) + 1 > TOTAL_CAP:
             break
         lines.append(line)
@@ -110,7 +132,7 @@ def build_context(prompt):
     state, vault = memory_boot.setup_state()
     if state != 'ready' or vault is None:
         return ''
-    return context_text(recall(vault, prompt))
+    return context_text(recall(vault, prompt), vault_settings.load(vault)['banned'])
 
 
 def prompt_of(payload):

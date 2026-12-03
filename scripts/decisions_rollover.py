@@ -136,7 +136,9 @@ def build(root, today, days=31, apply=False):
             report['written'] = False
             return report
         for month in sorted(moved):
-            path = month_dir / (month + '.md')
+            path = vault_names.safe_inside(root, month_dir.relative_to(root), month + '.md')
+            if path is None:
+                return vault_tools.fail('月別ファイルが記憶フォルダの外を指しています。決定ログは変えていません: %s' % (month + '.md'))
             if path.is_file():
                 old_text, month_newline, month_bom = vault_tools.read_doc(path, strict=True)
             else:

@@ -180,7 +180,9 @@ def unique_target(folder, name):
 
 def add_review_line(root, names, line):
     """確認メモの先頭の項目の手前へ1行足す（無ければ作る）。"""
-    path = root / names['review']
+    path = vault_names.safe_inside(root, names['review'])
+    if path is None:
+        raise ValueError('確認メモが記憶フォルダの外を指しています（書きません）: %s' % names['review'])
     if path.is_file():
         text, newline, bom = vault_tools.read_doc(path, strict=True)
     else:
@@ -199,13 +201,19 @@ def add_review_line(root, names, line):
 def merge_one(root, names, item, today, apply):
     rel = item['folder']
     copy_path = root / rel / item['name']
-    original_path = root / rel / item['original']
+    original_path = vault_names.safe_inside(root, rel, item['original'])
     entry = {'path': (rel / item['name']).as_posix(), 'original': (rel / item['original']).as_posix(), 'kind': item['kind']}
     if item['kind'] is None:
         entry['reason'] = '決定ログ・確認メモ・日記ではないので、統合しません（両方残します）'
         return entry, False
     if not item['original_exists']:
         entry['reason'] = '元のファイルが見つかりません（コピーだけがあります。そのまま残します）'
+        return entry, False
+    if original_path is None:
+        entry['reason'] = '元のファイルが記憶フォルダの外を指しています（統合しません。両方残します）'
+        return entry, False
+    if apply and vault_names.safe_inside(root, names['review']) is None:
+        entry['reason'] = '確認メモが記憶フォルダの外を指しているので、統合しません（両方残します）'
         return entry, False
     try:
         base_text, newline, bom = vault_tools.read_doc(original_path, strict=True)

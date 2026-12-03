@@ -300,7 +300,7 @@ def copy_starters(vault, names=None, dry_run=False, ledger=False):
             continue
         if custom and not is_new:
             continue
-        if readme.exists():
+        if os.path.lexists(str(readme)):   # リンク（切れたものも）があれば、あるものとして書かない（リンク先へ書き出さない）
             kept.append(real + '/README.md')
         else:
             if not dry_run:
@@ -309,7 +309,7 @@ def copy_starters(vault, names=None, dry_run=False, ledger=False):
     diary = vault_names.inside(vault, names['diary'])
     today = datetime.now().astimezone().date().isoformat()
     example = diary / (today + '.md')
-    if example.exists():
+    if os.path.lexists(str(example)):
         kept.append('%s/%s.md' % (names['diary'], today))
     elif not custom or not diary.is_dir():
         text = _read_template('diary.md', names).replace('YYYY-MM-DD', today, 1)

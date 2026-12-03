@@ -155,7 +155,7 @@ def table_pair(line):
 def settings_summary(vault, cap=1200):
     text = None
     for name in SETTINGS_NAMES:
-        text = read_text(vault / name)
+        text = read_text(_inside(vault, name))
         if text is not None:
             break
     if text is None:
