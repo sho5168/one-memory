@@ -60,7 +60,10 @@ class Quoting(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         base = Path(tmp.name)
-        folder = base / 'a $(touch PWNED) "q" `touch PWNED2` $HOME \\n'
+        name = 'a $(touch PWNED) "q" `touch PWNED2` $HOME \\n'
+        if os.name == 'nt':   # Windows のファイル名には " と \\ を使えない（残りのシェルの特殊文字で確かめる）
+            name = 'a $(touch PWNED) `touch PWNED2` $HOME'
+        folder = base / name
         folder.mkdir()
         script = folder / 'boot.py'
         script.write_text('import os, sys\nopen(os.path.join(os.environ["OUT"], "ran"), "w").write("ok")\n', encoding='utf-8')
