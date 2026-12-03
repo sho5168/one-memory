@@ -722,4 +722,5 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    sys.modules.setdefault('setup', sys.modules[__name__])   # 外側のプラグインの差し込みが import setup しても、同じモジュール（同じ SetupError）になる
     sys.exit(main())
