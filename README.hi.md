@@ -36,19 +36,13 @@
 | `memory-index` | मेमोरी फ़ोल्डर की सूची बनाता और अपडेट करता है |
 | `dreaming` | रात की व्यवस्था (फिर बटोरना, सीखी बातें ले जाना, सफ़ाई, पुष्टि-नोट, सूची फिर से बनाना) |
 
-## memory-dreaming से संबंध (भीतर समाया हुआ)
+## personal-work-agent से संबंध (भीतर समाया हुआ)
 
-![नेस्टेड संबंध: personal-work-agent में one-memory शामिल है, और one-memory में memory-dreaming (dreaming स्किल और साझा स्क्रिप्ट)। भीतर की रिपॉज़िटरी मूल स्रोत है और sync_dreaming.py व sync_one_memory.py से बाहर की ओर कॉपी होती है। तीनों में से केवल एक इंस्टॉल करें](docs/images/nested.svg)
+![नेस्टेड संबंध: personal-work-agent में one-memory शामिल है। मूल one-memory है और sync_one_memory.py से बाहर की ओर कॉपी होता है। दोनों में से सिर्फ़ एक इंस्टॉल करें](docs/images/nested.svg)
 
-| इस्तेमाल | क्या इंस्टॉल करें |
-|---|---|
-| स्मृति का पढ़ना-लिखना और रात की व्यवस्था, दोनों साथ | सिर्फ़ one-memory |
-| सिर्फ़ रात की व्यवस्था (मेमोरी फ़ोल्डर किसी और तरीके से तैयार हो) | सिर्फ़ [memory-dreaming](https://github.com/sho5168/memory-dreaming) |
-
-- **दोनों इंस्टॉल न करें।** एक ही नाम के दो `dreaming` साथ-साथ हो जाएँगे। दोनों इंस्टॉल हों तो memory-dreaming हटा दें
-- **और बाहर personal-work-agent है** (personal-work-agent ⊃ one-memory ⊃ memory-dreaming, तीन स्तर)। personal-work-agent में one-memory का स्मृति वाला हिस्सा ज्यों-का-त्यों शामिल है। तीनों में से केवल एक इंस्टॉल करें। **मूल स्रोत one-memory है** (साझा स्क्रिप्ट और `dreaming` memory-dreaming से आते हैं); personal-work-agent इन्हें नहीं बदलता, `tools/sync_one_memory.py` से कॉपी करता है। केवल बाहरी प्लगइन की सुविधाएँ कुछ विस्तार-बिंदुओं (`scripts/memory_extension.py`; अनुबंध memory-dreaming के `docs/extension.md` में) से जुड़ती हैं
-- **मूल memory-dreaming है।** `dreaming` और साझा स्क्रिप्ट वहीं सुधारें, फिर `python tools/sync_dreaming.py --from <memory-dreaming का पथ>` से कॉपी करें। one-memory में सीधे बदलने पर टेस्ट (`tests/test_dreaming_vendor.py`) विफल हो जाता है
-- कॉपी किया गया संस्करण और हर फ़ाइल का हैश `skills/dreaming/UPSTREAM.json` में रखा जाता है। `--check` से केवल अंतर की जाँच होती है
+- **दो स्तर का नेस्टिंग**: personal-work-agent ⊃ one-memory। personal-work-agent में one-memory का स्मृति वाला हिस्सा (`dreaming` और साझा स्क्रिप्ट समेत) ज्यों-का-त्यों शामिल है। दोनों में से सिर्फ़ एक इंस्टॉल करें (वरना एक ही नाम के दो `dreaming` साथ-साथ हो जाएँगे)
+- **मूल one-memory है।** `dreaming` और साझा स्क्रिप्ट one-memory में सुधारें; personal-work-agent की ओर सीधे नहीं बदलें, `tools/sync_one_memory.py` से कॉपी करें
+- सिर्फ़ बाहरी प्लगइन की सुविधाएँ कुछ छोटे एक्सटेंशन बिंदुओं (`scripts/memory_extension.py`; अनुबंध `docs/extension.md` में) से जोड़ी जाती हैं
 
 ## तुरंत इस्तेमाल शुरू करें
 

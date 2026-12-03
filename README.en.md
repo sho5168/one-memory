@@ -36,19 +36,13 @@ The memory folder is an ordinary folder of Markdown files. No special app is nee
 | `memory-index` | Builds and updates the memory folder's index |
 | `dreaming` | The nightly pass (backfill, moving lessons, cleanup, review notes, rebuilding the index) |
 
-## Relationship with memory-dreaming (nested)
+## Relationship with personal-work-agent (nested)
 
-![Nested relationship: personal-work-agent contains one-memory, which contains memory-dreaming (the dreaming skill and shared scripts). The inner repository is the source of truth and is copied outward with sync_dreaming.py and sync_one_memory.py. Install only one of the three](docs/images/nested.svg)
+![Nested relationship: personal-work-agent contains one-memory. one-memory is the source of truth and is copied outward with sync_one_memory.py. Install only one of the two](docs/images/nested.svg)
 
-| Use | Install |
-|---|---|
-| Reading and writing memory plus the nightly pass, together | one-memory only |
-| Only the nightly pass (the memory folder is prepared another way) | [memory-dreaming](https://github.com/sho5168/memory-dreaming) only |
-
-- **Do not install both.** Two `dreaming` skills with the same name would sit side by side. If both are installed, remove memory-dreaming
-- **One level further out sits personal-work-agent** (personal-work-agent ⊃ one-memory ⊃ memory-dreaming, three levels). personal-work-agent bundles one-memory's memory part verbatim. Install only one of the three. **The source of truth is one-memory** (the shared scripts and `dreaming` come from memory-dreaming); personal-work-agent does not edit them and copies them with `tools/sync_one_memory.py`. Features only the outer plugin has are added through a small set of extension points (`scripts/memory_extension.py`; the contract is in memory-dreaming's `docs/extension.md`)
-- **memory-dreaming is the source of truth.** Fix `dreaming` and the shared scripts there, then copy them with `python tools/sync_dreaming.py --from <path of memory-dreaming>`. Editing them directly in one-memory makes the test (`tests/test_dreaming_vendor.py`) fail
-- The synced version and each file's hash are kept in `skills/dreaming/UPSTREAM.json`. `--check` only verifies the differences
+- **Two levels of nesting**: personal-work-agent ⊃ one-memory. personal-work-agent bundles one-memory's memory part (including `dreaming` and the shared scripts) verbatim. Install only one of the two (two `dreaming` skills with the same name would sit side by side)
+- **The source of truth is one-memory.** `dreaming` and the shared scripts are fixed in one-memory; personal-work-agent does not edit them and copies them with `tools/sync_one_memory.py`
+- Features only the outer plugin has are added through a small set of extension points (`scripts/memory_extension.py`; the contract is in `docs/extension.md`)
 
 ## Getting started
 

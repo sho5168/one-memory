@@ -36,19 +36,13 @@
 | `memory-index` | 建立並更新記憶資料夾的目錄 |
 | `dreaming` | 夜間整理（補記、移動經驗、清理、確認備忘、重建目錄） |
 
-## 與 memory-dreaming 的關係（巢狀）
+## 與 personal-work-agent 的關係（巢狀）
 
-![巢狀關係：personal-work-agent 包含 one-memory，one-memory 又包含 memory-dreaming（dreaming 技能與共用腳本）。正本在內層儲存庫，透過 sync_dreaming.py 與 sync_one_memory.py 向外同步。三者只裝其一](docs/images/nested.svg)
+![巢狀關係：personal-work-agent 包含 one-memory。正本是 one-memory，透過 sync_one_memory.py 複製到外層。兩者只安裝一個](docs/images/nested.svg)
 
-| 用法 | 安裝哪個 |
-|---|---|
-| 一併使用記憶的讀寫與夜間整理 | 只安裝 one-memory |
-| 只用夜間整理（記憶資料夾以其他方式準備） | 只安裝 [memory-dreaming](https://github.com/sho5168/memory-dreaming) |
-
-- **不要兩個都安裝。** 同名的 `dreaming` 會出現兩個。如果兩個都裝了，請移除 memory-dreaming
-- **再往外還有 personal-work-agent**（personal-work-agent ⊃ one-memory ⊃ memory-dreaming，三層）。personal-work-agent 原樣內建了 one-memory 的記憶部分。三者只裝其一。**正本是 one-memory**（共用腳本與 `dreaming` 來自 memory-dreaming），personal-work-agent 不直接修改，而是用 `tools/sync_one_memory.py` 同步。只屬於外層的功能，透過少量擴充點（`scripts/memory_extension.py`，約定見 memory-dreaming 的 `docs/extension.md`）新增
-- **原本是 memory-dreaming。** `dreaming` 與共用腳本請在那邊修改，再用 `python tools/sync_dreaming.py --from <memory-dreaming 的路徑>` 複製過來。直接在 one-memory 這邊修改的話，測試（`tests/test_dreaming_vendor.py`）會失敗
-- 複製過來的版本與每個檔案的雜湊值保存在 `skills/dreaming/UPSTREAM.json` 中。用 `--check` 只檢查差異
+- **巢狀為兩層**：personal-work-agent ⊃ one-memory。personal-work-agent 原樣內建 one-memory 的記憶部分（含 `dreaming` 與共用腳本）。兩者只安裝其中一個（否則會出現兩個同名的 `dreaming`）
+- **正本是 one-memory**。`dreaming` 與共用腳本都在 one-memory 中修改，personal-work-agent 一側不直接修改，而是用 `tools/sync_one_memory.py` 複製
+- 只有外層才有的功能，透過小型擴充介面加入（`scripts/memory_extension.py`，契約見 `docs/extension.md`）
 
 ## 馬上開始使用
 

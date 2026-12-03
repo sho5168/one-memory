@@ -1,19 +1,19 @@
 """このスクリプト群を入れているプラグインの名前を、実行時に読む共通モジュール。標準ライブラリだけ（Python 3.9 互換）。
 
-memory-dreaming ⊂ one-memory ⊂ それを包むプラグイン、と入れ子で同じスクリプトを写して使うため、
+one-memory ⊂ それを包むプラグイン（personal-work-agent など）、と入れ子で同じスクリプトを写して使うため、
 プラグインの名前（文脈の見出し・手順書の呼び方・入っているかの点検・導入先のフォルダ名）は、書き込まずに、
-このファイルの親のプラグインの .claude-plugin/plugin.json の name から読む。読めなければ memory-dreaming。
+このファイルの親のプラグインの .claude-plugin/plugin.json の name から読む。読めなければ one-memory。
 """
 import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_NAME = 'memory-dreaming'
+DEFAULT_NAME = 'one-memory'
 # 昔の名前で入っていても、同じプラグインとみなす（新しい名前 -> 旧名）。
 LEGACY = {'one-memory': ('agent-memory-dreaming',)}
 # 入れ子の内側のプラグイン名。外側のプラグインに写されて動くとき、中の名前で入っていても導入先の候補にする（旧名を先、新しい版が後ろ）。
-KNOWN = ('agent-memory-dreaming', 'one-memory', 'memory-dreaming')
+KNOWN = ('agent-memory-dreaming', 'one-memory')
 
 
 def manifest():
