@@ -74,6 +74,23 @@ class VaultCheck(unittest.TestCase):
         self.assertNotIn('archive/merged-2026-11-01/', missing)
         self.assertNotIn('profile/', missing)
 
+    def test_decisions_month_folder_needs_no_readme(self):
+        write(self.root / 'decisions' / '2026-09.md', '# decisions 2026-09\n\n- 2026-09-01 [家] 古い行\n')
+        self.assertNotIn('decisions/', self.report()['readme_missing'])
+
+    def test_symlinked_folders_are_not_followed(self):
+        outside = Path(self.folder.name).parent / ('outside-%d' % os.getpid())
+        write(outside / 'x.md', '- 顧客A の行\n')
+        self.addCleanup(lambda: __import__('shutil').rmtree(str(outside), ignore_errors=True))
+        try:
+            os.symlink(str(outside), str(self.root / 'linked'))
+            os.symlink(str(self.root), str(self.root / 'profile' / 'loop'))
+        except (OSError, NotImplementedError):
+            self.skipTest('symlink を作れない環境')
+        report = self.report()
+        self.assertNotIn('linked/', report['readme_missing'])
+        self.assertNotIn('profile/loop/', report['readme_missing'])
+
     def test_readme_mismatch(self):
         found = [m for m in self.report()['readme_mismatch'] if m['folder'] == 'profile'][0]
         self.assertEqual(found['listed_missing'], ['gone.md'])

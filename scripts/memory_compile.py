@@ -107,7 +107,7 @@ def _stat(path):
         return None
 
 
-def _scan_md(base, rel_base, prune, skip_readme):
+def _scan_md(base, rel_base, prune, skip_readme, prune_rels=()):
     """base の下の .md を、隠しファイル・隠しフォルダ・prune の名前のフォルダを除いて (rel, path, stat) で返す（順は不定）。"""
     found = []
     pending = [(base, rel_base)]
@@ -123,11 +123,11 @@ def _scan_md(base, rel_base, prune, skip_readme):
             if name.startswith('.'):
                 continue
             try:
-                if child.is_dir():
-                    if name not in prune:
+                if child.is_dir(follow_symlinks=False):   # シンボリックリンクのフォルダは辿らない
+                    if name not in prune and (rel_folder + name) not in prune_rels:
                         pending.append((child.path, rel_folder + name + '/'))
                     continue
-                if not name.endswith('.md') or (skip_readme and name.lower() == 'readme.md') or not child.is_file():
+                if child.is_symlink() or not name.endswith('.md') or (skip_readme and name.lower() == 'readme.md') or not child.is_file():
                     continue
                 found.append((rel_folder + name, child.path, child.stat()))
             except OSError:
@@ -149,6 +149,11 @@ def scan_sources(vault, names, today):
     skip = set([names['archive'], names['diary'], names['ledger']])
     skip.update(names[k] for k in vault_names.extra_folder_keys() if k in names)   # 外側のプラグインが足したフォルダ（記憶ではない）
     prune = set([names['archive']])
+    # decisions_rollover の月別ファイル（決定ログ名のフォルダ）は、置換済みの決定を含むので索引にしない（原本は決定ログ）
+    month_dir = Path(names['decisions'].replace('\\', '/')).with_suffix('').as_posix()
+    prune_rels = set([month_dir]) if '/' in month_dir else set()
+    if '/' not in month_dir:
+        skip.add(month_dir)
     try:
         with os.scandir(vault) as handle:
             tops = sorted(e.name for e in handle if not e.name.startswith('.') and e.name not in skip and _is_dir(e))
@@ -156,7 +161,7 @@ def scan_sources(vault, names, today):
         tops = []
     theme = []
     for top in tops:
-        theme.extend(_scan_md(os.path.join(vault, top), top + '/', prune, True))
+        theme.extend(_scan_md(os.path.join(vault, top), top + '/', prune, True, prune_rels))
     theme.sort(key=_by_parts)
     result['theme'] = [Source(rel, path, 'theme', None, st) for rel, path, st in theme]
     since, last = (today - timedelta(days=DIARY_DAYS)).isoformat(), today.isoformat()
@@ -182,7 +187,7 @@ def scan_sources(vault, names, today):
 
 def _is_dir(entry):
     try:
-        return entry.is_dir()
+        return entry.is_dir(follow_symlinks=False)
     except OSError:
         return False
 

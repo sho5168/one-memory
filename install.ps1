@@ -149,7 +149,7 @@ if ($Target -eq 'antigravity') {
     if ($LASTEXITCODE -ne 0) { Die 'プラグインを入れられなかった（codex plugin add）。GitHub への接続を確かめる' }
     $codexHome = $env:CODEX_HOME
     if (-not $codexHome) { $codexHome = Join-Path $HOME '.codex' }
-    $found = Get-ChildItem -Directory (Join-Path $codexHome "plugins/cache/$Plugin/$Plugin") -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+    $found = Get-ChildItem -Directory (Join-Path $codexHome "plugins/cache/$Plugin/$Plugin") -ErrorAction SilentlyContinue | Sort-Object @{ Expression = { try { [version]($_.Name -replace '^v','') } catch { [version]'0.0' } } }, Name | Select-Object -Last 1
     $PluginDir = ''
     $Version = ''
     if ($found) { $PluginDir = $found.FullName; $Version = $found.Name }
@@ -205,7 +205,7 @@ if (-not (Test-Path (Join-Path $PluginDir 'scripts/setup.py'))) {
     # 記録の場所に無いときは、既定の置き場所から最新を探す
     $configDir = $env:CLAUDE_CONFIG_DIR
     if (-not $configDir) { $configDir = Join-Path $HOME '.claude' }
-    $found = Get-ChildItem -Directory (Join-Path $configDir "plugins/cache/$Plugin/$Plugin") -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+    $found = Get-ChildItem -Directory (Join-Path $configDir "plugins/cache/$Plugin/$Plugin") -ErrorAction SilentlyContinue | Sort-Object @{ Expression = { try { [version]($_.Name -replace '^v','') } catch { [version]'0.0' } } }, Name | Select-Object -Last 1
     if ($found) { $PluginDir = $found.FullName }
 }
 }

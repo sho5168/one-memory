@@ -46,6 +46,13 @@ def _check(host):
     return host
 
 
+def version_key(path):
+    """版のフォルダ名（0.14.2 など）を数の並びにして比べる。文字の並びでは 0.9.0 が 0.14.2 より新しくなってしまう。数でない名前は古い扱い。"""
+    name = Path(path).name
+    numbers = tuple(int(n) for n in re.findall(r'\d+', name)[:4]) if re.match(r'^v?\d', name) else ()
+    return (numbers, name)
+
+
 def plugin_dirs(host=None):
     """このプラグインが入っていそうな場所の候補（存在するものだけ。新しい版が後ろ）。"""
     host = _check(host)
@@ -60,7 +67,7 @@ def plugin_dirs(host=None):
             base = home(host)
         found = []
         for n in plugin_identity.install_names():  # 旧名を先に、新名を後ろ（新しい版が後ろ）
-            found += sorted((base / 'plugins' / 'cache' / n / n).glob('*'))
+            found += sorted((base / 'plugins' / 'cache' / n / n).glob('*'), key=version_key)
     return [p for p in found if p.is_dir()]
 
 

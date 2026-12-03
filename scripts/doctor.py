@@ -188,7 +188,7 @@ def check_hooks():
 AUTOLOAD_FIX = ('以前の登録が壊れている。外すなら（外しても、プラグインのフックが読み込む）: ' + 'python3 -X utf8 "%s" --claude-autoload off' % (ROOT / 'scripts' / 'setup.py')
                 + '（python3 が無い PC では python か py -3 で実行する）')
 VERSION_PROBE = 'import sys; print(sys.version_info[0] * 100 + sys.version_info[1])'
-SEGMENT = re.compile(r'^(?:\w+="[^"]*"\s+)?(?P<exe>"[^"]+"|py -3|\S+)\s+-X\s+utf8\s+(?P<script>"[^"]+")')
+SEGMENT = re.compile(r'^(?:\w+="(?:[^"\\]|\\.)*"\s+)?(?P<exe>"(?:[^"\\]|\\.)+"|py -3|\S+)\s+-X\s+utf8\s+(?P<script>"(?:[^"\\]|\\.)+")')
 
 
 def hook_shell():
@@ -205,6 +205,13 @@ def hook_shell():
     return None
 
 
+def _unquote(text):
+    """setup.shell_quote で付けた二重引用符と、その中の \\ の打ち消しを外す。"""
+    if len(text) >= 2 and text[0] == text[-1] == '"':
+        return re.sub(r'\\(.)', r'\1', text[1:-1])
+    return text
+
+
 def inspect_command(command):
     """登録されたコマンドの中の Python と起動役を、実行せずに調べる。(動く Python の名前のリスト, 問題の文)。"""
     working, problems, scripts = [], [], set()
@@ -212,8 +219,8 @@ def inspect_command(command):
         found = SEGMENT.match(part.strip())
         if not found:
             continue
-        scripts.add(found.group('script').strip('"'))
-        exe = found.group('exe').strip('"')
+        scripts.add(_unquote(found.group('script')))
+        exe = _unquote(found.group('exe'))
         argv = ['py', '-3'] if exe == 'py -3' else [exe]
         looks_like_path = '/' in exe or '\\' in exe
         if looks_like_path and not os.path.isfile(exe):

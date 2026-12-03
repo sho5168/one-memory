@@ -170,5 +170,59 @@ class ExistingVault(unittest.TestCase):
         self.assertEqual(Path(report['diary']).parts[-2:], ('日記', '2026-11-20.md'))
 
 
+class PathSafety(unittest.TestCase):
+    def test_unsafe_names_fall_back_to_defaults(self):
+        for bad in ('/etc/passwd.md', '../../x.md', 'a/../../x.md', 'C:/evil/x.md', 'a\\b.md', './x.md'):
+            self.assertIsNone(vault_names.first_path(bad), bad)
+        for bad in ('/etc/', '../out/', 'C:/evil/', 'a/../../b/', 'x\\y/'):
+            self.assertIsNone(vault_names.first_path(bad, folder=True), bad)
+        self.assertEqual(vault_names.first_path('sub/memory.md'), 'sub/memory.md')
+        self.assertEqual(vault_names.first_path('Notes/Inner/', folder=True), 'Notes/Inner')
+
+    def test_parse_ignores_unsafe_rows_and_themes(self):
+        text = ('## 起点ファイルの実名\n\n| 役割 | 実名 |\n|---|---|\n| 決定ログ | ../../escape.md |\n| 目次 | /etc/passwd.md |\n'
+                '| 日記フォルダ | ../diary/ |\n| 確認メモ | ok/メモ.md |\n\n'
+                '## テーマ別フォルダの構成\n\n| 内容 | 置く先 |\n|---|---|\n| 仕事 | ../Work/ ・ Safe/ |\n')
+        names = vault_names.parse(text)
+        self.assertEqual((names['decisions'], names['index'], names['diary']), ('decisions.md', 'index.md', 'diary'))
+        self.assertEqual(names['review'], 'ok/メモ.md')
+        self.assertEqual(names['themes'], ['Safe'])
+        self.assertNotIn('decisions', names['declared'])
+
+    def test_inside_rejects_escape_including_symlink(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / 'vault'
+            outside = Path(folder) / 'outside'
+            root.mkdir()
+            outside.mkdir()
+            self.assertEqual(vault_names.inside(root, 'a', 'b.md'), root / 'a' / 'b.md')
+            with self.assertRaises(ValueError):
+                vault_names.inside(root, '../outside/x.md')
+            with self.assertRaises(ValueError):
+                vault_names.inside(root, '/etc/passwd')
+            try:
+                os.symlink(str(outside), str(root / 'link'))
+            except (OSError, NotImplementedError):
+                return
+            with self.assertRaises(ValueError):
+                vault_names.inside(root, 'link', 'x.md')
+
+    def test_writers_refuse_symlink_escape(self):
+        import memory_append
+        from datetime import date
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / 'vault'
+            outside = Path(folder) / 'outside'
+            root.mkdir()
+            outside.mkdir()
+            try:
+                os.symlink(str(outside), str(root / 'diary'))
+            except (OSError, NotImplementedError):
+                self.skipTest('symlink を作れない環境')
+            with self.assertRaises(ValueError):
+                memory_append.append_log(root, 'x — y', '09:00', date(2026, 11, 28))
+            self.assertEqual(list(outside.iterdir()), [])
+
+
 if __name__ == '__main__':
     unittest.main()

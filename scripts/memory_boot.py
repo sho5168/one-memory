@@ -124,6 +124,14 @@ def clip(text, limit):
     return text if len(text) <= limit else text[:max(0, limit - 1)].rstrip() + '…'
 
 
+def _inside(vault, rel):
+    """記憶フォルダの中のパス。外を指すとき（シンボリックリンクなど）は読めないパスを返す（会話は止めない）。"""
+    try:
+        return vault_names.inside(vault, rel)
+    except ValueError:
+        return Path(os.devnull) / 'outside-vault'
+
+
 def read_text(path, limit=READ_LIMIT):
     try:
         with open(str(path), 'rb') as stream:
@@ -187,7 +195,7 @@ def settings_summary(vault, cap=1200):
 def index_summary(vault, cap=600, names=None):
     """目次は、表の1列目（パス）を節ごとに並べるだけにする（説明の列や本文は入れない）。表が無ければ見出しと先頭の行。"""
     names = names or vault_names.load(vault)
-    text = read_text(vault / names['index'])
+    text = read_text(_inside(vault, names['index']))
     if text is None:
         return ''
     text = COMMENT.sub('', text)
@@ -226,7 +234,7 @@ def decisions_summary(vault, cap=1300, names=None, today=None):
     """決定ログの新しい行。台帳モードでは、合流前の件も入れ（日付の新しい順）、置き換えられた行は除く。"""
     names = names or vault_names.load(vault)
     gone, new, _ = ledger_view(vault, names, today or vault_tools.today_local())
-    text = read_text(vault / names['decisions'])
+    text = read_text(_inside(vault, names['decisions']))
     if text is None and not new:
         return ''
     rows = [l.strip() for l in (text or '').splitlines() if DATED_LINE.match(l)]
@@ -243,7 +251,7 @@ def decisions_summary(vault, cap=1300, names=None, today=None):
 
 def review_summary(vault, names=None):
     names = names or vault_names.load(vault)
-    text = read_text(vault / names['review'])
+    text = read_text(_inside(vault, names['review']))
     if text is None:
         return ''
     open_lines = [l.strip() for l in text.splitlines()
@@ -295,7 +303,8 @@ def local_context(vault, today=None, host=None, side_effects=True):
                     review_summary(vault, names=names), '\n'.join(extension_sections(vault, names, host, side_effects)),
                     diary_summary(vault, today, names)):
         if section:
-            parts.append(section)
+            # すでにあるファイルに禁止語が書かれていても、会話の文脈へは出さない（規則の節に載せる語の一覧は、そのまま）
+            parts.append(vault_settings.mask(section, confidential['banned']) if confidential['banned'] else section)
     return '\n\n'.join(parts)
 
 

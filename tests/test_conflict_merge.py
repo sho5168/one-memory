@@ -40,6 +40,22 @@ def write(path, text):
     path.write_bytes(text.encode('utf-8'))
 
 
+class Symlinks(unittest.TestCase):
+    def test_find_conflicts_does_not_follow_symlinked_folders(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / 'vault'
+            outside = Path(folder) / 'outside'
+            write(root / 'decisions.md', BASE)
+            write(outside / 'decisions.md', BASE)
+            write(outside / 'decisions (1).md', OTHER)
+            try:
+                os.symlink(str(outside), str(root / 'linked'))
+                os.symlink(str(root), str(root / 'loop'))
+            except (OSError, NotImplementedError):
+                self.skipTest('symlink を作れない環境')
+            self.assertEqual(conflict_merge.find_conflicts(root), [])
+
+
 class Names(unittest.TestCase):
     def test_patterns(self):
         files = {'decisions.md', '2026-11-28.md', 'my-notes.md', 'notes.md'}

@@ -53,6 +53,34 @@ class Command(unittest.TestCase):
             self.assertTrue(part.startswith('WORK_AGENT_ROOT="%s" ' % (self.base / 'plugin').as_posix()), part)
 
 
+class Quoting(unittest.TestCase):
+    @unittest.skipIf(shutil.which('sh') is None, 'シェルが無い')
+    def test_special_characters_in_paths_are_not_interpreted_by_the_shell(self):
+        import subprocess
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = Path(tmp.name)
+        folder = base / 'a $(touch PWNED) "q" `touch PWNED2` $HOME \\n'
+        folder.mkdir()
+        script = folder / 'boot.py'
+        script.write_text('import os, sys\nopen(os.path.join(os.environ["OUT"], "ran"), "w").write("ok")\n', encoding='utf-8')
+        command = setup.autoload_command(script, folder, python_exe=sys.executable)
+        env = dict(os.environ, OUT=str(base))
+        done = subprocess.run(['sh', '-c', command], cwd=str(base), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue((base / 'ran').is_file())
+        self.assertFalse((base / 'PWNED').exists() or (base / 'PWNED2').exists() or (folder / 'PWNED').exists())
+
+    def test_doctor_reads_back_escaped_paths(self):
+        script = Path('/tmp/x $y "z"/boot.py')
+        command = setup.autoload_command(script, None, python_exe=None)
+        working, problems = doctor.inspect_command(command)
+        self.assertTrue(any('/tmp/x $y "z"/boot.py' in p for p in problems), problems)
+
+    def test_shell_quote(self):
+        self.assertEqual(setup.shell_quote('a$b`c"d\\e'), '"a\\$b\\`c\\"d\\\\e"')
+
+
 class DoctorAutoload(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

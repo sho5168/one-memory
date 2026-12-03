@@ -180,7 +180,7 @@ elif [ "$HOST" = "codex" ]; then
   fi
   codex plugin marketplace add "$SOURCE" || say "  （追加できなかった、または既に追加済み。続ける）"
   codex plugin add "$PLUGIN_ID" || die "プラグインを入れられなかった（codex plugin add）。GitHub への接続を確かめる"
-  PLUGIN_DIR="$(ls -d "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/"$PLUGIN"/"$PLUGIN"/*/ 2>/dev/null | sort | tail -n 1 || true)"
+  PLUGIN_DIR="$(ls -d "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/"$PLUGIN"/"$PLUGIN"/*/ 2>/dev/null | { sort -V 2>/dev/null || sort; } | tail -n 1 || true)"   # 版は数で比べる（0.9.0 より 0.14.2 が新しい）
   PLUGIN_DIR="${PLUGIN_DIR%/}"
   VERSION="$(basename "${PLUGIN_DIR:-?}")"
 else
@@ -232,7 +232,7 @@ PLUGIN_DIR="${INFO#*$'\t'}"
 if [ ! -f "$PLUGIN_DIR/scripts/setup.py" ]; then
   # 記録の場所に無いときは、既定の置き場所から最新を探す
   CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-  PLUGIN_DIR="$(ls -d "$CONFIG_DIR"/plugins/cache/"$PLUGIN"/"$PLUGIN"/*/ 2>/dev/null | sort | tail -n 1 || true)"
+  PLUGIN_DIR="$(ls -d "$CONFIG_DIR"/plugins/cache/"$PLUGIN"/"$PLUGIN"/*/ 2>/dev/null | { sort -V 2>/dev/null || sort; } | tail -n 1 || true)"
   PLUGIN_DIR="${PLUGIN_DIR%/}"
 fi
 fi

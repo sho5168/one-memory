@@ -99,6 +99,30 @@ def _is_unset(cell):
     return not cell or '（例' in cell or '(例' in cell
 
 
+_DRIVE = re.compile(r'^[A-Za-z]:')
+
+
+def is_safe_name(token):
+    """記憶フォルダの中だけを指す相対パスか。絶対パス・ドライブ名・バックスラッシュ・「..」の段・空の段・NUL は不可。"""
+    if not token or token.startswith('/') or '\\' in token or '\x00' in token or _DRIVE.match(token):
+        return False
+    parts = token.rstrip('/').split('/')
+    return all(part not in ('', '.', '..') for part in parts)
+
+
+def inside(root, *rel):
+    """root の下の rel を指す Path。シンボリックリンクなどで記憶フォルダの外へ出るときは ValueError（読み書きの直前の最後の砦）。"""
+    base = Path(root)
+    target = base.joinpath(*rel)
+    try:
+        resolved_base, resolved = base.resolve(), target.resolve()
+    except (OSError, RuntimeError, ValueError):
+        raise ValueError('記憶フォルダの中のパスとして扱えません: %s' % target)
+    if resolved != resolved_base and resolved_base not in resolved.parents:
+        raise ValueError('記憶フォルダの外を指すパスです（使いません）: %s' % target)
+    return target
+
+
 def first_path(cell, folder=False):
     """セルの文章から、最初のパス風の語を返す（無ければ None）。folder=True は末尾の / を取って返す。"""
     if _is_unset(cell):
@@ -107,16 +131,17 @@ def first_path(cell, folder=False):
     if folder:
         found = _DIR_TOKEN.search(cell)
         if found:
-            return found.group(0).strip('/') or None
+            token = found.group(0)
+            return token.rstrip('/') if is_safe_name(token) else None   # 安全でない書き方は未設定として既定名にもどる
         return None
     found = _FILE_TOKEN.search(cell)
-    return found.group(0) if found else None
+    return found.group(0) if found and is_safe_name(found.group(0)) else None
 
 
 def all_folders(cell):
     if _is_unset(cell):
         return []
-    return [t.strip('/') for t in _DIR_TOKEN.findall(cell.replace('`', '')) if t.strip('/')]
+    return [t.rstrip('/') for t in _DIR_TOKEN.findall(cell.replace('`', '')) if is_safe_name(t)]
 
 
 def parse(text):

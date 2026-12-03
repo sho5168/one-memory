@@ -152,6 +152,8 @@ def find_conflicts(root, names=None):
             continue
         files = set(p.name for p in children if p.is_file())
         for child in children:
+            if child.is_symlink() and child.is_dir():   # シンボリックリンクのフォルダは辿らない
+                continue
             if child.is_dir():
                 if not (current == Path('.') and child.name == names['archive']):
                     pending.append(current / child.name)
@@ -227,7 +229,7 @@ def merge_one(root, names, item, today, apply):
             vault_tools.write_doc(original_path, base_text, newline, bom)   # 元へ戻す
             entry['reason'] = '統合後の確認に失敗したので、何も動かしていません（両方残します）'
             return entry, False
-        folder = root / names['archive'] / ('sync-conflicts-%s' % today.isoformat())
+        folder = vault_names.inside(root, names['archive'], 'sync-conflicts-%s' % today.isoformat())
         folder.mkdir(parents=True, exist_ok=True)
         target = unique_target(folder, item['name'])
         copy_path.replace(target)

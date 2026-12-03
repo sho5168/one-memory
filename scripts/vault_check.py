@@ -70,18 +70,20 @@ def entries(folder):
     return found
 
 
-def walk_dirs(root, archive_name, ledger_name=None):
+def walk_dirs(root, archive_name, ledger_name=None, decisions_dir=None):
     """(全フォルダ, README を見るフォルダ)。どちらも記憶フォルダからの相対パス。README の対象はアーカイブ・台帳の中の下のフォルダ（台帳の月フォルダ）を除く。"""
     everything, for_readme = [], []
     pending = [Path('.')]
     while pending:
         current = pending.pop(0)
         for child in entries(root / current):
-            if not child.is_dir():
+            if child.is_symlink() or not child.is_dir():   # シンボリックリンクのフォルダは辿らない（輪・記憶フォルダの外へ出るのを防ぐ）
                 continue
             rel = current / child.name
             everything.append(rel)
             inside_archive = current != Path('.') and rel.parts[0] in (archive_name, ledger_name)
+            if rel == decisions_dir:   # 決定ログの月別フォルダ（decisions_rollover が作る）は README の対象にしない
+                inside_archive = True
             if not inside_archive:
                 for_readme.append(rel)
             pending.append(rel)
@@ -171,6 +173,8 @@ def find_banned(root, names, words, today, limit=60):
         current = pending.pop(0)
         for child in entries(root / current):
             rel = current / child.name
+            if child.is_symlink():
+                continue
             if child.is_dir():
                 pending.append(rel)
                 continue
@@ -186,13 +190,13 @@ def find_banned(root, names, words, today, limit=60):
                     hits.append({'path': rel.as_posix(), 'line': number, 'words': found})
                     for word in found:
                         groups.setdefault((rel.as_posix(), word), []).append(number)
-    review_text = ''
+    open_lines = []   # 未解決の行。語と場所は同じ1行の中で突き合わせる（別の行に別々に出ても、抑止しない）
     review_path = root / names['review']
     if review_path.is_file():
-        review_text = '\n'.join(l for l in vault_tools.read_doc(review_path)[0].split('\n') if vault_tools.OPEN_SUFFIX.search(l))
+        open_lines = [l for l in vault_tools.read_doc(review_path)[0].split('\n') if vault_tools.OPEN_SUFFIX.search(l)]
     lines = []
     for (path, word), numbers in sorted(groups.items()):
-        if ('禁止語「%s」' % word) in review_text and path in review_text:
+        if any(('禁止語「%s」' % word) in l and path in l for l in open_lines):
             continue
         lines.append('- %s [確認] 禁止語「%s」を含む行が %s に %d 行ある（最初は %d 行目）。会社の情報なら、消すか言い換えるか決める — 未解決'
                      % (today.isoformat(), word, path, len(numbers), numbers[0]))
@@ -217,7 +221,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     conflict_names = set(c['name'] for c in conflicts if c['folder'] == Path('.'))
     report['root_extra'] = [p.name for p in entries(root) if p.is_file() and p.name not in root_files and p.name not in conflict_names]
 
-    all_dirs, readme_dirs = walk_dirs(root, names['archive'], names['ledger'])
+    all_dirs, readme_dirs = walk_dirs(root, names['archive'], names['ledger'], Path(names['decisions'].replace('\\', '/')).with_suffix(''))
     report['readme_missing'] = [rel.as_posix() + '/' for rel in readme_dirs if not (root / rel / 'README.md').is_file()]
     mismatch = []
     for rel in [Path('.')] + readme_dirs:

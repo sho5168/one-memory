@@ -38,7 +38,7 @@ def describe(atom):
 
 def decisions_text(root, names, atoms):
     """決定ログの新しい本文。(パス, 元の本文, 元の改行, BOM, 新しい本文, 足した行の位置と行の一覧, 作るか)。"""
-    path = root / names['decisions']
+    path = vault_names.inside(root, names['decisions'])
     created = not path.is_file()
     if created:
         body, newline, bom = memory_append.template('decisions.md'), '\n', False
@@ -57,7 +57,7 @@ def decisions_text(root, names, atoms):
 
 
 def diary_text(root, names, day, atoms):
-    path = root / names['diary'] / (day + '.md')
+    path = vault_names.inside(root, names['diary'], day + '.md')
     created = not path.is_file()
     if created:
         body, newline, bom = memory_append.diary_template(vault_tools.parse_date(day)), '\n', False
