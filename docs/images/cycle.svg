@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans CJK JP', Meiryo, Helvetica, Arial, sans-serif">
+<title id="t">The memory cycle: read, write, backfill, grow</title>
+<desc id="d">A cycle around one memory folder: read at session start, write during conversation, backfill forgotten notes at night, then grow (dreaming) and read again next time.</desc>
+<style>
+:root{--bg:#f6f5f1;--fg:#1f1f1f;--muted:#6b6b6b;--line:#555;--sp:#e9e6f3;--sg:#e3f0e6;--sr:#f6e2de;--card:#ffffff}
+@media (prefers-color-scheme: dark){:root{--bg:#17181c;--fg:#ececec;--muted:#a3a3a3;--line:#9a9a9a;--sp:#2b2742;--sg:#1f3326;--sr:#3a2422;--card:#23252b}}
+text{fill:var(--fg)}
+.m{fill:var(--muted)} .b{font-weight:700} .c{text-anchor:middle}
+.box{stroke:var(--line);stroke-width:2.5}
+.ln{stroke:var(--line);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:7 7}
+</style>
+<defs>
+<marker id="ar" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L12 7 L2 12" fill="none" stroke="#3f3470" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="ag" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L12 7 L2 12" fill="none" stroke="#2e7d4f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="520" rx="16" fill="var(--bg)"/>
+<text class="c b" x="480" y="36" font-size="20">Read → Write → Backfill → Grow</text>
+<rect class="box" x="30" y="60" width="300" height="110" rx="14" fill="var(--sg)"/>
+<text class="c b" x="180" y="92" font-size="21">1 読む  Read</text>
+<text class="c m" x="180" y="118" font-size="15">セッション開始に自動で入る</text>
+<text class="c m" x="180" y="140" font-size="15">memory_boot.py / memory_recall.py</text>
+<rect class="box" x="630" y="60" width="300" height="110" rx="14" fill="var(--card)"/>
+<text class="c b" x="780" y="92" font-size="21">2 書く  Write</text>
+<text class="c m" x="780" y="118" font-size="15">決定・好み・日記をその場で追記</text>
+<text class="c m" x="780" y="140" font-size="15">memory_append.py</text>
+<rect class="box" x="630" y="350" width="300" height="110" rx="14" fill="var(--sr)"/>
+<text class="c b" x="780" y="382" font-size="21">3 拾い直す  Backfill</text>
+<text class="c m" x="780" y="408" font-size="15">書き忘れを会話ログから日記へ（夜）</text>
+<text class="c m" x="780" y="430" font-size="15">diary_backfill.py</text>
+<rect class="box" x="30" y="350" width="300" height="110" rx="14" fill="var(--sp)"/>
+<text class="c b" x="180" y="382" font-size="21">4 育てる  Grow</text>
+<text class="c m" x="180" y="408" font-size="15">ドリーミング: 統合・分割・矛盾検出</text>
+<text class="c m" x="180" y="430" font-size="15">dreaming</text>
+<rect class="box" x="350" y="205" width="260" height="100" rx="14" fill="var(--card)" stroke="#3f3470"/>
+<text class="c b" x="480" y="237" font-size="22">記憶フォルダ</text>
+<text class="c m" x="480" y="263" font-size="15">Memory folder</text>
+<text class="c m" x="480" y="285" font-size="15">Markdown だけ・自分のもの</text>
+<path class="ln" d="M334 115 H624" marker-end="url(#ar)"/>
+<text class="c m" x="480" y="100" font-size="15">会話のあいだ</text>
+<path class="ln" d="M780 174 V344" marker-end="url(#ar)"/>
+<text class="c m" x="850" y="262" font-size="15">夜に</text>
+<path class="ln" d="M626 405 H336" marker-end="url(#ar)"/>
+<text class="c m" x="480" y="392" font-size="15">日記のログから学びを移す</text>
+<path class="ln" d="M180 346 V176" marker-end="url(#ar)"/>
+<text class="c m" x="110" y="262" font-size="15">次の会話へ</text>
+<path class="ln dash" stroke-width="2" d="M350 235 L286 172"/>
+<path class="ln dash" stroke-width="2" d="M610 235 L674 172"/>
+<path class="ln dash" stroke-width="2" d="M610 275 L674 346"/>
+<path class="ln dash" stroke-width="2" d="M350 275 L286 346"/>
+<text class="c m" x="480" y="496" font-size="15">朝は読む・昼は書く・夜は拾い直して育てる。違いは記憶フォルダだけ。</text>
+</svg>
