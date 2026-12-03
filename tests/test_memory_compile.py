@@ -60,19 +60,37 @@ class Compile(unittest.TestCase):
         self.assertFalse(any(f.startswith('decisions/') for f in files), files)
         self.assertNotIn('置換済みの古い決定', (self.vault / '.agent' / 'build' / 'digest.md').read_text(encoding='utf-8'))
 
-    def test_symlinked_folders_are_not_followed(self):
+    def test_symlink_inside_vault_is_followed_and_outside_is_skipped(self):
         import os
         outside = Path(self.folder.name) / 'outside'
         write(outside / 'secret.md', '- 記憶フォルダの外にある秘密の行です\n')
+        write(outside / 'secret2.md', '- 外のファイルへのリンクの行です\n')
+        write(self.vault / 'work' / 'real-note.md', '- 記憶フォルダの中にある実体の行です\n')
         try:
             os.symlink(str(outside), str(self.vault / 'work' / 'link'))
             os.symlink(str(outside), str(self.vault / 'toplink'))
-            os.symlink(str(self.vault), str(self.vault / 'work' / 'loop'))
+            os.symlink(str(outside / 'secret2.md'), str(self.vault / 'work' / 'filelink.md'))
+            os.symlink(str(self.vault / 'work'), str(self.vault / 'alias'))
         except (OSError, NotImplementedError):
             self.skipTest('symlink を作れない環境')
         self.build()
         files = set(a['file'] for a in self.index()['atoms'])
-        self.assertFalse(any('secret' in f or 'link' in f or 'loop' in f for f in files), files)
+        self.assertFalse(any('secret' in f or 'link' in f for f in files), files)
+        self.assertIn('alias/real-note.md', files)
+        self.assertIn('work/real-note.md', files)
+
+    def test_symlink_cycles_do_not_hang(self):
+        import os
+        try:
+            os.symlink(str(self.vault), str(self.vault / 'work' / 'loop'))
+            os.symlink(str(self.vault / 'work'), str(self.vault / 'work' / 'self'))
+            os.symlink(str(self.vault / 'work'), str(self.vault / 'a'))
+            os.symlink(str(self.vault / 'a'), str(self.vault / 'work' / 'b'))
+        except (OSError, NotImplementedError):
+            self.skipTest('symlink を作れない環境')
+        self.build()
+        files = set(a['file'] for a in self.index()['atoms'])
+        self.assertFalse(any('loop' in f or '/self/' in f for f in files), files)
 
     def test_table_header_rows_readmes_archive_and_dot_folders_are_skipped(self):
         write(self.vault / 'work' / 'table.md', '# 表\n\n| 項目 | 説明 |\n|---|---|\n| 見積の流れ | 先に範囲を決める |\n')

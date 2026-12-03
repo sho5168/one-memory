@@ -139,6 +139,13 @@ def real_inside(root_real, path):
     return None
 
 
+def child_real(root_real, parent_real, child, name):
+    """child（フォルダ・ファイル）の実体の Path。シンボリックリンクは行き先が記憶フォルダの中のときだけ（外・切れたリンクは None）。ふつうのものは 親の実体 / 名前。"""
+    if Path(child).is_symlink():
+        return real_inside(root_real, child)
+    return Path(parent_real) / name
+
+
 def first_path(cell, folder=False):
     """セルの文章から、最初のパス風の語を返す（無ければ None）。folder=True は末尾の / を取って返す。"""
     if _is_unset(cell):

@@ -73,11 +73,14 @@ def entries(folder):
 def walk_dirs(root, archive_name, ledger_name=None, decisions_dir=None):
     """(全フォルダ, README を見るフォルダ)。どちらも記憶フォルダからの相対パス。README の対象はアーカイブ・台帳の中の下のフォルダ（台帳の月フォルダ）を除く。"""
     everything, for_readme = [], []
-    pending = [Path('.')]
+    root_real = Path(root).resolve()
+    pending = [(Path('.'), root_real, frozenset([root_real]))]
     while pending:
-        current = pending.pop(0)
+        current, current_real, chain = pending.pop(0)
         for child in entries(root / current):
-            if child.is_symlink() or not child.is_dir():   # シンボリックリンクのフォルダは辿らない（輪・記憶フォルダの外へ出るのを防ぐ）
+            # シンボリックリンクのフォルダは、行き先が記憶フォルダの中で、輪にならないときだけ辿る
+            real = vault_names.child_real(root_real, current_real, child, child.name)
+            if real is None or not child.is_dir() or real in chain:
                 continue
             rel = current / child.name
             everything.append(rel)
@@ -86,7 +89,7 @@ def walk_dirs(root, archive_name, ledger_name=None, decisions_dir=None):
                 inside_archive = True
             if not inside_archive:
                 for_readme.append(rel)
-            pending.append(rel)
+            pending.append((rel, real, chain | {real}))
     return sorted(everything), sorted(for_readme)
 
 
@@ -168,15 +171,18 @@ def find_banned(root, names, words, today, limit=60):
         return [], []
     skip = set(vault_names.SETTINGS_NAMES) | {names['review']}
     hits, groups = [], {}
-    pending = [Path('.')]
+    root_real = Path(root).resolve()
+    pending = [(Path('.'), root_real, frozenset([root_real]))]
     while pending and len(hits) < limit * 5:
-        current = pending.pop(0)
+        current, current_real, chain = pending.pop(0)
         for child in entries(root / current):
             rel = current / child.name
-            if child.is_symlink():
+            real = vault_names.child_real(root_real, current_real, child, child.name)   # 記憶フォルダの外を指すリンクは見ない
+            if real is None:
                 continue
             if child.is_dir():
-                pending.append(rel)
+                if real not in chain:
+                    pending.append((rel, real, chain | {real}))
                 continue
             if not child.is_file() or child.suffix.lower() != '.md' or (current == Path('.') and child.name in skip):
                 continue

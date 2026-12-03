@@ -41,19 +41,24 @@ def write(path, text):
 
 
 class Symlinks(unittest.TestCase):
-    def test_find_conflicts_does_not_follow_symlinked_folders(self):
+    def test_find_conflicts_follows_only_symlinks_inside_the_vault(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder) / 'vault'
             outside = Path(folder) / 'outside'
             write(root / 'decisions.md', BASE)
+            write(root / 'real' / 'notes.md', BASE)
+            write(root / 'real' / 'notes (1).md', OTHER)
             write(outside / 'decisions.md', BASE)
             write(outside / 'decisions (1).md', OTHER)
             try:
                 os.symlink(str(outside), str(root / 'linked'))
                 os.symlink(str(root), str(root / 'loop'))
+                os.symlink(str(root / 'real'), str(root / 'alias'))
+                os.symlink(str(root / 'real'), str(root / 'real' / 'self'))
             except (OSError, NotImplementedError):
                 self.skipTest('symlink を作れない環境')
-            self.assertEqual(conflict_merge.find_conflicts(root), [])
+            folders = sorted(c['folder'].as_posix() for c in conflict_merge.find_conflicts(root))
+            self.assertEqual(folders, ['alias', 'real'])
 
 
 class Names(unittest.TestCase):

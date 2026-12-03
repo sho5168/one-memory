@@ -78,18 +78,22 @@ class VaultCheck(unittest.TestCase):
         write(self.root / 'decisions' / '2026-09.md', '# decisions 2026-09\n\n- 2026-09-01 [家] 古い行\n')
         self.assertNotIn('decisions/', self.report()['readme_missing'])
 
-    def test_symlinked_folders_are_not_followed(self):
+    def test_symlink_inside_vault_is_followed_and_outside_and_loops_are_not(self):
         outside = Path(self.folder.name).parent / ('outside-%d' % os.getpid())
         write(outside / 'x.md', '- 顧客A の行\n')
         self.addCleanup(lambda: __import__('shutil').rmtree(str(outside), ignore_errors=True))
         try:
             os.symlink(str(outside), str(self.root / 'linked'))
             os.symlink(str(self.root), str(self.root / 'profile' / 'loop'))
+            os.symlink(str(self.root / 'noreadme'), str(self.root / 'alias'))
         except (OSError, NotImplementedError):
             self.skipTest('symlink を作れない環境')
         report = self.report()
         self.assertNotIn('linked/', report['readme_missing'])
         self.assertNotIn('profile/loop/', report['readme_missing'])
+        self.assertIn('alias/', report['readme_missing'])
+        hits, _ = vault_check.find_banned(self.root, vault_check.vault_names.load(self.root), ['顧客A'], date(2026, 11, 28))
+        self.assertFalse(any('linked' in h['path'] for h in hits), hits)
 
     def test_readme_mismatch(self):
         found = [m for m in self.report()['readme_mismatch'] if m['folder'] == 'profile'][0]
