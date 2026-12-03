@@ -481,5 +481,53 @@ class SmallFixes(unittest.TestCase):
             self.assertTrue(any('zzz/last.md' in l for l in lines), lines)
 
 
+class DocsMatchCode(unittest.TestCase):
+    def test_templates_settings_lists_ledger_folder_and_default_names_parse(self):
+        text = read(ROOT / 'templates' / 'settings.md')
+        self.assertIn('| 台帳フォルダ | ledger/ |', text)
+        names = vault_names.parse(text)
+        self.assertEqual((names['ledger'], names['archive'], names['diary']), ('ledger', 'archive', 'diary'))
+
+    def test_category_list_matches_usage_categories(self):
+        import usage_categories
+        shown = '開発／文章・資料／調べもの／予定・タスク／学習／その他'
+        for rel in ('skills/memory-conventions/SKILL.md', 'scripts/memory_boot.py', 'templates/settings.md'):
+            self.assertIn(shown, read(ROOT / rel), rel)
+        for name in shown.split('／')[:-1]:
+            self.assertIn(name, [rule[0] for rule in usage_categories.DEFAULT_RULES])
+
+    def test_cloud_doc_sorts_by_version(self):
+        self.assertIn('sort -V | tail -n 1', read(ROOT / 'docs' / 'cloud.md'))
+
+    def test_old_wording_is_gone(self):
+        self.assertNotIn('おすすめを示す', read(ROOT / 'SPEC.md'))
+        self.assertNotIn('会話の始めの自動読み込み（任意）と', read(ROOT / 'skills' / 'setup' / 'SKILL.md'))
+        self.assertNotIn('プラグイン本体には、Claude Code のフックを置かない', read(ROOT / 'scripts' / 'setup.py'))
+
+    def test_spec_lists_every_extension_name(self):
+        import memory_hooks
+        spec = read(ROOT / 'SPEC.md')
+        guide = read(ROOT / 'docs' / 'extension.md')
+        for name in ('NAMES', 'FOLDER_KEYS', 'ROOT_FILE_KEYS', 'KEY_HEADINGS', 'context_sections', 'doctor_items', 'add_arguments',
+                     'prepare_setup', 'starter_folders', 'starter_text', 'VAULT_FOLDER_NAME'):
+            self.assertIn('`%s' % name, spec)
+            self.assertIn('`%s' % name, guide)
+            self.assertIn(name, memory_hooks.__doc__)
+
+    def test_readmes_say_recall_runs_on_claude_code_and_codex_only(self):
+        names = ['README.md'] + ['README.%s.md' % lang for lang in ('en', 'zh-CN', 'zh-TW', 'ko', 'es', 'pt-BR', 'fr', 'de', 'vi', 'id', 'hi')]
+        for name in names:
+            text = read(ROOT / name)
+            line = next(l for l in text.splitlines() if 'memory_recall.py' in l)
+            self.assertIn('Claude Code', line, name)
+            self.assertIn('Codex', line, name)
+
+    def test_versions_match(self):
+        paths = ['.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', '.codex-plugin/plugin.json', '.antigravity-plugin/plugin.json', 'gemini-extension.json']
+        versions = set(json.loads(read(ROOT / p))['version'] for p in paths)
+        versions.update(p['version'] for p in json.loads(read(ROOT / '.claude-plugin' / 'marketplace.json'))['plugins'])
+        self.assertEqual(len(versions), 1, versions)
+
+
 if __name__ == '__main__':
     unittest.main()

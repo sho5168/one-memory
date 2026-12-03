@@ -4,8 +4,8 @@
     python -X utf8 scripts/setup.py --vault PATH --host claude-code --yes   # 対話なし
     python -X utf8 scripts/setup.py --connector "Google Drive の AgentMemory/" --yes   # コネクタ経由の記憶フォルダを設定に書く
     python -X utf8 scripts/setup.py --vault PATH --dry-run   # 何も書かず、作る予定だけを表示する
-    python -X utf8 scripts/setup.py --claude-autoload on    # （0.2.0 以降は何もしない。プラグインのフックが読み込む）旧: 会話の始めに記憶フォルダの要点を自動で読み込む設定を、利用者の settings.json に登録する
-    python -X utf8 scripts/setup.py --claude-autoload off   # 上の登録を外す（やめるとき）
+    python -X utf8 scripts/setup.py --claude-autoload on    # （0.2.0 以降は何もしない。プラグインのフック hooks/hooks.json が読み込む）旧い方式（利用者の settings.json への登録）用
+    python -X utf8 scripts/setup.py --claude-autoload off   # 旧い方式で登録したものを外す（やめるとき・移るとき）
     python -X utf8 scripts/setup.py self-test             # 一時フォルダでの自己点検
 
 - 記憶フォルダの場所は利用者が決める。見つかった同期フォルダとこのPCの中のフォルダを、それぞれ何かを書いて中立に並べ、番号か好きなパスで選んでもらう（おすすめ・自動の選択はしない。--yes だけでは場所を選ばず、--vault PATH を求めて止まる）。
@@ -15,10 +15,10 @@
 - 台帳（ledger/。端末ごとの追記だけのファイル。複数のPCで同期フォルダを使うときの、同期の競合よけ）: 新しい記憶フォルダには作る。
   既存の記憶フォルダには作らない（今までどおり動く）。`--ledger on` で作れる（既存のフォルダにも）。`--ledger off` で、新しいフォルダにも作らない。
 - templates/ の雛形（直下のファイルと diary/・profile/・work/・research/・archive/ の README）は、記憶フォルダに無いものだけ作る。既存のファイルは上書きしない。
-- --claude-autoload は、これだけを行う（記憶フォルダの設定は触らない）。起動役 scripts/boot_launcher.py を ~/.claude/one-memory/boot.py
+- --claude-autoload は、旧い方式（0.2.0 より前。利用者の settings.json への登録）のためのもの。いまの自動読み込みはプラグインのフック（hooks/hooks.json）が行うので、on は何もせず、off は旧い登録を外すだけ（記憶フォルダの設定は触らない）。旧い方式の中身は、起動役 scripts/boot_launcher.py を ~/.claude/one-memory/boot.py
   （CLAUDE_CONFIG_DIR があればその下）に写し、利用者の Claude 設定 settings.json の hooks.SessionStart に1件足す。何度実行しても1件のまま、
   他の設定は変えない。最初の1回だけ元を settings.json.bak に残す。off で外す。
-  プラグインをキャッシュの外（クローン・シンボリックリンク）に入れているときは、起動役が探せないので、フックに WORK_AGENT_ROOT=<プラグインの場所> を付けて登録する。プラグイン本体には、Claude Code のフックを置かない。
+  プラグインをキャッシュの外（クローン・シンボリックリンク）に入れているときは、起動役が探せないので、フックに WORK_AGENT_ROOT=<プラグインの場所> を付けて登録していた。
 - クラウドドライブのコネクタだけで記憶フォルダを扱う環境（フォルダを直接開けない）では、このスクリプトではなく setup 手順書に従う。
 """
 import argparse

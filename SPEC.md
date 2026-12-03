@@ -33,7 +33,7 @@
 | 記憶の作法 | `skills/memory-conventions` | 記憶を、どこに・どう書き・どの順に読むかの唯一の決まり。ほかの記憶の手順はすべてこれに従う |
 | 記憶の手順 | `skills/memory-index`・`dreaming`、`scripts/vault_check.py`・`decisions_rollover.py`・`conflict_merge.py`・`ledger_fold.py` | 目次を保ち、夜間の整理で日々の記録を長期の記憶へ移す |
 | 記憶のエンジン | `scripts/memory_boot.py`・`memory_append.py`・`memory_compile.py`・`memory_recall.py`・`diary_backfill.py`、`hooks/`・`boot_launcher.py`、`skills/memory-conventions`・`dreaming` | 会話を記憶に変える流れ。読む（セッション開始で自動。Claude Code ではプラグインのフック `hooks/hooks.json` が行う。初回設定が済んでいなければ、会話の最初に「設定を今始めるか」を尋ねる文脈が入る。済みかどうかの判定は `memory_boot.py` の `setup_state()` が行い、エージェントには任せない。設定済みなのにフォルダを開けないとき（クラウドの同期前など）は、開けないことだけ伝え、設定は勧めない）→ 書く（会話中にその場で）→ 拾い直す（夜間に書き忘れを補う）→ 育てる（日記から長期の記憶へ移し、目次を作り直す）。夜と追記のあとに、AI 用の索引と要約を `.agent/build/` に作る（原本は Markdown のまま、作り物はいつでも作り直せる）。依頼ごとに、索引から関係しそうな行を最大3行だけ先回りで渡す。複数のPCが同期フォルダの同じ記憶を使うときは、任意の「台帳」で書く（記憶フォルダに台帳のフォルダがあるときだけ働き、無ければ今までどおり）。昼の書き込みは端末ごとの自分の台帳への追記だけで共有のファイルには触らず、決定ログと日記（ビュー）へは夜に1台だけが合流する。読むときは、合流前の台帳の行も同じ記憶として扱う。どの段も失敗しても会話を止めず、会話の全文は保存しない |
-| 初回設定 | `skills/setup`・`scripts/setup.py`・`doctor.py` | 使い始めに、記憶フォルダの場所を利用者が選び（おすすめを示すが、決めるのは利用者）、設定ファイルと最初の構成を作る。既存のファイルは上書きしない。夜間の定期実行は、任意で設定する（会話の始めの自動読み込みはプラグインのフックが行うので、設定の質問に含めない） |
+| 初回設定 | `skills/setup`・`scripts/setup.py`・`doctor.py` | 使い始めに、記憶フォルダの場所を利用者が選び（おすすめはせず、決めるのは利用者）、設定ファイルと最初の構成を作る。既存のファイルは上書きしない。夜間の定期実行は、任意で設定する（会話の始めの自動読み込みはプラグインのフックが行うので、設定の質問に含めない） |
 | 雛形 | `templates/`・`examples/` | 使い始めの記憶フォルダと設定ファイルのひな形、見本の記憶フォルダ |
 | 環境の差を吸収する層 | `scripts/work_config.py`・`work_host.py`・`file_lock.py`・`storage_roots.py`、`hooks/` | 実行環境（Claude Code・Antigravity・Codex・Cursor）、OS、保存先の違いをここに閉じ込め、ほかのスクリプトと手順書を環境から切り離す |
 | 定義ファイル | `.claude-plugin/`（正）・`.antigravity-plugin/`・`.codex-plugin/`・`.cursor-plugin/`・`gemini-extension.json` と `GEMINI.md`・`rules/AGENTS.md`・`hooks.json`・`hooks/`（Claude Code 用のフックは `hooks/hooks.json`。0.2.0 から本体のプラグインに置く。以前の `setup.py --claude-autoload` で登録した古い読み込みは、`boot_launcher.py` がプラグインのフックを見つけると黙るので二重にならない。外すには `--claude-autoload off`） | 入口ごとに入れるための名札と文脈ファイル。手順書は入口で分けない。名前と版はそろえる |
@@ -41,11 +41,12 @@
 使い方の説明は `README.md`（日本語）と `README.en.md`（英語）。定期実行の作り方は `docs/scheduling.md`。
 
 **入れ子は2段**: personal-work-agent ⊃ one-memory。one-memory の記憶の部分（`scripts/*.py` の全部・`skills/` の `memory-core`・`memory-conventions`・`memory-index`・`setup`・`dreaming`（夜間の整理の手順書と `references/`）・雛形 `templates/`）は、外側のプラグイン（personal-work-agent）が、そのまま写して同梱する。**正本は one-memory** で、`dreaming` と共有のスクリプトも one-memory で直す。外側は直さずに `tools/sync_one_memory.py` で写す。2つのうち1つだけ入れる（同じ名前の `dreaming` が2つ並ぶため）。
-外側のプラグインが自分だけの機能（コネクタ・タスク・分類の追加など）を足したいときは、one-memory へ入れず、外側の `scripts/memory_extension.py` から、小さく汎用の差し込み口だけを使う（契約は `docs/extension.md`）。one-memory 自身が持つ差し込み口は次の4つ（`scripts/setup.py`・`doctor.py`）。特定のプラグインの名前や動きは書かない。
+外側のプラグインが自分だけの機能（コネクタ・タスク・分類の追加など）を足したいときは、one-memory へ入れず、外側の `scripts/memory_extension.py` から、小さく汎用の差し込み口だけを使う（契約は `docs/extension.md`）。one-memory 自身が持つ差し込み口は、`scripts/memory_hooks.py` が読む11の名前（一覧と契約は `docs/extension.md`）。特定のプラグインの名前や動きは書かない。
 
-- `add_arguments(parser)`・`prepare_setup(args)`: `setup.py` の引数を足す・検査し、設定ファイルを書いたあとに呼ぶ処理を渡す
-- `starter_folders(names)`・`starter_text(template_name, text, names)`・`VAULT_FOLDER_NAME`: 新しい記憶フォルダに作るフォルダ・写す雛形の本文の加工・既定のフォルダ名
-- `doctor_items(host)`: doctor の点検項目を足す
+- `NAMES`・`FOLDER_KEYS`・`ROOT_FILE_KEYS`・`KEY_HEADINGS`（`vault_names`・`memory_compile`・`vault_check`・`memory_boot`）: 設定ファイルの実名の役割・フォルダのキー・直下に置いてよいファイル・文脈に入れる設定の節を足す
+- `context_sections(vault, names, host, side_effects)`（`memory_boot`）: セッション開始の文脈に足す文章
+- `add_arguments(parser)`・`prepare_setup(args)`・`starter_folders(names)`・`starter_text(template_name, text, names)`・`VAULT_FOLDER_NAME`（`setup.py`）: 引数・設定を書いたあとの処理・作るフォルダ・雛形の本文の加工・既定のフォルダ名
+- `doctor_items(host)`（`doctor.py`）: doctor の点検項目を足す
 
 プラグインの名前（文脈の見出し・`<名前>:setup`・doctor が見るプラグイン ID・導入先）は、書かずに `.claude-plugin/plugin.json` の `name` から読む（`scripts/plugin_identity.py`）。
 

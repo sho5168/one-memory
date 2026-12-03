@@ -269,7 +269,7 @@ def main(argv=None):
     log.add_argument('--time', help='古い形の時刻 HH:MM（既定はローカル時刻の今）')
     log.add_argument('--start', help='話題が始まった時刻 HH:MM（新しい形。--category が必要）')
     log.add_argument('--end', help='話題が終わった時刻 HH:MM（新しい形。既定はローカル時刻の今）')
-    log.add_argument('--category', help='分類（開発・文章・資料・調べもの・予定・タスク・学習・その他、または設定で足した分類）')
+    log.add_argument('--category', help='分類（開発／文章・資料／調べもの／予定・タスク／学習／その他、または設定で足した分類）')
     log.add_argument('--date', help='YYYY-MM-DD（既定はローカル時刻の今日）')
     log.add_argument('--replaces', metavar='ID', help='台帳モードのとき、置き換える前の行の ^ID（6桁）。前の行は消さない')
     log.add_argument('--mask', action='store_true', help='禁止語が入っているとき、止めずに「■■」に置き換えて書く')
