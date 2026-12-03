@@ -164,14 +164,14 @@ def main(argv=None):
     parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から）')
     parser.add_argument('--days', type=int, default=31, help='これより古い行を移す（既定 31 日）')
     parser.add_argument('--apply', action='store_true', help='実際に書く（省略すると予定だけ表示）')
-    parser.add_argument('--today', help='今日の日付 YYYY-MM-DD（試験用。既定は日本時間の今日）')
+    parser.add_argument('--today', help='今日の日付 YYYY-MM-DD（試験用。既定はローカル時刻の今日）')
     args = parser.parse_args(argv)
     root, reason = vault_tools.resolve_vault(args.vault)
     if root is None:
         vault_tools.emit(vault_tools.fail(reason))
         return 1
     try:
-        today = vault_tools.parse_date(args.today) if args.today else vault_tools.today_jst()
+        today = vault_tools.parse_date(args.today) if args.today else vault_tools.today_local()
         report = build(root, today, args.days, args.apply)
     except (OSError, ValueError) as error:
         report = vault_tools.fail('決定ログを移せません: %s' % error)

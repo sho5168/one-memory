@@ -261,7 +261,7 @@ def main(argv=None):
         vault_tools.emit(vault_tools.fail(reason))
         return 1
     try:
-        today = vault_tools.parse_date(args.today) if args.today else vault_tools.today_jst()
+        today = vault_tools.parse_date(args.today) if args.today else vault_tools.today_local()
         report = run(root, today, args.apply)
     except (OSError, ValueError) as error:
         vault_tools.emit(vault_tools.fail('同期の競合を処理できません（何も消していません）: %s' % error))

@@ -176,19 +176,6 @@ python3 -X utf8 scripts/doctor.py
 python3 -X utf8 scripts/vault_check.py
 ```
 
-## Chuyển từ tên cũ (agent-memory-dreaming)
-
-Ở bản 0.5.0, tên đã đổi thành One Memory (`one-memory`). Hãy gỡ plugin tên cũ rồi cài lại. Thư mục bộ nhớ và cài đặt (`~/.work-agent/config.json`) dùng tiếp được nguyên như cũ.
-
-```
-/plugin uninstall agent-memory-dreaming@agent-memory-dreaming
-/plugin marketplace remove agent-memory-dreaming
-/plugin marketplace add sho5168/one-memory
-/plugin install one-memory@one-memory
-```
-
-Tên kho GitHub cũng đã đổi, nhưng URL cũ tự động chuyển hướng sang URL mới.
-
 ## Khi ngừng dùng
 
 ```

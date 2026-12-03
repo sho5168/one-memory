@@ -1,7 +1,7 @@
 """記憶フォルダの点検・追記の道具（vault_check・decisions_rollover・memory_append）が共有する小さな部品。
 
 - 記憶フォルダの場所は work_config から読む（--vault で上書きできる）。ローカルのフォルダでなければ理由を返す。
-- 「今日」は日本時間（UTC+9）。
+- 「今日」と時刻は、利用者のローカル時刻（OS のタイムゾーン）。
 - 読み書きは UTF-8。改行（LF / CRLF）と先頭の BOM は、書き戻すときに元のまま残す。
 - 書き込みは同じフォルダの一時ファイルへ書いてから置き換える。書いたあとは、呼び出し側が読み戻して確かめる。
 - 既存の文を消す処理は持たない。標準ライブラリだけ（Python 3.9 互換）。
@@ -17,7 +17,6 @@ from pathlib import Path
 import work_config
 from file_lock import file_lock
 
-JST = timezone(timedelta(hours=9))
 DATED = re.compile(r'^- (\d{4}-\d{2}-\d{2})')
 DATED_WITH_FIELD = re.compile(r'^- \d{4}-\d{2}-\d{2}\s*\[[^\]\n]+\]')
 LOG_HEADING = re.compile(r'^##\s*ログ\s*$')
@@ -26,12 +25,18 @@ OPEN_SUFFIX = re.compile(r'(?:—|-)\s*未解決\s*$')
 KINDS = ('矛盾', '確認', '提案')
 
 
-def now_jst():
-    return datetime.now(JST)
+def now_local():
+    """利用者のローカル時刻（タイムゾーン付き）。"""
+    return datetime.now().astimezone()
 
 
-def today_jst():
-    return now_jst().date()
+def today_local():
+    return now_local().date()
+
+
+# 旧名。外側のプラグイン（personal-work-agent など）が呼んでいても壊れないよう残す。中身はローカル時刻。
+now_jst = now_local
+today_jst = today_local
 
 
 def parse_date(text):

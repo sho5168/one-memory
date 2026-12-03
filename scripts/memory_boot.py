@@ -225,7 +225,7 @@ def ledger_view(vault, names, today):
 def decisions_summary(vault, cap=1300, names=None, today=None):
     """決定ログの新しい行。台帳モードでは、合流前の件も入れ（日付の新しい順）、置き換えられた行は除く。"""
     names = names or vault_names.load(vault)
-    gone, new, _ = ledger_view(vault, names, today or date.today())
+    gone, new, _ = ledger_view(vault, names, today or vault_tools.today_local())
     text = read_text(vault / names['decisions'])
     if text is None and not new:
         return ''
@@ -279,7 +279,7 @@ def extension_sections(vault, names, host, side_effects):
 
 
 def local_context(vault, today=None, host=None, side_effects=True):
-    today = today or date.today()
+    today = today or vault_tools.today_local()
     shown = clip(str(vault), 300)
     if not vault.is_dir():
         return unreachable_context(shown)
@@ -358,7 +358,7 @@ BOOT_HEADER = ('<!-- 自動で作られるファイルです（生成: %s）。�
 def boot_file_text(vault, today=None, host=None, now=None):
     """boot.md の中身。セッション開始で渡す文脈（記憶の要点＋出力形式の規則）と同じものに、生成日時の行を付ける。"""
     memory = local_context(Path(vault), today, host=host, side_effects=False)
-    stamp = (now or vault_tools.now_jst()).strftime('%Y-%m-%d %H:%M')
+    stamp = (now or vault_tools.now_local()).strftime('%Y-%m-%d %H:%M')
     return BOOT_HEADER % stamp + join_context(memory, output_format.INSTRUCTION, TOTAL_CAP) + '\n'
 
 
