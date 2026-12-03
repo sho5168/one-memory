@@ -176,19 +176,6 @@ python3 -X utf8 scripts/doctor.py
 python3 -X utf8 scripts/vault_check.py
 ```
 
-## Umzug vom alten Namen (agent-memory-dreaming)
-
-Mit 0.5.0 wurde der Name in One Memory (`one-memory`) geändert. Entfernen Sie das Plugin mit dem alten Namen und installieren Sie neu. Gedächtnisordner und Einstellungen (`~/.work-agent/config.json`) lassen sich unverändert weiterverwenden.
-
-```
-/plugin uninstall agent-memory-dreaming@agent-memory-dreaming
-/plugin marketplace remove agent-memory-dreaming
-/plugin marketplace add sho5168/one-memory
-/plugin install one-memory@one-memory
-```
-
-Auch der Name des GitHub-Repositorys hat sich geändert, aber die alte URL leitet automatisch auf die neue um.
-
 ## Deinstallieren
 
 ```

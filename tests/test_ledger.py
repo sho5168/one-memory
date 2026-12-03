@@ -6,7 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -27,7 +27,7 @@ import work_config  # noqa: E402
 
 DAY = date(2026, 11, 28)
 TODAY = date(2026, 11, 28)
-JST = vault_tools.JST
+JST = timezone(timedelta(hours=9))  # 試験用の固定時刻
 
 
 def at(hour, minute, day=DAY):

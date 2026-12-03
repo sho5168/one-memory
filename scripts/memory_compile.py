@@ -479,7 +479,7 @@ def compile_vault(vault, today=None):
         vault = Path(vault)
         if not vault.is_dir():
             return {'ok': False, 'reason': '記憶フォルダがありません'}
-        today = today or vault_tools.today_jst()
+        today = today or vault_tools.today_local()
         names = vault_names.load(vault)
         banned = vault_settings.load(vault)['banned']
         signature = banned_signature(banned)
@@ -488,7 +488,7 @@ def compile_vault(vault, today=None):
         reader = Reader(cache, banned)
         atoms = collect_atoms(vault, names, banned, today, scanned, reader)
         digest = digest_text(scanned, reader, banned)
-        generated = vault_tools.now_jst().strftime('%Y-%m-%d %H:%M')
+        generated = vault_tools.now_local().strftime('%Y-%m-%d %H:%M')
         index = build_index(atoms, fingerprint(all_sources(scanned)), generated)
         index_text = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
         build = vault / BUILD_DIR

@@ -7,7 +7,7 @@
 - decision: 「- YYYY-MM-DD [分野] 内容」を決定ログへ足す。場所は、最初の日付の行の手前。日付の行が無ければ「<!-- ここから…」の注釈の直後、
   それも無ければ最初の「- 」の行の手前、どれも無ければ末尾（空行のあと）。決定ログが無ければ templates/decisions.md から作る。
   同じ行がすでにあれば何もせず duplicate を true にして返す。
-- log: 「- HH:MM〜HH:MM（分類）内容」（--start があるとき。--end の既定は日本時間の今、--category は必須）、または古い形の
+- log: 「- HH:MM〜HH:MM（分類）内容」（--start があるとき。--end の既定はローカル時刻の今、--category は必須）、または古い形の
   「- HH:MM 内容」（--start が無いとき）を、日記（日記フォルダ/YYYY-MM-DD.md）の「## ログ」節の末尾へ足す。日記が無ければ templates/diary.md から作り、
   節が無ければファイルの末尾に「## ログ」を足す。既存の行は書き換えない。同じ行が節にすでにあれば duplicate を true にして返す。
 - どちらも、ロックして、書く直前に読み直し、書いたあとに読み戻して確かめる（元の行が全部残っていること・足した行があること）。
@@ -20,7 +20,7 @@
   共有のファイルには触らないので、複数のPCが同時に書いても同期の競合が起きない。決定ログ・日記へは、夜に1台が ledger_fold.py で合流する。
   重複の確認は、台帳の全ファイルと、決定ログ・日記の両方で行う。--replaces <ID> を付けると、その ID の行を置き換える件になる（本文に「（置換: ^ID）」が入り、前の行は消さない）。
   report の path は書いた台帳のファイル、ledger は true、id は件の ID。
-- 出力は JSON {ok, path, line, ...}。ファイル名は設定ファイルの実名（vault_names）に従う。時刻・日付の既定は日本時間。
+- 出力は JSON {ok, path, line, ...}。ファイル名は設定ファイルの実名（vault_names）に従う。時刻・日付の既定はローカル時刻。
 - 記憶フォルダがローカルでないときは ok を false にして理由を出し、終了コード 1 で終わる。
 """
 import argparse
@@ -118,7 +118,7 @@ def ledger_header(device, now):
 
 def append_ledger(root, names, kind, day, text, now=None, device=None, replaces=None):
     """この端末の台帳へ、1件を追記する。同じ件がすでにあれば何もせず duplicate を true にして返す。"""
-    now = now or vault_tools.now_jst()
+    now = now or vault_tools.now_local()
     device = device or work_config.device()
     body = one_line(text, '--text')
     if replaces:
@@ -246,16 +246,16 @@ def main(argv=None):
     decision = sub.add_parser('decision', help='決定ログの先頭へ1行足す')
     decision.add_argument('--field', required=True, help='分野')
     decision.add_argument('--text', required=True, help='内容（出どころも書く）')
-    decision.add_argument('--date', help='YYYY-MM-DD（既定は日本時間の今日）')
+    decision.add_argument('--date', help='YYYY-MM-DD（既定はローカル時刻の今日）')
     decision.add_argument('--replaces', metavar='ID', help='台帳モードのとき、置き換える前の行の ^ID（6桁）。前の行は消さない')
     decision.add_argument('--mask', action='store_true', help='禁止語が入っているとき、止めずに「■■」に置き換えて書く')
     log = sub.add_parser('log', help='日記の「ログ」節の末尾へ1行足す')
     log.add_argument('--text', required=True, help='話題 — やったこと')
-    log.add_argument('--time', help='古い形の時刻 HH:MM（既定は日本時間の今）')
+    log.add_argument('--time', help='古い形の時刻 HH:MM（既定はローカル時刻の今）')
     log.add_argument('--start', help='話題が始まった時刻 HH:MM（新しい形。--category が必要）')
-    log.add_argument('--end', help='話題が終わった時刻 HH:MM（新しい形。既定は日本時間の今）')
+    log.add_argument('--end', help='話題が終わった時刻 HH:MM（新しい形。既定はローカル時刻の今）')
     log.add_argument('--category', help='分類（開発・文章・資料・調べもの・予定・タスク・学習・その他、または設定で足した分類）')
-    log.add_argument('--date', help='YYYY-MM-DD（既定は日本時間の今日）')
+    log.add_argument('--date', help='YYYY-MM-DD（既定はローカル時刻の今日）')
     log.add_argument('--replaces', metavar='ID', help='台帳モードのとき、置き換える前の行の ^ID（6桁）。前の行は消さない')
     log.add_argument('--mask', action='store_true', help='禁止語が入っているとき、止めずに「■■」に置き換えて書く')
     args = parser.parse_args(argv)
@@ -264,7 +264,7 @@ def main(argv=None):
         vault_tools.emit(vault_tools.fail(reason))
         return 1
     try:
-        now = vault_tools.now_jst()
+        now = vault_tools.now_local()
         day = vault_tools.parse_date(args.date) if args.date else now.date()
         texts = [args.text] + ([args.field] if args.command == 'decision' else [])
         texts, blocked, masked = banned_check(root, texts, args.mask)

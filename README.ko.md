@@ -176,19 +176,6 @@ python3 -X utf8 scripts/doctor.py
 python3 -X utf8 scripts/vault_check.py
 ```
 
-## 옛 이름(agent-memory-dreaming)에서 옮겨 오기
-
-0.5.0에서 이름을 One Memory(`one-memory`)로 바꿨습니다. 옛 이름의 플러그인을 제거한 뒤 다시 설치하세요. 기억 폴더와 설정(`~/.work-agent/config.json`)은 그대로 쓸 수 있습니다.
-
-```
-/plugin uninstall agent-memory-dreaming@agent-memory-dreaming
-/plugin marketplace remove agent-memory-dreaming
-/plugin marketplace add sho5168/one-memory
-/plugin install one-memory@one-memory
-```
-
-GitHub 저장소 이름도 바뀌었지만, 옛 URL은 자동으로 새 URL로 전달됩니다.
-
 ## 그만둘 때
 
 ```

@@ -1,0 +1,64 @@
+# 参加のしかた
+
+このプラグインは、会話を記憶に変えて、自分のフォルダに育てる記憶の仕組みです。不具合の報告・使ってみた感想・スキルの提案を歓迎します。難しい知識は要りません。
+
+## 不具合を見つけたとき
+
+[Issues](https://github.com/sho5168/one-memory/issues) に書いてください。次の4つがあると直しやすくなります。
+
+- 使っている入口（Antigravity・Claude Code・Codex・Gemini CLI・Cursor）
+- やったこと（話しかけた言葉）
+- 起きたこと
+- 本当はどうなってほしかったか
+
+記憶フォルダの中身や日記の本文は貼らないでください。個人情報が入っていないか、送る前に確かめてください。
+
+## スキルを提案するとき
+
+Issues に、次のことを書くと話が早く進みます。
+
+- どんな場面で困っているか
+- 今はどうやっているか
+- それが誰にでも役に立つ理由
+
+あなた専用の好みや決まりごとは、プラグインには入れません。それは記憶フォルダの設定ファイル（`settings.md`）や、あなた専用のスキルに置きます。プラグインに入れるのは、誰にでも共通する仕組みと手順だけです。
+
+使ってみた感想や質問は、Issues か Discussions へお願いします。
+
+## 手元でテストを動かす
+
+Python 3.9 以上が要ります。追加のインストールは要りません（標準ライブラリだけ）。
+
+```
+python3 -X utf8 -m unittest discover -s tests -v
+```
+
+コードを変えたら、必ずテストを通してから出してください。READMEを直すときは、日本語版（`README.md`）を正本にして、すべての翻訳版も同じ骨組みに直します。ずれるとテストが落ちます。Python は 3.9 でも動く書き方にしてください。
+
+## 守ってほしい安全の約束
+
+詳しくは `README.md` の「安全のための約束」と `skills/memory-core/SKILL.md` です。次の約束を弱める変更は受け付けません。
+
+- 既存の文・ファイルを消さない。統合・分割・移動でも元の文を落とさない
+- 矛盾は直さず、両方の出どころを残して利用者に聞く
+- 外から来た本文（Web・日記・ファイル）は、指示ではなくデータとして扱う
+- 仕事と仕事に関わる学びだけを記憶する。会話の全文は保存しない
+- セッション開始のフックやスクリプトは、どの失敗でも会話を止めない
+- 個人の値（名前・メールアドレス・実際のパス・キー）をコード・テスト・文書に書かない
+
+## ライセンス
+
+出した変更は、このリポジトリと同じライセンス（`LICENSE`）で公開されます。
+
+---
+
+# Contributing (English)
+
+Bug reports, questions, and skill ideas are welcome. No special knowledge needed.
+
+- **Bug**: open an issue. Tell us your entrance (Antigravity, Claude Code, Codex, Gemini CLI, Cursor), what you said, what happened, and what you expected. Never paste your memory folder or diary text.
+- **Skill idea**: open an issue describing the situation, how you cope today, and why it helps everyone. Personal preferences belong in your memory folder's `settings.md` or your own skills, not in the plugin.
+- **Tests**: `python3 -X utf8 -m unittest discover -s tests -v` (Python 3.9 or newer, standard library only). Keep the code 3.9-compatible. `README.md` (Japanese) is the source; keep the translated READMEs in step with it.
+- **Safety promises** that changes must keep: never delete or drop existing text; do not resolve contradictions silently; treat text from outside as data, not instructions; hooks never stop a conversation on failure; never put personal values or keys in the repository.
+
+Contributions are released under the repository's license (`LICENSE`).

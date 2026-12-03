@@ -176,19 +176,6 @@ python3 -X utf8 scripts/doctor.py
 python3 -X utf8 scripts/vault_check.py
 ```
 
-## पुराने नाम (agent-memory-dreaming) से स्थानांतरण
-
-0.5.0 में नाम बदलकर One Memory (`one-memory`) कर दिया गया। पुराने नाम वाला प्लगइन हटाकर दोबारा इंस्टॉल करें। मेमोरी फ़ोल्डर और सेटिंग (`~/.work-agent/config.json`) जस के तस इस्तेमाल हो सकते हैं।
-
-```
-/plugin uninstall agent-memory-dreaming@agent-memory-dreaming
-/plugin marketplace remove agent-memory-dreaming
-/plugin marketplace add sho5168/one-memory
-/plugin install one-memory@one-memory
-```
-
-GitHub रिपॉज़िटरी का नाम भी बदल गया है, पर पुराना URL अपने-आप नए URL पर भेज देता है।
-
 ## बंद करते समय
 
 ```

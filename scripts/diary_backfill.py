@@ -43,9 +43,9 @@ AFTER_MINUTES = 15
 def parse_date(text):
     text = (text or 'yesterday').strip().lower()
     if text == 'today':
-        return date.today()
+        return datetime.now().astimezone().date()
     if text == 'yesterday':
-        return date.today() - timedelta(days=1)
+        return datetime.now().astimezone().date() - timedelta(days=1)
     return date.fromisoformat(text)
 
 

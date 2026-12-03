@@ -27,7 +27,7 @@ import os
 import shutil
 import sys
 import tempfile
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import memory_hooks
@@ -298,7 +298,7 @@ def copy_starters(vault, names=None, dry_run=False, ledger=False):
                 shutil.copyfile(str(source), str(readme))
             created.append(real + '/README.md')
     diary = vault / names['diary']
-    today = date.today().isoformat()
+    today = datetime.now().astimezone().date().isoformat()
     example = diary / (today + '.md')
     if example.exists():
         kept.append('%s/%s.md' % (names['diary'], today))

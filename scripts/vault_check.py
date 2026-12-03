@@ -135,7 +135,7 @@ def copy_key(name, siblings=None):
 
 def mtime_text(path):
     try:
-        return vault_tools.datetime.fromtimestamp(path.stat().st_mtime, vault_tools.JST).strftime('%Y-%m-%d %H:%M')
+        return vault_tools.datetime.fromtimestamp(path.stat().st_mtime).strftime('%Y-%m-%d %H:%M')
     except OSError:
         return None
 
@@ -334,14 +334,14 @@ def main(argv=None):
     parser.add_argument('--max-lines', type=int, default=300, help='肥大とみなす行数（既定 300）')
     parser.add_argument('--days', type=int, default=31, help='決定ログの月送りの日数（既定 31）')
     parser.add_argument('--index-limit', type=int, default=40, help='目次の行数の上限（既定 40）')
-    parser.add_argument('--today', help='今日の日付 YYYY-MM-DD（試験用。既定は日本時間の今日）')
+    parser.add_argument('--today', help='今日の日付 YYYY-MM-DD（試験用。既定はローカル時刻の今日）')
     args = parser.parse_args(argv)
     root, reason = vault_tools.resolve_vault(args.vault)
     if root is None:
         vault_tools.emit(vault_tools.fail(reason))
         return 1
     try:
-        today = vault_tools.parse_date(args.today) if args.today else vault_tools.today_jst()
+        today = vault_tools.parse_date(args.today) if args.today else vault_tools.today_local()
         report = build(root, today, args.max_lines, args.days, args.index_limit)
     except (OSError, ValueError) as error:
         vault_tools.emit(vault_tools.fail('記憶フォルダを点検できません: %s' % error))
