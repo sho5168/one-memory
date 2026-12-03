@@ -147,6 +147,11 @@ def save_config(path, data):
                          % (path, error.__class__.__name__, text))
 
 
+def declined(result):
+    """write_config / write_connector_config の結果が「利用者が断ったので既存の設定を残した」か。同じ設定で変更なしの場合は含めない。"""
+    return result.startswith('変更なし（既存の設定ファイルを残しました')
+
+
 def write_config(path, vault, host, assume_yes=False, overwrite=False, input_fn=input):
     """設定ファイルを書く。既存の設定は、利用者の確認なしに消さない。結果の文字列を返す。"""
     existing = read_config(path)
@@ -363,8 +368,9 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
         if dry_run:
             out('--dry-run のため、何も書いていません')
             return vault
-        out('設定ファイル  ' + write_config(config_file, vault, host, assume_yes, overwrite_config, input_fn))
-        if after_setup:
+        result = write_config(config_file, vault, host, assume_yes, overwrite_config, input_fn)
+        out('設定ファイル  ' + result)
+        if after_setup and not declined(result):   # 断られて設定を書いていないときは、外側の追加の設定も書かない
             after_setup(config_file, out)
         if planned and confirm('上のものを作ります。よいですか', assume_yes, input_fn):
             created, kept = copy_starters(vault, names, ledger=ledger)
@@ -385,8 +391,9 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
         created_folder = prepare_vault(vault, assume_yes, input_fn)
         if created_folder:
             out('フォルダを作りました: %s' % vault)
-        out('設定ファイル  ' + write_config(config_file, vault, host, assume_yes, overwrite_config, input_fn))
-        if after_setup:
+        result = write_config(config_file, vault, host, assume_yes, overwrite_config, input_fn)
+        out('設定ファイル  ' + result)
+        if after_setup and not declined(result):   # 断られて設定を書いていないときは、外側の追加の設定も書かない
             after_setup(config_file, out)
         created, kept = copy_starters(vault, ledger=ledger)
         for name in created:
@@ -408,8 +415,9 @@ def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, inp
     host = host_arg or work_config.DEFAULT_HOST
     if host not in work_config.HOSTS:
         raise SetupError('host には %s のどれかを指定してください（指定値: %s）' % (' / '.join(work_config.HOSTS), host))
-    out('設定ファイル  ' + write_connector_config(config_file, hint, host, assume_yes, overwrite_config, input_fn))
-    if after_setup:
+    result = write_connector_config(config_file, hint, host, assume_yes, overwrite_config, input_fn)
+    out('設定ファイル  ' + result)
+    if after_setup and not declined(result):   # 断られて設定を書いていないときは、外側の追加の設定も書かない
         after_setup(config_file, out)
     out('')
     out('記憶フォルダはコネクタ経由です（%s）。最初のファイルは、setup 手順書がコネクタ経由で作ります。' % hint)

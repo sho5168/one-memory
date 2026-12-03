@@ -28,6 +28,7 @@ import work_host
 ROOT = Path(__file__).resolve().parent.parent
 NAME = plugin_identity.name()                       # このスクリプトを入れているプラグインの名前（plugin.json から読む）
 PLUGIN_ID = plugin_identity.plugin_id()
+ACCEPTED_NAMES = (NAME,) + tuple(plugin_identity.LEGACY.get(NAME, ()))   # Codex の一覧は <名前>@<マーケットプレイス名> なので、名前＋@ で見る
 ACCEPTED_IDS = plugin_identity.accepted_ids()       # 旧名で入っていれば入っているとみなす（one-memory の agent-memory-dreaming など）
 REPO = plugin_identity.repo() or ('sho5168/' + NAME)
 MIN_PYTHON = (3, 9)
@@ -335,7 +336,7 @@ def check_codex_plugin(codex_path):
         return item('plugin', label, False, '', 'Codex を入れてから: ' + CODEX_FIX)
     done = run_quiet([codex_path, 'plugin', 'list'])
     text = done.stdout.decode('utf-8', 'replace') if done is not None and done.returncode == 0 else ''
-    lines = [l for l in text.splitlines() if any(i in l for i in ACCEPTED_IDS)]
+    lines = [l for l in text.splitlines() if any(n + '@' in l for n in ACCEPTED_NAMES)]
     if not lines:
         return item('plugin', label, False, '', CODEX_FIX)
     lowered = lines[0].lower()
@@ -352,6 +353,10 @@ def check_optional(command, label):
 def run_checks(host='claude-code'):
     """点検項目の一覧。外側のプラグインが足す項目（memory_extension.doctor_items）は末尾に付く。"""
     items = list(_run_checks(host))
+    error = memory_hooks.load_error()
+    if error:   # 差し込み（memory_extension）が壊れていて読めなかった。黙って無効にしない
+        items.append(item('extension', '外側のプラグインの差し込み（memory_extension）を読めた', False, error,
+                          'scripts/memory_extension.py を直す（setup や memory_boot の import は関数の中で行う。docs/extension.md）', required=False))
     extra = memory_hooks.call('doctor_items', host)
     items += [i for i in (extra or []) if isinstance(i, dict) and 'key' in i and 'ok' in i]
     return items
