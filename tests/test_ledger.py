@@ -326,28 +326,6 @@ class Fold(LedgerCase):
         for path, data in before.items():
             self.assertEqual(after[path], data, path)
 
-    def set_place(self, line):
-        write(self.root / 'settings.md', '# 設定\n\n## 台帳（ledger）\n\n%s\n' % line)
-
-    def test_unset_or_example_place_folds_as_before(self):
-        self.set_place('- 合流する場所：（例）クラウド')
-        report = ledger_fold.build(self.root, apply=True)
-        self.assertEqual((report['folded'], 'skipped' in report), (6, False))
-
-    def test_cloud_place_skips_and_writes_nothing(self):
-        for line in ('- 合流する場所：クラウド', '- 合流する場所: クラウド'):
-            self.set_place(line)
-            before = snapshot(self.root)
-            report = ledger_fold.build(self.root, apply=True)
-            self.assertTrue(report['ok'])
-            self.assertEqual((report['skipped'], report['folded']), ('cloud', 0))
-            self.assertEqual(snapshot(self.root), before)
-
-    def test_force_folds_even_when_cloud(self):
-        self.set_place('- 合流する場所：クラウド')
-        report = ledger_fold.build(self.root, apply=True, force=True)
-        self.assertEqual((report['folded'], 'skipped' in report), (6, False))
-
     def test_off_without_ledger_folder(self):
         (self.root / 'ledger').rename(self.root / 'x-ledger')
         report = ledger_fold.build(self.root, apply=True)

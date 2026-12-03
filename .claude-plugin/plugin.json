@@ -2,7 +2,7 @@
   "name": "agent-memory-dreaming",
   "displayName": "Agent Memory Dreaming",
   "description": "会話を記憶に変え、夜のあいだに育てる。決まったこと・好み・仕事の進め方を自分のフォルダに読み書きし、書き忘れを拾い直し、夜間の整理（ドリーミング）で目次まで作り直す。「設定を始める」と話しかければ数分で使い始められる。",
-  "version": "0.4.1",
+  "version": "0.4.0",
   "author": {
     "name": "agent-memory-dreaming maintainers",
     "url": "https://github.com/sho5168/agent-memory-dreaming"

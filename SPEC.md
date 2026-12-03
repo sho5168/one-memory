@@ -39,7 +39,7 @@
 | 遠隔の窓口 | `remote-mcp/` | 記憶フォルダ（Google ドライブ）を claude.ai のコネクタ（スマホ・Web）から使う、利用者自身の Cloudflare Worker（リモート MCP サーバー）。読む（要点・検索・1ファイル）・書く（台帳へ新しいファイルを1つ作るだけ）と、夜の台帳の合流を Mac なしで行う（`ledger_fold.py` と同じ規則の TypeScript 版。同じ黄金データで両方を確かめる）。認証は Worker 自身の OAuth と、許可した1アカウントの Google ログインだけ。任意の部品で、無くても他は動く |
 | 定義ファイル | `.claude-plugin/`（正）・`.antigravity-plugin/`・`.codex-plugin/`・`.cursor-plugin/`・`gemini-extension.json` と `GEMINI.md`・`rules/AGENTS.md`・`hooks.json`・`hooks/`（Claude Code 用のフックは `hooks/hooks.json`。0.2.0 から本体のプラグインに置く。以前の `setup.py --claude-autoload` で登録した古い読み込みは、`boot_launcher.py` がプラグインのフックを見つけると黙るので二重にならない。外すには `--claude-autoload off`） | 入口ごとに入れるための名札と文脈ファイル。手順書は入口で分けない。名前と版はそろえる |
 
-遠隔の窓口の約束：既存の文を消さず・上書きしない（書くのは新しい台帳ファイルだけ。合流は読み戻して確かめ、失敗したら戻す）／許可した1アカウントだけ／鍵・更新トークンは暗号化して本人の KV にだけ置く／返す本文はデータ／夜の合流は1か所だけで動かす（Mac と二重にしない。設定の「合流する場所：クラウド」で PC は飛ばす）。
+遠隔の窓口の約束：既存の文を消さず・上書きしない（書くのは新しい台帳ファイルだけ。合流は読み戻して確かめ、失敗したら戻す）／許可した1アカウントだけ／鍵・更新トークンは暗号化して本人の KV にだけ置く／返す本文はデータ／夜の合流は1か所だけで動かす（Mac と二重にしない）。
 
 使い方の説明は `README.md`（日本語）と `README.en.md`（英語）。定期実行の作り方は `docs/scheduling.md`。
 
