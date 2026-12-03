@@ -254,6 +254,14 @@ class Fold(LedgerCase):
         self.log('昼の話題 — 作業', start='12:00', end='12:20', device='pc-b', now=at(12, 21))
         self.log('前日の話題 — 作業', start='20:00', end='20:20', device='pc-a', day=date(2026, 11, 27), now=at(20, 21))
 
+    def test_fold_with_trailing_blank_lines_in_diary(self):
+        write(self.root / 'diary' / '2026-11-27.md', '# 2026-11-27\n\n要約\n\n\n')
+        report = ledger_fold.build(self.root, apply=True)
+        self.assertTrue(report['ok'], report)
+        text = (self.root / 'diary' / '2026-11-27.md').read_bytes().decode('utf-8')
+        self.assertIn('前日の話題', text)
+        self.assertTrue(text.startswith('# 2026-11-27\n\n要約\n\n'))
+
     def test_dry_run_changes_nothing(self):
         before = snapshot(self.root)
         report = ledger_fold.build(self.root, apply=False)

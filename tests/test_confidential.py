@@ -72,7 +72,54 @@ class Settings(unittest.TestCase):
         self.assertEqual(vault_settings.mask('顧客Aと confidential', ['顧客A', 'Confidential']), '■■と ■■')
 
 
+class WordMatching(unittest.TestCase):
+    def test_nfkc_fullwidth_and_halfwidth_forms_match(self):
+        self.assertEqual(vault_settings.find_words('Ｃｏｎｆｉｄｅｎｔｉａｌ な話', ['Confidential']), ['Confidential'])
+        self.assertEqual(vault_settings.find_words('ＮＤＡ締結', ['NDA']), ['NDA'])
+        self.assertEqual(vault_settings.find_words('ｶﾌﾞｼｷｶﾞｲｼｬ', ['カブシキガイシャ']), ['カブシキガイシャ'])
+        self.assertEqual(vault_settings.find_words('ＮＤＡｓ', ['NDA']), [])   # 単語の切れ目は正規化後も守る
+
+    def test_mask_respects_word_boundary_and_ignores_empty_words(self):
+        self.assertEqual(vault_settings.mask('standard と NDA', ['NDA']), 'standard と ■■')
+        self.assertEqual(vault_settings.mask('そのまま', ['', '  ']), 'そのまま')
+        self.assertEqual(vault_settings.mask('abc', ['']), 'abc')
+
+    def test_mask_covers_what_find_words_finds(self):
+        text = 'Ｃｏｎｆｉｄｅｎｔｉａｌ と 顧客A と confidential'
+        masked = vault_settings.mask(text, ['Confidential', '顧客A'])
+        self.assertEqual(masked, '■■ と ■■ と ■■')
+        self.assertEqual(vault_settings.find_words(masked, ['Confidential', '顧客A']), [])
+
+
+    def test_mask_covers_decomposed_forms(self):
+        import unicodedata
+        nfd = unicodedata.normalize('NFD', 'がんの話')
+        self.assertNotEqual(nfd, 'がんの話')
+        self.assertEqual(vault_settings.find_words(nfd, ['がん']), ['がん'])
+        masked = vault_settings.mask(nfd, ['がん'])
+        self.assertEqual(vault_settings.find_words(masked, ['がん']), [])
+        self.assertIn('の話', masked)
+        half = vault_settings.mask('ｶﾌﾞｼｷｶﾞｲｼｬの件', ['カブシキガイシャ'])
+        self.assertEqual(vault_settings.find_words(half, ['カブシキガイシャ']), [])
+        self.assertEqual(vault_settings.mask('がんの話', ['がん']), '■■の話')
+
+    def test_mask_all_is_a_safety_net(self):
+        out = vault_settings.mask_all('a がん b', ['がん'])
+        self.assertEqual(vault_settings.find_words(out, ['がん']), [])
+
+
 class Append(Base):
+    def test_mask_refuses_when_words_remain(self):
+        import memory_append
+        original = vault_settings.mask
+        vault_settings.mask = lambda text, words: text   # 伏せきれなかった場合を作る
+        try:
+            texts, blocked, _ = memory_append.banned_check(self.vault, ['顧客Aの件'], True)
+        finally:
+            vault_settings.mask = original
+        self.assertIsNotNone(blocked)
+        self.assertTrue(blocked['blocked'])
+
     def test_blocks_banned_word_with_plain_message(self):
         before = (self.vault / 'decisions.md').read_bytes()
         done = run('memory_append.py', ['--vault', str(self.vault), 'decision', '--field', '仕事', '--text', '顧客Aの見積は来週'], self.env)
@@ -99,6 +146,17 @@ class Append(Base):
         self.assertEqual(done.returncode, 1)
         done = run('memory_append.py', ['--vault', str(self.vault), 'log', '--text', '週報の整理', '--time', '10:00', '--date', '2026-11-30'], self.env)
         self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_category_is_checked_too(self):
+        args = ['--vault', str(self.vault), 'log', '--text', '週報の整理', '--start', '10:00', '--end', '10:30', '--date', '2026-11-30']
+        done = run('memory_append.py', args + ['--category', '顧客A対応'], self.env)
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(json.loads(done.stdout.decode('utf-8'))['blocked_words'], ['顧客A'])
+        done = run('memory_append.py', args + ['--category', '顧客A対応', '--mask'], self.env)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        text = (self.vault / 'diary' / '2026-11-30.md').read_text(encoding='utf-8')
+        self.assertIn('（■■対応）', text)
+        self.assertNotIn('顧客A', text)
 
     def test_no_settings_means_no_blocking(self):
         (self.vault / 'settings.md').unlink()
@@ -153,6 +211,15 @@ class Nightly(Base):
         again = vault_check.build(self.vault, date(2026, 11, 30))
         self.assertEqual(len(again['banned_review_lines']), 1)
 
+    def test_review_suppression_needs_word_and_path_on_the_same_line(self):
+        (self.vault / 'work' / '案件.md').write_text('# 案件\n- 顧客Aの件\n', encoding='utf-8')
+        review = self.vault / 'review-notes.md'
+        # 語は別の行・場所はまた別の行に出ているだけ: 抑止しない
+        review.write_text(review.read_text(encoding='utf-8') + '\n- 2026-11-29 [確認] 禁止語「顧客A」を含む行が other.md に ある — 未解決\n'
+                          '- 2026-11-29 [確認] work/案件.md の見直し — 未解決\n', encoding='utf-8')
+        report = vault_check.build(self.vault, date(2026, 11, 30))
+        self.assertEqual(len(report['banned_review_lines']), 1)
+
     def test_no_banned_words_no_hits(self):
         (self.vault / 'settings.md').write_text('# 設定\n', encoding='utf-8')
         (self.vault / 'work' / '案件.md').write_text('顧客A\n', encoding='utf-8')
@@ -194,6 +261,14 @@ class StorageClass(Base):
         self.assertIn('個人の OneDrive', text)
         self.assertIn('顧客A', text)
         self.assertIn('記憶に書かない語', text)
+
+    def test_boot_masks_banned_words_in_existing_files(self):
+        (self.vault / 'decisions.md').write_text('# 決定ログ\n\n- 2026-11-29 [仕事] 顧客Aの見積を来週出す\n', encoding='utf-8')
+        (self.vault / 'review-notes.md').write_text('# 確認\n\n- 2026-11-29 [確認] Confidential の扱い — 未解決\n', encoding='utf-8')
+        text = json.loads(run('memory_boot.py', [], self.env, SESSION).stdout.decode('utf-8'))['hookSpecificOutput']['additionalContext']
+        self.assertIn('■■の見積を来週出す', text)
+        self.assertIn('■■ の扱い', text)
+        self.assertNotIn('顧客Aの見積', text)
 
     def test_doctor_warns_but_does_not_fail(self):
         home, vault = self.personal_vault()

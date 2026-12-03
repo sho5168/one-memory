@@ -9,6 +9,7 @@
 「（例」を含む行・空の値は未設定として扱う（雛形のままなら何も起きない）。読み取り専用。
 """
 import re
+import unicodedata
 
 import vault_names
 
@@ -64,23 +65,92 @@ def load(vault):
     return parse(text)
 
 
+def _norm(text):
+    """比べるための形: NFKC（全角英数・半角カナなどをそろえる）にして小文字にする。"""
+    return unicodedata.normalize('NFKC', text or '').lower()
+
+
+_ASCII_WORD = re.compile(r'[a-z0-9 .\-_]+')
+
+
+def _pattern(word):
+    """正規化した語 w の検索式。英数字だけの語は単語の切れ目で、それ以外は部分一致。"""
+    w = _norm(word)
+    if not w.strip():
+        return None
+    if _ASCII_WORD.fullmatch(w):
+        return re.compile(r'(?<![a-z0-9])' + re.escape(w) + r'(?![a-z0-9])')
+    return re.compile(re.escape(w))
+
+
 def _hit(word, text):
-    low, w = text.lower(), word.lower()
-    if re.fullmatch(r'[a-z0-9 .\-_]+', w):
-        return re.search(r'(?<![a-z0-9])' + re.escape(w) + r'(?![a-z0-9])', low) is not None
-    return w in low
+    pattern = _pattern(word)
+    return pattern is not None and pattern.search(_norm(text)) is not None
 
 
 def find_words(text, words):
-    """text に含まれる語（words のうち）を、words の順で返す。英数字だけの語は単語の切れ目で、大文字小文字は区別しない。"""
+    """text に含まれる語（words のうち）を、words の順で返す。NFKC でそろえて比べる（全角の英数字も同じ語）。英数字だけの語は単語の切れ目で、大文字小文字は区別しない。"""
     return [w for w in words if w and _hit(w, text or '')]
 
 
+def _clusters(text):
+    """(元の位置, 文字のまとまり) を順に返す。まとまり = 基底の文字 + 続く結合文字（濁点・半濁点 U+3099/U+309A と半角の ﾞ ﾟ を含む）。"""
+    start = 0
+    for index in range(1, len(text) + 1):
+        if index == len(text) or not (unicodedata.combining(text[index]) or text[index] in '\u3099\u309a\uff9e\uff9f'):
+            yield start, text[start:index]
+            start = index
+
+
 def mask(text, words):
-    """words の語を「■■」に置き換えた文字列（大文字小文字は区別しない）。"""
-    for word in sorted(words, key=len, reverse=True):
-        text = re.sub(re.escape(word), '■■', text, flags=re.I)
-    return text
+    """words の語を「■■」に置き換えた文字列。find_words と同じ基準（NFKC・大文字小文字・単語の切れ目）で見つけ、空の語は無視する。"""
+    text = text or ''
+    # NFKC は文字数が変わることがあるので、正規化後の位置から元の文字の位置へ戻す表を作る。
+    # find_words は全体を NFKC にするので、結合文字（濁点など）は直前の文字とひとまとまりで正規化する
+    normalized, origin = [], []
+    for index, cluster in _clusters(text):
+        piece = unicodedata.normalize('NFKC', cluster).lower()
+        normalized.append(piece)
+        origin.extend([(index, index + len(cluster))] * len(piece))
+    flat = ''.join(normalized)
+    spans = []
+    for word in words:
+        pattern = _pattern(word) if word else None
+        if pattern is None:
+            continue
+        for found in pattern.finditer(flat):
+            if found.end() > found.start():
+                spans.append((origin[found.start()][0], origin[found.end() - 1][1]))
+    if not spans:
+        return mask_all(text, words) if find_words(text, words) else text
+    spans.sort()
+    merged = [list(spans[0])]
+    for start, end in spans[1:]:
+        if start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    out, last = [], 0
+    for start, end in merged:
+        out.append(text[last:start])
+        out.append('■■')
+        last = end
+    out.append(text[last:])
+    result = ''.join(out)
+    if find_words(result, words):   # 念のため: まだ見つかるなら、見つかった語の全体を含むまとまりごと伏せる（残さない）
+        return mask_all(result, words)
+    return result
+
+
+def mask_all(text, words):
+    """安全網。mask で伏せきれなかったとき、語が残らなくなるまで、文字のまとまりごと「■■」にする。最後は全体を伏せる。"""
+    result = text
+    for _ in range(3):
+        if not find_words(result, words):
+            return result
+        result = ''.join('■■' if find_words(c, words) else c for _, c in _clusters(result))
+    return result if not find_words(result, words) else '■■'
+
 
 
 def storage_warning(vault, settings=None, home=None):

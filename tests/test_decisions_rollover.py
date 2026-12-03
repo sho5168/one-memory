@@ -91,6 +91,18 @@ class Rollover(unittest.TestCase):
         self.assertFalse(report['ok'])
         self.assertEqual(self.read('decisions.md'), LOG)
 
+    def test_duplicate_old_lines_do_not_fail_verification(self):
+        # 同じ内容の古い行が2つあっても、月別ファイルへは1件に畳まれる。読み戻し確認が恒久失敗しない
+        write(self.root / 'decisions.md', LOG + '- 2026-10-01 [家] 十月a\n')
+        report = decisions_rollover.build(self.root, TODAY, apply=True)
+        self.assertTrue(report['ok'], report)
+        self.assertEqual(self.read('decisions/2026-10.md').count('十月a'), 1)
+        self.assertNotIn('十月', self.read('decisions.md'))
+
+    def test_unique_lines_collapses_equal_blocks(self):
+        blocks = [['2026-10-01', ['- a', '  b']], ['2026-10-01', ['- a', '  b']], ['2026-10-01', ['- a']]]
+        self.assertEqual(decisions_rollover.unique_lines(blocks), ['- a', '  b', '- a'])
+
     def test_missing_log(self):
         (self.root / 'decisions.md').unlink()
         self.assertFalse(decisions_rollover.build(self.root, TODAY)['ok'])

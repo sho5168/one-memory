@@ -90,6 +90,26 @@ class Log(unittest.TestCase):
         self.assertEqual(self.diary(), '# 2026-11-28\n\n要約\n\n## ログ\n- 07:30 x — y\n')
         self.assertTrue(memory_append.append_log(self.root, 'x — y', '07:30', DAY)['duplicate'])
 
+    def test_trailing_blank_lines_do_not_fail_readback(self):
+        write(self.root / 'diary' / '2026-11-28.md', '# 2026-11-28\n\n要約\n\n\n')
+        result = memory_append.append_log(self.root, 'x — y', '07:30', DAY)
+        self.assertTrue(result['ok'])
+        self.assertEqual(self.diary(), '# 2026-11-28\n\n要約\n\n## ログ\n- 07:30 x — y\n\n\n')
+
+    def test_decision_with_trailing_blank_lines(self):
+        write(self.root / 'decisions.md', '# 決定ログ\n\n説明だけ\n\n\n\n')
+        result = memory_append.append_decision(self.root, '仕事', '空行のあと', DAY)
+        self.assertTrue(result['ok'])
+        text = (self.root / 'decisions.md').read_bytes().decode('utf-8')
+        self.assertEqual(text, '# 決定ログ\n\n説明だけ\n\n- 2026-11-28 [仕事] 空行のあと\n\n\n\n')
+
+    def test_split_trailing_blanks_keeps_every_line(self):
+        for lines in (['a'], ['a', ''], ['a', '', '', ''], [''], []):
+            for insert in (memory_append.insert_decision, memory_append.insert_log):
+                out, position = insert(list(lines), '- new')
+                self.assertEqual(out[position], '- new')
+                self.assertFalse(memory_append.Counter(lines) - memory_append.Counter(out), (lines, out))
+
     def test_real_diary_folder_name_and_bad_time(self):
         write(self.root / 'settings.md', '## 起点ファイルの実名\n\n| 役割 | 実名 |\n|---|---|\n| 日記フォルダ | 日記/ |\n')
         memory_append.append_log(self.root, 'a — b', '01:00', DAY)

@@ -96,6 +96,17 @@ def merge_month(existing_text, stem, month, new_blocks):
     return '\n'.join(lines) + ('\n' if trailing else ''), added
 
 
+def unique_lines(blocks):
+    """移すまとまりの行を、merge_month と同じく「同じ内容のまとまりは1件」に畳んで並べる（重複した古い行で読み戻しが恒久失敗しないように）。"""
+    seen, lines = set(), []
+    for _, block in blocks:
+        if tuple(block) in seen:
+            continue
+        seen.add(tuple(block))
+        lines.extend(block)
+    return lines
+
+
 def verify_subset(needed, text):
     """needed の行が、text の行に（個数まで）含まれるか。"""
     return not (Counter(needed) - Counter(text.split('\n')))
@@ -103,11 +114,11 @@ def verify_subset(needed, text):
 
 def build(root, today, days=31, apply=False):
     names = vault_names.load(root)
-    log_path = root / names['decisions']
+    log_path = vault_names.inside(root, names['decisions'])
     if not log_path.is_file():
         return vault_tools.fail('決定ログ（%s）がありません' % names['decisions'])
     stem = log_path.stem
-    month_dir = log_path.parent / stem
+    month_dir = vault_names.inside(root, log_path.parent / stem)
     report = {'ok': True, 'apply': bool(apply), 'decisions': names['decisions'], 'days': days,
               'cutoff': (today - timedelta(days=days)).isoformat()}
 
@@ -133,7 +144,7 @@ def build(root, today, days=31, apply=False):
             new_text, added = merge_month(old_text, stem, month, moved[month])
             vault_tools.write_doc(path, new_text, month_newline, month_bom)
             back, _, _ = vault_tools.read_doc(path, strict=True)
-            needed = [line for _, block in moved[month] for line in block]
+            needed = unique_lines(moved[month])
             if back != new_text or not verify_subset(needed, back) or (old_text is not None and not verify_subset(old_text.split('\n'), back)):
                 return vault_tools.fail('月別ファイルの確認に失敗しました。決定ログは変えていません: %s' % path)
             months[month]['added'] = added

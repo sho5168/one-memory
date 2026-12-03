@@ -143,18 +143,22 @@ def find_conflicts(root, names=None):
     """記憶フォルダの中の競合コピー [{'folder', 'name', 'original', 'original_exists', 'kind'}]。隠しファイルとアーカイブの中は見ない。"""
     names = names or vault_names.load(root)
     found = []
-    pending = [Path('.')]
+    root_real = Path(root).resolve()
+    pending = [(Path('.'), root_real, frozenset([root_real]))]
     while pending:
-        current = pending.pop(0)
+        current, current_real, chain = pending.pop(0)
         try:
             children = sorted((p for p in (root / current).iterdir() if not p.name.startswith('.')), key=lambda p: p.name)
         except OSError:
             continue
         files = set(p.name for p in children if p.is_file())
         for child in children:
+            real = vault_names.child_real(root_real, current_real, child, child.name)   # 記憶フォルダの外を指すリンクは見ない
+            if real is None:
+                continue
             if child.is_dir():
-                if not (current == Path('.') and child.name == names['archive']):
-                    pending.append(current / child.name)
+                if real not in chain and not (current == Path('.') and child.name == names['archive']):
+                    pending.append((current / child.name, real, chain | {real}))
                 continue
             original = conflict_original(child.name, files)
             if original is None:
@@ -227,7 +231,7 @@ def merge_one(root, names, item, today, apply):
             vault_tools.write_doc(original_path, base_text, newline, bom)   # 元へ戻す
             entry['reason'] = '統合後の確認に失敗したので、何も動かしていません（両方残します）'
             return entry, False
-        folder = root / names['archive'] / ('sync-conflicts-%s' % today.isoformat())
+        folder = vault_names.inside(root, names['archive'], 'sync-conflicts-%s' % today.isoformat())
         folder.mkdir(parents=True, exist_ok=True)
         target = unique_target(folder, item['name'])
         copy_path.replace(target)

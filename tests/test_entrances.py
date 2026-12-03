@@ -309,6 +309,54 @@ class SetupAndDoctor(unittest.TestCase):
 
 
 
+class VersionOrder(unittest.TestCase):
+    def test_version_key_is_numeric_not_lexical(self):
+        names = ['0.9.0', '0.14.2', '0.10.1', '0.14.10', 'latest']
+        ordered = sorted(names, key=lambda n: work_host.version_key(Path('/cache/p/p') / n))
+        self.assertEqual(ordered, ['latest', '0.9.0', '0.10.1', '0.14.2', '0.14.10'])
+
+    def test_plugin_dirs_puts_newest_version_last(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            name = work_host.plugin_identity.install_names()[0]
+            for version in ('0.9.0', '0.14.2', '0.10.1'):
+                (home / 'plugins' / 'cache' / name / name / version).mkdir(parents=True)
+            saved = work_host.home
+            work_host.home = lambda host=None: home
+            try:
+                found = work_host.plugin_dirs('claude-code')
+            finally:
+                work_host.home = saved
+        self.assertEqual([p.name for p in found if p.parent.name == name][-1], '0.14.2')
+
+    def test_installers_sort_versions_numerically(self):
+        self.assertEqual((ROOT / 'install.sh').read_text(encoding='utf-8').count('sort -V'), 2)
+        self.assertNotIn('Sort-Object Name |', (ROOT / 'install.ps1').read_text(encoding='utf-8-sig'))
+        import shutil
+        import subprocess
+        bash = shutil.which('bash')
+        if bash:
+            done = subprocess.run([bash, '-c', "printf '/c/0.9.0/\\n/c/0.14.2/\\n/c/0.10.1/\\n' | { sort -V 2>/dev/null || sort; } | tail -n 1"],
+                                  stdout=subprocess.PIPE)
+            self.assertEqual(done.stdout.decode().strip(), '/c/0.14.2/')
+
+
+class WriteConfigHost(unittest.TestCase):
+    def test_host_is_updated_when_same_vault_is_set_up_from_another_entrance(self):
+        import json
+        import setup as setup_module
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / 'config.json'
+            vault = Path(tmp) / 'vault'
+            setup_module.write_config(target, vault, 'claude-code', assume_yes=True)
+            note = setup_module.write_config(target, vault, 'codex', assume_yes=True)
+            self.assertIn('更新', note)
+            self.assertEqual(json.loads(target.read_text(encoding='utf-8'))['host'], 'codex')
+            self.assertEqual(setup_module.write_config(target, vault, 'codex', assume_yes=True)[:4], '変更なし')
+            setup_module.write_connector_config(target, 'ヒント', 'antigravity', assume_yes=True)
+            self.assertEqual(json.loads(target.read_text(encoding='utf-8'))['host'], 'antigravity')
+
+
 class SetupConfigWriteFailure(unittest.TestCase):
     """入口の安全機能で設定ファイルを書けないとき、落ちずに中身つきで止まる。"""
 

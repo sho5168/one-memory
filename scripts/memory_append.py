@@ -60,6 +60,15 @@ def one_line(value, label):
     return value
 
 
+def split_trailing_blanks(lines):
+    """(末尾の空行を除いた行, 除いた空行)。空行を捨てずに戻せるようにする（元の行が1行も減らない、という読み戻し確認と合わせるため）。"""
+    body = list(lines)
+    tail = []
+    while body and body[-1] == '':
+        tail.append(body.pop())
+    return body, tail
+
+
 def insert_decision(lines, new_line):
     """決定ログの行のリストに、新しい行を入れた (行のリスト, 入れた位置)。"""
     for number, line in enumerate(lines):
@@ -71,22 +80,22 @@ def insert_decision(lines, new_line):
     for number, line in enumerate(lines):
         if line.startswith('- '):
             return lines[:number] + [new_line] + lines[number:], number
-    body = list(lines)
-    while body and body[-1] == '':
-        body.pop()
-    body.extend(['', new_line, ''])
-    return body, len(body) - 2
+    body, tail = split_trailing_blanks(lines)
+    body.extend(['', new_line])
+    position = len(body) - 1
+    body.extend(tail or [''])
+    return body, position
 
 
 def insert_log(lines, new_line):
     """日記の行のリストの「ログ」節の末尾に行を入れる。節が無ければ末尾に節ごと足す。"""
     found = vault_tools.log_section_range(lines)
     if found is None:
-        body = list(lines)
-        while body and body[-1] == '':
-            body.pop()
-        body.extend(['', '## ログ', new_line, ''])
-        return body, len(body) - 2
+        body, tail = split_trailing_blanks(lines)
+        body.extend(['', '## ログ', new_line])
+        position = len(body) - 1
+        body.extend(tail or [''])
+        return body, position
     start, end = found
     last = start
     for number in range(start, end):
@@ -106,7 +115,7 @@ def finish(path, original_lines, new_text, new_line, position, newline, bom, cre
 
 
 def ledger_path(root, names, device, now):
-    return root / ledger.ledger_name(names) / now.strftime('%Y-%m') / (device + '.md')
+    return vault_names.inside(root, ledger.ledger_name(names), now.strftime('%Y-%m'), device + '.md')
 
 
 def ledger_header(device, now):
@@ -149,7 +158,7 @@ def append_decision(root, field, text, day, now=None, device=None, replaces=None
         return append_ledger(root, names, 'decision', day, '[%s] %s' % (field, one_line(text, '--text')), now, device, replaces)
     if replaces:
         raise ValueError('--replaces は、台帳モード（記憶フォルダに %s/ があるとき）だけで使えます' % names['ledger'])
-    path = root / names['decisions']
+    path = vault_names.inside(root, names['decisions'])
     new_line = '- %s [%s] %s' % (day.isoformat(), field, one_line(text, '--text'))
     with vault_tools.locked(root):
         created = not path.is_file()
@@ -177,7 +186,7 @@ def clock_of(value, label):
 def append_log(root, text, time_text, day, end_text=None, category=None, now=None, device=None, replaces=None):
     """end_text か category があれば新しい形「- 始まり〜終わり（分類）[タグ ]内容」。両方必要。無ければ古い形。"""
     names = vault_names.load(root)
-    path = root / names['diary'] / (day.isoformat() + '.md')
+    path = vault_names.inside(root, names['diary'], day.isoformat() + '.md')
     stamp = clock_of(time_text, '--time・--start')
     body = one_line(text, '--text')
     if end_text is None and category is None:
@@ -232,7 +241,11 @@ def banned_check(root, texts, mask):
     if not hits:
         return texts, None, []
     if mask:
-        return [vault_settings.mask(t, hits) for t in texts], None, hits
+        masked = [vault_settings.mask(t, hits) for t in texts]
+        if any(vault_settings.find_words(t, words) for t in masked):   # 伏せても語が残るなら、書かずに止める
+            reason = '禁止語を「■■」に置き換えきれなかったので、書かずに止めました。語を言い換えてからもう一度お願いします。'
+            return texts, vault_tools.fail(reason, blocked=True, blocked_words=hits), hits
+        return masked, None, hits
     reason = ('この行には、記憶に書かない設定の語（%s）が入っているので、書かずに止めました。語を伏せるか言い換えてからもう一度お願いします'
               '（語を「■■」に置き換えて書くこともできます）。語の一覧は、設定ファイルの「機密の扱い」の「禁止語」です。' % '・'.join(hits))
     report = vault_tools.fail(reason, blocked=True, blocked_words=hits)
@@ -267,11 +280,16 @@ def main(argv=None):
         now = vault_tools.now_local()
         day = vault_tools.parse_date(args.date) if args.date else now.date()
         texts = [args.text] + ([args.field] if args.command == 'decision' else [])
+        has_category = args.command == 'log' and bool(args.category)
+        if has_category:
+            texts.append(args.category)
         texts, blocked, masked = banned_check(root, texts, args.mask)
         if blocked is not None:
             vault_tools.emit(blocked)
             return 1
         args.text = texts[0]
+        if has_category:
+            args.category = texts[-1]
         if args.command == 'decision':
             args.field = texts[1]
             report = append_decision(root, args.field, args.text, day, now=now, replaces=args.replaces)

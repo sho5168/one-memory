@@ -40,6 +40,27 @@ def write(path, text):
     path.write_bytes(text.encode('utf-8'))
 
 
+class Symlinks(unittest.TestCase):
+    def test_find_conflicts_follows_only_symlinks_inside_the_vault(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / 'vault'
+            outside = Path(folder) / 'outside'
+            write(root / 'decisions.md', BASE)
+            write(root / 'real' / 'notes.md', BASE)
+            write(root / 'real' / 'notes (1).md', OTHER)
+            write(outside / 'decisions.md', BASE)
+            write(outside / 'decisions (1).md', OTHER)
+            try:
+                os.symlink(str(outside), str(root / 'linked'))
+                os.symlink(str(root), str(root / 'loop'))
+                os.symlink(str(root / 'real'), str(root / 'alias'))
+                os.symlink(str(root / 'real'), str(root / 'real' / 'self'))
+            except (OSError, NotImplementedError):
+                self.skipTest('symlink を作れない環境')
+            folders = sorted(c['folder'].as_posix() for c in conflict_merge.find_conflicts(root))
+            self.assertEqual(folders, ['alias', 'real'])
+
+
 class Names(unittest.TestCase):
     def test_patterns(self):
         files = {'decisions.md', '2026-11-28.md', 'my-notes.md', 'notes.md'}
