@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans CJK JP', Meiryo, Helvetica, Arial, sans-serif">
+<title id="t">Ledger mode for several PCs</title>
+<desc id="d">Each PC appends to its own ledger file by day, so synced folders never conflict. One machine folds all ledger lines into decisions.md and the diary at night.</desc>
+<style>
+:root{--bg:#f6f5f1;--fg:#1f1f1f;--muted:#6b6b6b;--line:#555;--sp:#e9e6f3;--sg:#e3f0e6;--sr:#f6e2de;--card:#ffffff}
+@media (prefers-color-scheme: dark){:root{--bg:#17181c;--fg:#ececec;--muted:#a3a3a3;--line:#9a9a9a;--sp:#2b2742;--sg:#1f3326;--sr:#3a2422;--card:#23252b}}
+text{fill:var(--fg)}
+.m{fill:var(--muted)} .b{font-weight:700} .c{text-anchor:middle}
+.box{stroke:var(--line);stroke-width:2.5}
+.ln{stroke:var(--line);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:7 7}
+</style>
+<defs>
+<marker id="ar" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L12 7 L2 12" fill="none" stroke="#3f3470" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="ag" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L12 7 L2 12" fill="none" stroke="#2e7d4f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="470" rx="16" fill="var(--bg)"/>
+<text class="c b" x="480" y="36" font-size="20">Ledger: append by day, fold once at night</text>
+<rect class="box" x="30" y="60" width="150" height="90" rx="14" fill="var(--card)"/>
+<text class="c b" x="105" y="92" font-size="20">PC-A</text>
+<text class="c m" x="105" y="118" font-size="15">昼：追記</text>
+<rect class="box" x="260" y="60" width="300" height="90" rx="12" fill="var(--sp)"/>
+<text class="b" x="276" y="96" font-size="16" font-family="ui-monospace, Menlo, Consolas, monospace">ledger/YYYY-MM/pc-a.md</text>
+<text class="m" x="276" y="122" font-size="15">端末ごとのファイル（競合しない）</text>
+<path class="ln" d="M184 105 H254" marker-end="url(#ar)"/>
+<path class="ln" stroke="#2e7d4f" d="M564 105 C620 105 620 235 676 235" marker-end="url(#ag)"/>
+<rect class="box" x="30" y="190" width="150" height="90" rx="14" fill="var(--card)"/>
+<text class="c b" x="105" y="222" font-size="20">PC-B</text>
+<text class="c m" x="105" y="248" font-size="15">昼：追記</text>
+<rect class="box" x="260" y="190" width="300" height="90" rx="12" fill="var(--sp)"/>
+<text class="b" x="276" y="226" font-size="16" font-family="ui-monospace, Menlo, Consolas, monospace">ledger/YYYY-MM/pc-b.md</text>
+<text class="m" x="276" y="252" font-size="15">端末ごとのファイル（競合しない）</text>
+<path class="ln" d="M184 235 H254" marker-end="url(#ar)"/>
+<path class="ln" stroke="#2e7d4f" d="M564 235 C620 235 620 235 676 235" marker-end="url(#ag)"/>
+<rect class="box" x="30" y="320" width="150" height="90" rx="14" fill="var(--card)"/>
+<text class="c b" x="105" y="352" font-size="20">PC-C</text>
+<text class="c m" x="105" y="378" font-size="15">昼：追記</text>
+<rect class="box" x="260" y="320" width="300" height="90" rx="12" fill="var(--sp)"/>
+<text class="b" x="276" y="356" font-size="16" font-family="ui-monospace, Menlo, Consolas, monospace">ledger/YYYY-MM/pc-c.md</text>
+<text class="m" x="276" y="382" font-size="15">端末ごとのファイル（競合しない）</text>
+<path class="ln" d="M184 365 H254" marker-end="url(#ar)"/>
+<path class="ln" stroke="#2e7d4f" d="M564 365 C620 365 620 235 676 235" marker-end="url(#ag)"/>
+<rect class="box" x="680" y="160" width="250" height="150" rx="14" fill="var(--sg)" stroke="#2e7d4f"/>
+<text class="c b" x="805" y="192" font-size="20">夜：1台だけ合流</text>
+<text class="c m" x="805" y="218" font-size="15">ledger_fold.py</text>
+<text class="c m" x="805" y="240" font-size="15">decisions.md と diary/ へ</text>
+<text class="c m" x="805" y="262" font-size="15">（夜間の整理が行う）</text>
+<text class="c m" x="480" y="440" font-size="15">定期実行は1台にだけ設定する。合流前の行も、読む・索引・拾い直しは対象にする。</text>
+</svg>

@@ -3,7 +3,7 @@
 [![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[日本語](README.md) | [English](README.en.md)
+[日本語](README.md) | [English](README.en.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
 
 **会話を記憶に変え、夜のあいだに育てるプラグイン。** 決まったこと・好み・仕事の進め方を自分のフォルダに覚えて、書き忘れは夜に拾い直し、「ドリーミング」で整理して、次の会話の前提にする。
 
@@ -14,6 +14,8 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 ## 何をするか：読む → 書く → 拾い直す → 育てる
 
 会話が記憶になり、育っていく流れは4つの段でできている。
+
+![読む・書く・拾い直す・育てるが、記憶フォルダを中心に回る図](docs/images/cycle.svg)
 
 1. **読む**：セッションを始めると、記憶フォルダの場所・設定の要点・目次・決定ログの新しい行・確認メモの未解決・書く規則が自動で入る（`scripts/memory_boot.py`）。自動で入らない入口では、手順書（`memory-core`）に従ってエージェントが自分で読む。さらに、依頼のたびに、索引（夜と追記のあとに `scripts/memory_compile.py` が `.agent/build/` へ作る）から関係しそうな記憶の行を最大3行だけ先回りで渡す（`scripts/memory_recall.py`。候補なので外れていたら無視される。止めるには環境変数 `WORK_AGENT_RECALL=0`）
 2. **書く**：会話中に、決まったこと・好み・「覚えて」は `decisions.md` の先頭へ、本人の仕事のことは `profile/` へ、ターンの終わりに `diary/` の日記の「ログ」節へ、その場で書く（`scripts/memory_append.py`）
@@ -34,13 +36,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 
 ## memory-dreaming との関係（入れ子）
 
-```
-one-memory
-├── 読む・書く（setup / memory-core / memory-conventions / memory-index、フック）
-└── memory-dreaming（同梱）
-    ├── dreaming（夜間の整理）
-    └── 共通のスクリプト（skills/dreaming/UPSTREAM.json に一覧）
-```
+![one-memory が memory-dreaming（dreaming と共通のスクリプト）を同梱している入れ子の図。正本は memory-dreaming で、tools/sync_dreaming.py で写す](docs/images/nested.svg)
 
 | 使い方 | 入れるもの |
 |---|---|
@@ -127,6 +123,8 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 複数のPCで使う（台帳）
 
+![複数のPCが昼に自分の台帳へ追記し、夜に1台が決定ログ・日記へ合流する図](docs/images/ledger.svg)
+
 同期フォルダの記憶フォルダを複数のPCから使うと、同じ `decisions.md`・日記へ同時に書いて、同期の競合コピーができることがある。記憶フォルダに `ledger/` を作ると「台帳モード」になり、昼間の書き込みは端末ごとの自分のファイル（`ledger/YYYY-MM/<端末名>.md`）への追記だけになって、共有のファイルに触らない。夜に **1台だけ** が決定ログ・日記へ合流する（`scripts/ledger_fold.py`。夜間の整理が行う）ので、夜間の定期実行は1台にだけ設定する。合流前の行も、セッション開始の要点・索引・拾い直しは読む。
 
 - 新しい記憶フォルダには初回設定が `ledger/` を作る。既存のフォルダでは `python -X utf8 scripts/setup.py --vault <パス> --ledger on`（`ledger/` を足すだけ。既存のファイルは触らない）。やめるには `ledger/` を使わなくする（中身は消さない）
@@ -142,19 +140,21 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 記憶フォルダの中身
 
-```
-settings.md       設定（既定名は設定で変えられる）
-index.md          目次（40行以内）
-decisions.md      決定・好み・「覚えて」の1行（新しい順）。古い行は decisions/YYYY-MM.md へ月送り
-review-notes.md   確認メモ（矛盾・確認・提案。未解決を会話で聞く）
-GOAL.md           目標
-diary/            日ごとの記録（要約と「ログ」節）
-ledger/           （任意）端末ごとの追記台帳。夜に決定ログ・日記へ合流（上の「複数のPCで使う」）
-profile/          本人の仕事のこと（進め方・好み・関わる人）
-work/  research/  仕事の学び・調べもの
-archive/          終わったもの（消さない）。merged-YYYY-MM-DD/・sync-conflicts-YYYY-MM-DD/
-.agent/           道具が作る裏方のファイル（ロック・boot.md・build/ の索引）
-```
+![記憶フォルダの中身。設定・目次・決定ログ・確認メモ・日記・台帳・プロフィール・アーカイブなどの配置図](docs/images/memory-folder.svg)
+
+| パス | 中身 |
+|---|---|
+| `settings.md` | 設定（既定名は設定で変えられる） |
+| `index.md` | 目次（40行以内） |
+| `decisions.md` | 決定・好み・「覚えて」の1行（新しい順）。古い行は `decisions/YYYY-MM.md` へ月送り |
+| `review-notes.md` | 確認メモ（矛盾・確認・提案。未解決を会話で聞く） |
+| `GOAL.md` | 目標 |
+| `diary/` | 日ごとの記録（要約と「ログ」節） |
+| `ledger/` | （任意）端末ごとの追記台帳。夜に決定ログ・日記へ合流（上の「複数のPCで使う」） |
+| `profile/` | 本人の仕事のこと（進め方・好み・関わる人） |
+| `work/` `research/` | 仕事の学び・調べもの |
+| `archive/` | 終わったもの（消さない）。`merged-YYYY-MM-DD/`・`sync-conflicts-YYYY-MM-DD/` |
+| `.agent/` | 道具が作る裏方のファイル（ロック・`boot.md`・`build/` の索引） |
 
 見本は [examples/sample-vault](examples/sample-vault/README.md)（5日分の日記から、好みと決定が育つ様子）。
 
@@ -173,8 +173,10 @@ archive/          終わったもの（消さない）。merged-YYYY-MM-DD/・sy
 ## 点検（doctor）
 
 ```
-python3 -X utf8 scripts/doctor.py          # --host antigravity など、--json も使える
-python3 -X utf8 scripts/vault_check.py     # 記憶フォルダの構造の点検（読み取り専用）
+# 入口の点検（--host antigravity など、--json も使える）
+python3 -X utf8 scripts/doctor.py
+# 記憶フォルダの構造の点検（読み取り専用）
+python3 -X utf8 scripts/vault_check.py
 ```
 
 ## 旧名（agent-memory-dreaming）からの移行
