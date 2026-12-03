@@ -30,7 +30,24 @@ The memory folder is a plain folder of Markdown files. No special app is needed,
 | `memory-index` | Builds and updates the memory folder's index |
 | `dreaming` | The nightly pass: backfill, moving lessons, cleanup, review notes, index rebuild |
 
-`dreaming` and the scripts it calls are bundled from [sho5168/memory-dreaming](https://github.com/sho5168/memory-dreaming) (one-memory = memory-dreaming + the rest). **memory-dreaming is the source of truth**: edit there, then run `python tools/sync_dreaming.py --from <path to memory-dreaming>` (`skills/dreaming/UPSTREAM.json` records the version and per-file hashes). People who only want the nightly pass can install memory-dreaming alone. **Do not install both** (two `dreaming` skills would sit side by side).
+## Relationship with memory-dreaming (nested)
+
+```
+one-memory
+├── read / write (setup / memory-core / memory-conventions / memory-index, hooks)
+└── memory-dreaming (bundled)
+    ├── dreaming (nightly pass)
+    └── shared scripts (listed in skills/dreaming/UPSTREAM.json)
+```
+
+| You want | Install |
+|---|---|
+| Reading, writing and the nightly pass together | one-memory only |
+| Only the nightly pass (memory folder prepared another way) | [memory-dreaming](https://github.com/sho5168/memory-dreaming) only |
+
+- **Do not install both**: two `dreaming` skills would sit side by side. If both are installed, uninstall memory-dreaming.
+- **memory-dreaming is the source of truth.** Edit `dreaming` and the shared scripts there, then run `python tools/sync_dreaming.py --from <path to memory-dreaming>`. Editing them directly in one-memory makes `tests/test_dreaming_vendor.py` fail.
+- The synced version and per-file hashes are in `skills/dreaming/UPSTREAM.json`; `--check` reports differences only.
 
 ## Install
 

@@ -32,7 +32,24 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 | `memory-index` | 記憶フォルダの目次を作る・更新する |
 | `dreaming` | 夜間の整理（拾い直し・学びの移し替え・掃除・確認メモ・目次の作り直し） |
 
-`dreaming` と、それが呼ぶスクリプトは、[sho5168/memory-dreaming](https://github.com/sho5168/memory-dreaming) から同梱している（one-memory ＝ memory-dreaming ＋ それ以外）。**正本は memory-dreaming**。直すときは向こうで直し、`python tools/sync_dreaming.py --from <memory-dreaming のパス>` で写す（`skills/dreaming/UPSTREAM.json` に版と各ファイルのハッシュが残る）。夜間の整理だけがほしい人は memory-dreaming を単体で入れる。**one-memory と memory-dreaming は両方入れない**（`dreaming` が2つ並ぶ）。
+## memory-dreaming との関係（入れ子）
+
+```
+one-memory
+├── 読む・書く（setup / memory-core / memory-conventions / memory-index、フック）
+└── memory-dreaming（同梱）
+    ├── dreaming（夜間の整理）
+    └── 共通のスクリプト（skills/dreaming/UPSTREAM.json に一覧）
+```
+
+| 使い方 | 入れるもの |
+|---|---|
+| 記憶の読み書きと夜間の整理をまとめて使う | one-memory だけ |
+| 夜間の整理だけを使う（記憶フォルダは別の方法で用意） | [memory-dreaming](https://github.com/sho5168/memory-dreaming) だけ |
+
+- **両方は入れない**。同じ名前の `dreaming` が2つ並ぶ。両方入っていたら memory-dreaming を外す
+- **正本は memory-dreaming**。`dreaming` と共通のスクリプトは向こうで直し、`python tools/sync_dreaming.py --from <memory-dreaming のパス>` で写す。one-memory 側で直接直すとテスト（`tests/test_dreaming_vendor.py`）が落ちる
+- 写した版と各ファイルのハッシュは `skills/dreaming/UPSTREAM.json` に残る。`--check` で差分だけを確かめられる
 
 ## すぐ使い始める
 
