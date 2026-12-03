@@ -98,22 +98,7 @@ export const authHandler = {
     const path = new URL(request.url).pathname;
     if (path === '/authorize') return authorize(request, env);
     if (path === '/callback') return callback(request, env);
-    if (path === '/') return html(HOME_PAGE);
-    if (path === '/privacy') return html(PRIVACY_PAGE);
+    if (path === '/') return new Response('memory-remote-mcp: connect this URL + /mcp as a custom connector.', { headers: { 'content-type': 'text/plain' } });
     return new Response('Not found', { status: 404 });
   },
 };
-
-// Public pages for the Google OAuth consent screen (home page and privacy policy links).
-const HOME_PAGE = `<h1>memory-remote-mcp</h1>
-<p>A personal remote MCP server for one person's memory folder (Markdown files in their own Google Drive). It is used only by its owner through Claude custom connectors.</p>
-<p>Connect <code>/mcp</code> on this host as a custom connector. <a href="/privacy">Privacy policy</a></p>`;
-
-const PRIVACY_PAGE = `<h1>Privacy policy</h1>
-<p>This server is used only by its owner. Sign-in is limited to one Google account set by the owner; all other accounts are refused.</p>
-<ul>
-<li>Google Drive access is used only to read and add Markdown files in the owner's memory folder, and to merge them nightly.</li>
-<li>The Google refresh token is stored encrypted in the owner's Cloudflare KV. No data is sold, shared, or sent to third parties.</li>
-<li>Google user data is handled in line with the Google API Services User Data Policy, including the Limited Use requirements.</li>
-<li>To revoke access, remove the app at myaccount.google.com/permissions.</li>
-</ul>`;
