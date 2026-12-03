@@ -30,6 +30,8 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
+import memory_hooks
+import plugin_identity
 import storage_roots
 import vault_names
 import work_config
@@ -46,7 +48,7 @@ SETTINGS_NAMES = ('settings.md', '設定.md')
 # 記憶フォルダの中に作るフォルダ（templates/folders/<名前>/README.md が雛形）
 STARTER_FOLDERS = ('diary', 'profile', 'work', 'research', 'archive')
 DEFAULT_THEMES = vault_names.DEFAULT_THEME_FOLDERS
-VAULT_FOLDER_NAME = 'AgentMemory'
+VAULT_FOLDER_NAME = memory_hooks.get('VAULT_FOLDER_NAME') or 'AgentMemory'   # 外側のプラグインが決めてよい（memory_extension.VAULT_FOLDER_NAME）
 LEDGER_TEMPLATE = 'ledger'   # 台帳フォルダの README の雛形（フォルダの実名は設定の「台帳フォルダ」）
 
 
@@ -197,6 +199,13 @@ def write_connector_config(path, hint, host, assume_yes=False, overwrite=False, 
     return '%s: %s' % (action, path)
 
 
+def _read_template(template_name, names=None):
+    """雛形の本文。外側のプラグインが加工できる（memory_extension.starter_text）。改行はそのまま。"""
+    text = (TEMPLATES / template_name).read_bytes().decode('utf-8')
+    changed = memory_hooks.call('starter_text', template_name, text, names or vault_names.parse(''))
+    return changed if isinstance(changed, str) else text
+
+
 def _rename_text(text, names):
     """雛形の本文の既定名を、設定の実名に置き換える（目次の雛形用）。"""
     for default, key in (('review-notes.md', 'review'), ('decisions.md', 'decisions'), ('GOAL.md', 'goal'),
@@ -208,7 +217,7 @@ def _rename_text(text, names):
 
 
 def _index_text(names, custom):
-    text = (TEMPLATES / 'index.md').read_text(encoding='utf-8')
+    text = _read_template('index.md', names)
     if not custom:
         return text
     text = _rename_text(text, names)
@@ -254,12 +263,13 @@ def copy_starters(vault, names=None, dry_run=False, ledger=False):
         if source_name == 'index.md':
             write(target, _index_text(names, custom))
         elif custom and source_name in ('decisions.md', 'review-notes.md', 'GOAL.md'):
-            write(target, _rename_text((TEMPLATES / source_name).read_text(encoding='utf-8'), names))
+            write(target, _rename_text(_read_template(source_name, names), names))
         elif not dry_run:
-            shutil.copyfile(str(TEMPLATES / source_name), str(target))
+            target.write_bytes(_read_template(source_name, names).encode('utf-8'))
         created.append(target_name)
     # フォルダ: (実名, 雛形のフォルダ名, 既存のフォルダにも README を足すか)
     folders = [(names['diary'], 'diary'), (names['archive'], 'archive')]
+    folders += [(real, template) for real, template in (memory_hooks.call('starter_folders', names) or [])]   # 外側のプラグインが足すフォルダ
     if names['has_theme_table']:
         folders += [(f, f if f in DEFAULT_THEMES else None) for f in names['themes']]
     else:
@@ -293,7 +303,7 @@ def copy_starters(vault, names=None, dry_run=False, ledger=False):
     if example.exists():
         kept.append('%s/%s.md' % (names['diary'], today))
     elif not custom or not diary.is_dir():
-        text = (TEMPLATES / 'diary.md').read_text(encoding='utf-8').replace('YYYY-MM-DD', today, 1)
+        text = _read_template('diary.md', names).replace('YYYY-MM-DD', today, 1)
         if not dry_run:
             diary.mkdir(parents=True, exist_ok=True)
             example.write_text(text, encoding='utf-8')
@@ -309,11 +319,12 @@ def has_content(vault):
 
 
 def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False, input_fn=input, out=print, connector_arg=None,
-        dry_run=False, work_pc=None, ledger_arg=None):
-    """ledger_arg: 'on'（台帳フォルダを作る。既存のフォルダにも）／'off'（作らない）／None（新しい記憶フォルダには作り、既存のフォルダには作らない）。"""
+        dry_run=False, work_pc=None, ledger_arg=None, after_setup=None):
+    """ledger_arg: 'on'（台帳フォルダを作る。既存のフォルダにも）／'off'（作らない）／None（新しい記憶フォルダには作り、既存のフォルダには作らない）。
+    after_setup: 設定ファイルを書いたあとに呼ぶ関数 (設定ファイルの Path, out)。外側のプラグインの差し込み（memory_extension.prepare_setup）が渡す。"""
     config_file = work_config.config_path()
     if connector_arg is not None:
-        return run_connector(connector_arg, host_arg, config_file, assume_yes, overwrite_config, input_fn, out)
+        return run_connector(connector_arg, host_arg, config_file, assume_yes, overwrite_config, input_fn, out, after_setup)
     if vault_arg:
         vault_text = vault_arg
     elif assume_yes:
@@ -349,6 +360,8 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
             out('--dry-run のため、何も書いていません')
             return vault
         out('設定ファイル  ' + write_config(config_file, vault, host, assume_yes, overwrite_config, input_fn))
+        if after_setup:
+            after_setup(config_file, out)
         if planned and confirm('上のものを作ります。よいですか', assume_yes, input_fn):
             created, kept = copy_starters(vault, names, ledger=ledger)
             for name in created:
@@ -369,6 +382,8 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
         if created_folder:
             out('フォルダを作りました: %s' % vault)
         out('設定ファイル  ' + write_config(config_file, vault, host, assume_yes, overwrite_config, input_fn))
+        if after_setup:
+            after_setup(config_file, out)
         created, kept = copy_starters(vault, ledger=ledger)
         for name in created:
             out('作成: %s' % name)
@@ -382,7 +397,7 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
     return vault
 
 
-def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, input_fn, out):
+def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, input_fn, out, after_setup=None):
     hint = (hint or '').strip()
     if not hint:
         raise SetupError('--connector には、記憶フォルダの場所の説明（例: "Google Drive の AgentMemory/"）を付けてください')
@@ -390,6 +405,8 @@ def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, inp
     if host not in work_config.HOSTS:
         raise SetupError('host には %s のどれかを指定してください（指定値: %s）' % (' / '.join(work_config.HOSTS), host))
     out('設定ファイル  ' + write_connector_config(config_file, hint, host, assume_yes, overwrite_config, input_fn))
+    if after_setup:
+        after_setup(config_file, out)
     out('')
     out('記憶フォルダはコネクタ経由です（%s）。最初のファイルは、setup 手順書がコネクタ経由で作ります。' % hint)
     return None
@@ -397,8 +414,8 @@ def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, inp
 
 # --- Claude Code: 会話の始めの自動読み込み（利用者の settings.json に登録する。任意） ---
 LAUNCHER_SOURCE = ROOT / 'scripts' / 'boot_launcher.py'
-AUTOLOAD_DIR_NAME = 'one-memory'
-OLD_AUTOLOAD_DIR_NAME = 'agent-memory-dreaming'  # 0.4.x までの名前。既存の登録を見分けて新しい名前に置き換える
+AUTOLOAD_DIR_NAME = plugin_identity.name()                                  # 旧方式の登録先のフォルダ名（プラグインの名前）
+OLD_AUTOLOAD_DIR_NAMES = plugin_identity.LEGACY.get(AUTOLOAD_DIR_NAME, ())   # 旧名（one-memory の agent-memory-dreaming）。既存の登録を見分けて新しい名前に置き換える
 AUTOLOAD_FILE_NAME = 'boot.py'
 
 
@@ -461,18 +478,19 @@ def autoload_command(script, root=None, python_exe=None):
 
 def is_autoload_command(command):
     text = str(command).replace('\\', '/')
-    return any(d + '/' + AUTOLOAD_FILE_NAME in text for d in (AUTOLOAD_DIR_NAME, OLD_AUTOLOAD_DIR_NAME))
+    return any(d + '/' + AUTOLOAD_FILE_NAME in text for d in (AUTOLOAD_DIR_NAME,) + tuple(OLD_AUTOLOAD_DIR_NAMES))
 
 
 def _remove_old_launcher(config_dir=None):
     base = Path(config_dir) if config_dir else claude_config_dir()
-    old = base / OLD_AUTOLOAD_DIR_NAME / AUTOLOAD_FILE_NAME
-    if old.is_file():
-        try:
-            old.unlink()
-            old.parent.rmdir()
-        except OSError:
-            pass
+    for name in OLD_AUTOLOAD_DIR_NAMES:
+        old = base / name / AUTOLOAD_FILE_NAME
+        if old.is_file():
+            try:
+                old.unlink()
+                old.parent.rmdir()
+            except OSError:
+                pass
 
 
 def _read_settings(path):
@@ -671,6 +689,7 @@ def main(argv=None):
     parser.add_argument('--ledger', choices=['on', 'off'],
                         help='台帳フォルダ（ledger/。端末ごとの追記だけのファイル。複数のPCでの同期の競合よけ）。on は既存の記憶フォルダにも作る。off は新しい記憶フォルダにも作らない。省略は、新しい記憶フォルダだけに作る')
     parser.add_argument('--overwrite-config', action='store_true', help='既存の設定ファイルの記憶フォルダを書き換える')
+    memory_hooks.call('add_arguments', parser)   # 外側のプラグインが足す引数
     parser.add_argument('--claude-autoload', choices=['on', 'off'],
                         help='Claude Code: on は何もしない（0.2.0 以降はプラグインのフックが読み込む）。off は、以前に利用者の settings.json へ登録した読み込みを外す')
     args = parser.parse_args(argv)
@@ -689,7 +708,10 @@ def main(argv=None):
         self_test()
         return 0
     try:
-        run(args.vault, args.host, args.yes, args.overwrite_config, connector_arg=args.connector, dry_run=args.dry_run, ledger_arg=args.ledger)
+        prepare = memory_hooks.get('prepare_setup')
+        after_setup = prepare(args) if callable(prepare) else None   # 引数の検査（SetupError で止める）。設定を書いたあとに呼ぶ関数を返す
+        run(args.vault, args.host, args.yes, args.overwrite_config, connector_arg=args.connector, dry_run=args.dry_run, ledger_arg=args.ledger,
+            after_setup=after_setup)
     except SetupError as error:
         sys.stderr.write(str(error) + '\n')
         return 1
@@ -700,4 +722,5 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    sys.modules.setdefault('setup', sys.modules[__name__])   # 外側のプラグインの差し込みが import setup しても、同じモジュール（同じ SetupError）になる
     sys.exit(main())

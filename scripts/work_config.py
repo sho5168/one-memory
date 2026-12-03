@@ -51,7 +51,11 @@ CONNECTOR_HINT = ('記憶フォルダはコネクタ経由で読み書きする�
                   '手順書（memory-index・dreaming など）の側で扱ってください。')
 
 
-class VaultNotConfigured(RuntimeError):
+class FriendlyError(RuntimeError):
+    """トレースバックなしで、案内の文だけを出して止まるエラー（friendly_errors が扱う。外側のプラグインのエラーも継承してよい）。"""
+
+
+class VaultNotConfigured(FriendlyError):
     """記憶フォルダの場所が環境変数にも設定ファイルにも無いとき。"""
 
     def __init__(self, message=SETUP_HINT):
@@ -59,11 +63,11 @@ class VaultNotConfigured(RuntimeError):
 
 
 def friendly_errors():
-    """コマンドの入口で呼ぶ。記憶フォルダが未設定のときは、トレースバックなしで案内だけを出して止まる。"""
+    """コマンドの入口で呼ぶ。記憶フォルダが未設定のとき（など FriendlyError）は、トレースバックなしで案内だけを出して止まる。"""
     previous = sys.excepthook
 
     def hook(kind, value, trace):
-        if isinstance(value, VaultNotConfigured):
+        if isinstance(value, FriendlyError):
             sys.stderr.write(str(value) + '\n')
             raise SystemExit(2)
         previous(kind, value, trace)

@@ -5,7 +5,7 @@
 - 台帳モード（記憶フォルダに ledger/ があるとき）: 台帳（ledger.py）のうち決定ログ・日記へ合流前の件も集める（合流後は決定ログ・日記の行として入る）。
   別の件に置き換えられた件（「（置換: ^ID）」）は、決定ログ・日記・台帳のどれの行でも集めない。台帳のフォルダは、テーマ別フォルダとして読まない。
 - 原本は Markdown のまま。作り物はいつでも消して作り直せる（記憶フォルダの .agent/build/ の外には何も書かない）。
-- 集める行（atoms）: 決定ログの日付つきの行 / テーマ別フォルダ（archive・日記・隠しフォルダ・README.md を除く）の箇条書きと表の行 /
+- 集める行（atoms）: 決定ログの日付つきの行 / テーマ別フォルダ（archive・日記・外側のプラグインが足したフォルダ・隠しフォルダ・README.md を除く）の箇条書きと表の行 /
   日記の「ログ」節の直近30日の行。設定の禁止語が入る行は集めない。
 - index.json: 行の一覧と、日本語向けの転置索引（形態素解析なし。正規化した文字の2文字組と、英数字の語）。memory_recall.py が引く。
   版・生成日時・元ファイルの指紋（パス・更新時刻・大きさ）つき。指紋で古さが分かる。
@@ -29,6 +29,7 @@ from stat import S_ISREG
 import file_lock
 import ledger
 import memory_boot
+import memory_hooks
 import vault_names
 import vault_settings
 import vault_tools
@@ -146,6 +147,7 @@ def scan_sources(vault, names, today):
     if stat is not None and S_ISREG(stat.st_mode):
         result['decisions'].append(Source(names['decisions'].replace('\\', '/'), os.path.join(vault, names['decisions']), 'decisions', None, stat))
     skip = set([names['archive'], names['diary'], names['ledger']])
+    skip.update(names[k] for k in vault_names.extra_folder_keys() if k in names)   # 外側のプラグインが足したフォルダ（記憶ではない）
     prune = set([names['archive']])
     try:
         with os.scandir(vault) as handle:

@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import time
 
+import plugin_identity
 import work_config
 
 INTERRUPT_PREFIX = '[Request interrupted by user'
@@ -49,16 +50,16 @@ def plugin_dirs(host=None):
     """このプラグインが入っていそうな場所の候補（存在するものだけ。新しい版が後ろ）。"""
     host = _check(host)
     if host == 'antigravity':
-        found = [Path.home() / '.gemini' / 'config' / 'plugins' / n for n in ('one-memory', 'agent-memory-dreaming', 'memory-dreaming')]
+        found = [Path.home() / '.gemini' / 'config' / 'plugins' / n for n in plugin_identity.install_names(own_first=True)]
     elif host == 'cursor':
-        found = [Path.home() / '.cursor' / 'plugins' / 'local' / n for n in ('one-memory', 'agent-memory-dreaming', 'memory-dreaming')]
+        found = [Path.home() / '.cursor' / 'plugins' / 'local' / n for n in plugin_identity.install_names(own_first=True)]
     else:
         if host == 'codex':
             base = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
         else:
             base = home(host)
         found = []
-        for n in ('agent-memory-dreaming', 'one-memory', 'memory-dreaming'):  # 旧名を先に、新名を後ろ（新しい版が後ろ）
+        for n in plugin_identity.install_names():  # 旧名を先に、新名を後ろ（新しい版が後ろ）
             found += sorted((base / 'plugins' / 'cache' / n / n).glob('*'))
     return [p for p in found if p.is_dir()]
 

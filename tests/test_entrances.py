@@ -228,7 +228,7 @@ class WorkHostEntrances(unittest.TestCase):
         folder.mkdir(parents=True)
         self.assertEqual(work_host.plugin_dirs('antigravity'), [folder])
         os.environ['CODEX_HOME'] = str(self.home / 'cx')
-        cache = self.home / 'cx' / 'plugins' / 'cache' / 'one-memory' / 'one-memory' / '0.8.0'
+        cache = self.home / 'cx' / 'plugins' / 'cache' / 'one-memory' / 'one-memory' / '0.9.0'
         cache.mkdir(parents=True)
         self.assertEqual(work_host.plugin_dirs('codex'), [cache])
         self.assertEqual(work_host.plugin_dirs('claude-code'), [])

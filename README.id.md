@@ -38,7 +38,7 @@ Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu apl
 
 ## Hubungan dengan memory-dreaming (bersarang)
 
-![Diagram: one-memory menyertakan memory-dreaming (skill dreaming dan skrip bersama). Aslinya adalah memory-dreaming, disalin dengan tools/sync_dreaming.py](docs/images/nested.svg)
+![Hubungan bersarang: personal-work-agent berisi one-memory, yang berisi memory-dreaming (skill dreaming dan skrip bersama). Repositori bagian dalam adalah sumber utama dan disalin ke luar dengan sync_dreaming.py dan sync_one_memory.py. Pasang hanya salah satu dari ketiganya](docs/images/nested.svg)
 
 | Cara pakai | Yang dipasang |
 |---|---|
@@ -46,6 +46,7 @@ Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu apl
 | Hanya perapian malam hari (folder memori disiapkan dengan cara lain) | Hanya [memory-dreaming](https://github.com/sho5168/memory-dreaming) |
 
 - **Jangan pasang keduanya.** Akan ada dua `dreaming` bernama sama berdampingan. Jika keduanya terpasang, lepas memory-dreaming
+- **Satu tingkat lebih luar ada personal-work-agent** (personal-work-agent ⊃ one-memory ⊃ memory-dreaming, tiga tingkat). personal-work-agent menyertakan bagian memori one-memory apa adanya. Pasang hanya salah satu dari ketiganya. **Sumber utama adalah one-memory** (skrip bersama dan `dreaming` berasal dari memory-dreaming); personal-work-agent tidak mengubahnya dan menyalinnya dengan `tools/sync_one_memory.py`. Fitur yang hanya dimiliki plugin luar ditambahkan lewat beberapa titik ekstensi (`scripts/memory_extension.py`; kontraknya ada di `docs/extension.md` milik memory-dreaming)
 - **Aslinya adalah memory-dreaming.** Perbaiki `dreaming` dan skrip bersama di sana, lalu salin dengan `python tools/sync_dreaming.py --from <path memory-dreaming>`. Jika diubah langsung di one-memory, tes (`tests/test_dreaming_vendor.py`) akan gagal
 - Versi yang disalin dan hash tiap berkas tersimpan di `skills/dreaming/UPSTREAM.json`. Dengan `--check`, hanya perbedaannya yang diperiksa
 

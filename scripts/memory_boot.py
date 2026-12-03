@@ -30,7 +30,9 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import ledger
+import memory_hooks
 import output_format
+import plugin_identity
 import vault_names
 import vault_settings
 import vault_tools
@@ -47,13 +49,18 @@ LEDGER_DAYS = 90   # 台帳のうち、決定ログ・日記へ合流前の件�
 
 # 設定ファイルから拾う節の見出しの先頭（それ以外の節は入れない）
 KEY_HEADINGS = ('起点ファイルの実名', '口調と呼び方', '取り消せない操作', '分野の一覧', 'テーマ別フォルダの構成', 'ストレージ固有')
+
+
+def key_headings():
+    """拾う節の見出し。外側のプラグインが足す節（memory_extension.KEY_HEADINGS）も入る。"""
+    return KEY_HEADINGS + tuple(h for h in (memory_hooks.get('KEY_HEADINGS') or ()) if isinstance(h, str))
 SETTINGS_NAMES = vault_names.SETTINGS_NAMES
 DATED_LINE = re.compile(r'^\s*-\s+\d{4}-\d{2}-\d{2}\b')
 TABLE_RULE = re.compile(r'^\|[\s:|-]+\|?$')
 LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
 COMMENT = re.compile(r'<!--.*?-->', re.S)
 
-RULES_TEMPLATE = """[記憶のルール（one-memory）] 記憶フォルダが正。利用者のこと・決まったこと・「覚えて」は、夜を待たずその場で書く。
+RULES_TEMPLATE = """[記憶のルール（{plugin}）] 記憶フォルダが正。利用者のこと・決まったこと・「覚えて」は、夜を待たずその場で書く。
 - 仕事・学びの決定・好み・「覚えて」→ {decisions} の先頭（見出しと説明の直後）へ「- YYYY-MM-DD [分野] 内容（出どころ）」を1行。推測は「（推測）」
 - 本人の仕事のこと（進め方・好み・関わる人）→ {theme} の該当ファイルへ追記
 - 私的なこと（体調・家族・恋愛・趣味・私生活）は、決定ログにも日記のログにも書かない。「覚えて」でも「このエージェントは仕事と学びのことだけを覚えます」と伝えて書かない
@@ -68,7 +75,7 @@ LEDGER_RULES = """- 台帳モード（{ledger}/ がある）: 上の決定ログ
 def rules(names=None, banned=None, ledger_device=None):
     """書く規則。ledger_device（この端末の名前）を渡すと、台帳モードの1項目が入る。"""
     names = names or vault_names.parse('')
-    text = RULES_TEMPLATE.format(decisions=names['decisions'], theme=vault_names.theme_hint(names), diary=names['diary'])
+    text = RULES_TEMPLATE.format(plugin=plugin_identity.name(), decisions=names['decisions'], theme=vault_names.theme_hint(names), diary=names['diary'])
     if ledger_device:
         text += '\n' + LEDGER_RULES.format(ledger=names['ledger'], device=ledger_device, decisions=names['decisions'])
     if banned:
@@ -81,8 +88,8 @@ RULES = rules()
 
 NOT_CONFIGURED = ('[記憶] 記憶フォルダの場所がまだ決まっていません（初回設定が済んでいません）。\n'
                   'この会話の最初に、利用者の最初の依頼に深く入る前に、一言だけ伝えて、今すぐ初回設定を始めるかを尋ねること'
-                  '（手順は setup 手順書 one-memory:setup。場所は利用者が決める。候補を並べるだけで、おすすめはしない）。\n'
-                  '「はい」なら、その手順書に従って進める。「いいえ」「あとで」なら、この会話では二度と勧めず、ふつうに依頼に答える。')
+                  '（手順は setup 手順書 %s:setup。場所は利用者が決める。候補を並べるだけで、おすすめはしない）。\n'
+                  '「はい」なら、その手順書に従って進める。「いいえ」「あとで」なら、この会話では二度と勧めず、ふつうに依頼に答える。') % plugin_identity.name()
 
 
 def unreachable_context(shown):
@@ -149,7 +156,7 @@ def settings_summary(vault, cap=1200):
     for line in text.splitlines():
         if line.startswith('## '):
             heading = line[3:].strip()
-            current = [heading, []] if heading.startswith(KEY_HEADINGS) else None
+            current = [heading, []] if heading.startswith(key_headings()) else None
             if current:
                 sections.append(current)
             continue
@@ -265,7 +272,13 @@ def digest_summary(vault, cap=DIGEST_CAP):
     return clip(text, cap) if text and text.strip() else ''
 
 
-def local_context(vault, today=None, host=None):
+def extension_sections(vault, names, host, side_effects):
+    """外側のプラグインが足す文脈（memory_extension.context_sections）。無い・失敗したときは空。"""
+    found = memory_hooks.call('context_sections', vault, names, host, side_effects)
+    return [s for s in (found or []) if isinstance(s, str) and s.strip()]
+
+
+def local_context(vault, today=None, host=None, side_effects=True):
     today = today or date.today()
     shown = clip(str(vault), 300)
     if not vault.is_dir():
@@ -279,22 +292,23 @@ def local_context(vault, today=None, host=None):
         parts.append('[注意] ' + warning + '会話の最初に、利用者へ一言伝えて確かめること（確かめるまで、会社の情報を新しく書かない）。')
     parts.append(rules(names, confidential['banned'], work_config.device() if ledger.enabled(vault, names) else None))
     for section in (settings_summary(vault), index_summary(vault, names=names), digest_summary(vault), decisions_summary(vault, names=names, today=today),
-                    review_summary(vault, names=names), diary_summary(vault, today, names)):
+                    review_summary(vault, names=names), '\n'.join(extension_sections(vault, names, host, side_effects)),
+                    diary_summary(vault, today, names)):
         if section:
             parts.append(section)
     return '\n\n'.join(parts)
 
 
-def connector_context(hint):
+def connector_context(hint, host=None):
     where = clip(hint, 200) if hint else '（場所は設定の vault_hint に無いので、利用者に聞く）'
     head = ('[記憶フォルダ] コネクタ経由。場所: %s\n'
             '会話の最初に、コネクタで 設定ファイル（settings.md）を先に読み、その「起点ファイルの実名」の目次・決定ログ（既定名は index.md・decisions.md）の先頭を読んでから答える。既定名のファイルを新しく作らない。'
             '上書きできないコネクタでは、memory-conventions の「ストレージで中身を上書きできないときの手順」で書く。'
             % where)
-    return head + '\n\n' + RULES
+    return '\n\n'.join([head, RULES] + extension_sections(None, None, host, True))
 
 
-def memory_context(today=None, host=None):
+def memory_context(today=None, host=None, side_effects=True):
     """記憶の部分の文脈（出力形式の規則は含まない）。初回設定が未了なら、設定を始める提案の文脈を返す。"""
     state, vault = setup_state()
     if state == 'not_configured':
@@ -302,8 +316,8 @@ def memory_context(today=None, host=None):
     if state == 'unreachable':
         return unreachable_context(clip(str(vault), 300))
     if vault is None:
-        return connector_context(work_config.vault_hint())
-    return local_context(vault, today, host)
+        return connector_context(work_config.vault_hint(), host)
+    return local_context(vault, today, host, side_effects)
 
 
 def combined(today=None, host=None):
@@ -343,7 +357,7 @@ BOOT_HEADER = ('<!-- 自動で作られるファイルです（生成: %s）。�
 
 def boot_file_text(vault, today=None, host=None, now=None):
     """boot.md の中身。セッション開始で渡す文脈（記憶の要点＋出力形式の規則）と同じものに、生成日時の行を付ける。"""
-    memory = local_context(Path(vault), today, host=host)
+    memory = local_context(Path(vault), today, host=host, side_effects=False)
     stamp = (now or vault_tools.now_jst()).strftime('%Y-%m-%d %H:%M')
     return BOOT_HEADER % stamp + join_context(memory, output_format.INSTRUCTION, TOTAL_CAP) + '\n'
 
@@ -440,7 +454,7 @@ def main(argv=None):
         args = parse_args(argv)
         host = resolve_host(args)
         if args.show:
-            sys.stdout.write(memory_context(host=host) + '\n')
+            sys.stdout.write(memory_context(host=host, side_effects=False) + '\n')
             return 0
         if args.write_file:
             return main_write_file(host)

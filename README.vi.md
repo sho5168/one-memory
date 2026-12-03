@@ -38,7 +38,7 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 
 ## Quan hệ với memory-dreaming (lồng nhau)
 
-![Sơ đồ: one-memory kèm theo memory-dreaming (skill dreaming và các script dùng chung). Bản gốc là memory-dreaming, được sao chép vào bằng tools/sync_dreaming.py](docs/images/nested.svg)
+![Quan hệ lồng nhau: personal-work-agent chứa one-memory, one-memory chứa memory-dreaming (kỹ năng dreaming và các script dùng chung). Kho bên trong là bản gốc và được đồng bộ ra ngoài bằng sync_dreaming.py và sync_one_memory.py. Chỉ cài một trong ba](docs/images/nested.svg)
 
 | Cách dùng | Cài gì |
 |---|---|
@@ -46,6 +46,7 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 | Chỉ dùng dọn dẹp ban đêm (thư mục bộ nhớ chuẩn bị bằng cách khác) | Chỉ [memory-dreaming](https://github.com/sho5168/memory-dreaming) |
 
 - **Không cài cả hai.** Sẽ có hai `dreaming` trùng tên nằm cạnh nhau. Nếu đã cài cả hai, hãy gỡ memory-dreaming
+- **Ở lớp ngoài hơn nữa là personal-work-agent** (personal-work-agent ⊃ one-memory ⊃ memory-dreaming, ba lớp). personal-work-agent kèm nguyên vẹn phần bộ nhớ của one-memory. Chỉ cài một trong ba. **Bản gốc là one-memory** (script dùng chung và `dreaming` đến từ memory-dreaming); personal-work-agent không sửa chúng mà chép bằng `tools/sync_one_memory.py`. Tính năng chỉ plugin bên ngoài có được thêm qua vài điểm mở rộng (`scripts/memory_extension.py`; giao ước ở `docs/extension.md` của memory-dreaming)
 - **Bản gốc là memory-dreaming.** Hãy sửa `dreaming` và các script dùng chung ở đó, rồi sao chép bằng `python tools/sync_dreaming.py --from <đường dẫn memory-dreaming>`. Sửa trực tiếp ở phía one-memory thì bài kiểm thử (`tests/test_dreaming_vendor.py`) sẽ thất bại
 - Phiên bản đã sao chép và mã băm của từng tệp được lưu trong `skills/dreaming/UPSTREAM.json`. Dùng `--check` để chỉ kiểm tra sự khác biệt
 
