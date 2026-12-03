@@ -22,10 +22,6 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 
 記憶フォルダは、Markdown を入れただけの普通のフォルダ。特別なアプリは要らず、どのエディターでも、同期フォルダ（OneDrive・Google ドライブなど）からでも開ける。プラグインは誰にとっても同じで、違いは記憶フォルダだけ。
 
-## スマホ・Web から使う（任意）
-
-記憶フォルダが Google ドライブにあるなら、自分専用のリモート MCP サーバー（Cloudflare Workers）を立てて、claude.ai のカスタムコネクタとして使える。夜の台帳の合流も Mac なしで動く。手順は [remote-mcp/README.md](remote-mcp/README.md)。
-
 ## 手順書（スキル）
 
 | スキル | 役割 |

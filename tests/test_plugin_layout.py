@@ -36,7 +36,7 @@ class Layout(unittest.TestCase):
 
     def test_no_html_files_in_the_plugin(self):
         found = [str(p.relative_to(ROOT)) for p in ROOT.rglob('*') if p.is_file() and p.suffix.lower() in ('.html', '.htm')
-                 and not {'.git', 'node_modules'}.intersection(p.relative_to(ROOT).parts)]
+                 and '.git' not in p.relative_to(ROOT).parts]
         self.assertEqual(found, [])
 
     def test_scripts_have_ascii_names_only(self):
@@ -54,7 +54,7 @@ class Layout(unittest.TestCase):
 
     def test_no_japanese_in_file_or_folder_names(self):
         found = [str(p.relative_to(ROOT)) for p in ROOT.rglob('*')
-                 if not {'.git', 'node_modules'}.intersection(p.relative_to(ROOT).parts) and not str(p.relative_to(ROOT)).isascii()]
+                 if '.git' not in p.relative_to(ROOT).parts and not str(p.relative_to(ROOT)).isascii()]
         self.assertEqual(found, [])
 
 
