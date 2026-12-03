@@ -10,16 +10,21 @@
 - index.json: 行の一覧と、日本語向けの転置索引（形態素解析なし。正規化した文字の2文字組と、英数字の語）。memory_recall.py が引く。
   版・生成日時・元ファイルの指紋（パス・更新時刻・大きさ）つき。指紋で古さが分かる。
 - digest.md: テーマ別フォルダのファイルごとの「何が入っているか」（見出し＋先頭の箇条書き2行）。約 DIGEST_CAP 文字まで。会話の最初に渡す。
+- 行の上限（MAX_ATOMS）: 決定ログ・日記・台帳の行を先に全部入れ、残りの枠をテーマ別の行に使う（ファイルの更新が新しい順。並びはパス順のまま）。
+- cache.json: ファイルごとの（更新時刻・大きさ → 読んだ結果）。変わっていないファイルは開かない（クラウドドライブで速い）。使った分だけ残る作り物で、
+  無い・壊れている・版や禁止語が違うときは黙って全部読み直す。digest.md は DIGEST_CAP に届くところまでしかファイルを読まない。
 - 中身（生成日時を除く）が変わらないときは書き直さない。どんな失敗でも例外を出さない（常に終了コード0）。標準ライブラリだけ。
 """
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import unicodedata
 from datetime import timedelta
 from pathlib import Path
+from stat import S_ISREG
 
 import file_lock
 import ledger
@@ -36,7 +41,9 @@ ATOM_CLIP = 160
 DIGEST_CAP = 1500
 DIGEST_LINE = 150
 DIARY_DAYS = 30
-MAX_ATOMS = 4000
+MAX_ATOMS = 20000       # 索引の行数の上限（超えたら更新の古いテーマ別ファイルの行から落とす）
+CACHE_NAME = 'cache.json'
+CACHE_VERSION = 1
 MIN_ATOM_CHARS = 6
 
 DATE_HEAD = re.compile(r'^(\d{4}-\d{2}-\d{2})\b')
@@ -83,64 +90,104 @@ def terms_of(text):
     return result
 
 
-def markdown_files(folder):
+class Source(object):
+    """原本のファイル1つ（種類は decisions / theme / diary / ledger）。stat は列挙のとき1回だけ取る。"""
+    __slots__ = ('rel', 'path', 'kind', 'day', 'mtime_ns', 'size', 'mtime')
+
+    def __init__(self, rel, path, kind, day, stat):
+        self.rel, self.path, self.kind, self.day = rel, path, kind, day
+        self.mtime_ns, self.size, self.mtime = stat.st_mtime_ns, stat.st_size, int(stat.st_mtime)
+
+
+def _stat(path):
     try:
-        return sorted(p for p in Path(folder).rglob('*.md') if p.is_file())
+        return os.stat(path)
     except OSError:
-        return []
+        return None
 
 
-def theme_folders(vault, names):
-    skip = {names['archive'], names['diary'], names['ledger']}
-    try:
-        return sorted(p for p in Path(vault).iterdir()
-                      if p.is_dir() and not p.name.startswith('.') and p.name not in skip)
-    except OSError:
-        return []
-
-
-def theme_files(vault, names):
+def _scan_md(base, rel_base, prune, skip_readme):
+    """base の下の .md を、隠しファイル・隠しフォルダ・prune の名前のフォルダを除いて (rel, path, stat) で返す（順は不定）。"""
     found = []
-    for folder in theme_folders(vault, names):
-        for path in markdown_files(folder):
-            rel_parts = path.relative_to(vault).parts
-            if any(part.startswith('.') or part == names['archive'] for part in rel_parts):
+    pending = [(base, rel_base)]
+    while pending:
+        folder, rel_folder = pending.pop()
+        try:
+            with os.scandir(folder) as handle:
+                children = list(handle)
+        except OSError:
+            continue
+        for child in children:
+            name = child.name
+            if name.startswith('.'):
                 continue
-            if path.name.lower() == 'readme.md':
+            try:
+                if child.is_dir():
+                    if name not in prune:
+                        pending.append((child.path, rel_folder + name + '/'))
+                    continue
+                if not name.endswith('.md') or (skip_readme and name.lower() == 'readme.md') or not child.is_file():
+                    continue
+                found.append((rel_folder + name, child.path, child.stat()))
+            except OSError:
                 continue
-            found.append(path)
     return found
 
 
-def diary_files(vault, names, today):
-    since = (today - timedelta(days=DIARY_DAYS)).isoformat()
-    found = []
-    folder = Path(vault) / names['diary']
+def _by_parts(item):
+    return item[0].split('/')
+
+
+def scan_sources(vault, names, today):
+    """原本のファイルを1回の走査で列挙する。{decisions, theme, diary, ledger}（それぞれ Source のリスト。theme・ledger はパス順、diary は名前順）。"""
+    vault = str(vault)
+    result = {'decisions': [], 'theme': [], 'diary': [], 'ledger': []}
+    stat = _stat(os.path.join(vault, names['decisions']))
+    if stat is not None and S_ISREG(stat.st_mode):
+        result['decisions'].append(Source(names['decisions'].replace('\\', '/'), os.path.join(vault, names['decisions']), 'decisions', None, stat))
+    skip = set([names['archive'], names['diary'], names['ledger']])
+    prune = set([names['archive']])
     try:
-        entries = sorted(folder.iterdir())
+        with os.scandir(vault) as handle:
+            tops = sorted(e.name for e in handle if not e.name.startswith('.') and e.name not in skip and _is_dir(e))
     except OSError:
-        return found
-    for path in entries:
-        match = DIARY_NAME.match(path.name)
-        if match and path.is_file() and since <= match.group(1) <= today.isoformat():
-            found.append((path, match.group(1)))
-    return found
+        tops = []
+    theme = []
+    for top in tops:
+        theme.extend(_scan_md(os.path.join(vault, top), top + '/', prune, True))
+    theme.sort(key=_by_parts)
+    result['theme'] = [Source(rel, path, 'theme', None, st) for rel, path, st in theme]
+    since, last = (today - timedelta(days=DIARY_DAYS)).isoformat(), today.isoformat()
+    diary_dir = os.path.join(vault, names['diary'])
+    try:
+        diary_names = sorted(os.listdir(diary_dir))
+    except OSError:
+        diary_names = []
+    for name in diary_names:
+        match = DIARY_NAME.match(name)
+        if match and since <= match.group(1) <= last:
+            path = os.path.join(diary_dir, name)
+            st = _stat(path)
+            if st is not None and S_ISREG(st.st_mode):
+                result['diary'].append(Source(names['diary'].replace('\\', '/').rstrip('/') + '/' + name, path, 'diary', match.group(1), st))
+    ledger_dir = os.path.join(vault, names['ledger'])
+    if os.path.isdir(ledger_dir):
+        found = _scan_md(ledger_dir, names['ledger'].replace('\\', '/').rstrip('/') + '/', (), True)
+        found.sort(key=_by_parts)
+        result['ledger'] = [Source(rel, path, 'ledger', None, st) for rel, path, st in found]
+    return result
 
 
-def source_files(vault, names, today):
-    """(Path, 日付 or None, 種類) の一覧。種類は decisions / theme / diary / ledger。"""
-    vault = Path(vault)
-    sources = []
-    decisions = vault / names['decisions']
-    if decisions.is_file():
-        sources.append((decisions, None, 'decisions'))
-    for path in theme_files(vault, names):
-        sources.append((path, None, 'theme'))
-    for path, day in diary_files(vault, names, today):
-        sources.append((path, day, 'diary'))
-    for path in ledger.files(vault, names):
-        sources.append((path, None, 'ledger'))   # 指紋のためだけ（行は collect_atoms が、合流前の件として別に集める）
-    return sources
+def _is_dir(entry):
+    try:
+        return entry.is_dir()
+    except OSError:
+        return False
+
+
+def all_sources(scanned):
+    """指紋・走査の順（決定ログ・テーマ別・日記・台帳）。"""
+    return scanned['decisions'] + scanned['theme'] + scanned['diary'] + scanned['ledger']
 
 
 def read(path):
@@ -148,9 +195,11 @@ def read(path):
 
 
 def clean(text):
-    text = memory_boot.LINK.sub(r'\1', text)
-    text = memory_boot.COMMENT.sub('', text)
-    return re.sub(r'\s+', ' ', text).strip()
+    if '](' in text:
+        text = memory_boot.LINK.sub(r'\1', text)
+    if '<!--' in text:
+        text = memory_boot.COMMENT.sub('', text)
+    return ' '.join(text.split())
 
 
 def lines_of(kind, text):
@@ -166,7 +215,7 @@ def lines_of(kind, text):
             continue
         if kind == 'decisions' and not vault_tools.DATED.match(stripped):
             continue
-        if stripped.startswith('|'):
+        if stripped[0] == '|':
             if memory_boot.TABLE_RULE.match(stripped):
                 if last_table:  # 区切り行の直前は表の見出し行
                     out.pop()
@@ -174,6 +223,8 @@ def lines_of(kind, text):
                 continue
             body = memory_boot.table_pair(stripped)
         else:
+            if stripped[0] not in '-*+':
+                continue
             match = BULLET.match(stripped)
             if not match:
                 continue
@@ -182,7 +233,7 @@ def lines_of(kind, text):
         last_table = False
         if len(body) >= MIN_ATOM_CHARS:
             out.append(body)
-            last_table = stripped.startswith('|')
+            last_table = stripped[0] == '|'
     return out
 
 
@@ -196,28 +247,122 @@ def line_key(kind, day, body):
     return None
 
 
-def collect_atoms(vault, names, banned, today):
-    vault = Path(vault)
-    atoms, keys, seen, replaced = [], [], set(), set()
-    for path, day, kind in source_files(vault, names, today):
-        if kind == 'ledger':
+def digest_parts(text, banned):
+    """テーマ別ファイルの (見出し, 先頭の箇条書き2行)。禁止語を含む行は除く。"""
+    heading, bullets = '', []
+    for line in text.replace('\r\n', '\n').split('\n'):
+        stripped = line.strip()
+        if not heading and stripped.startswith('#'):
+            heading = clean(stripped.lstrip('#'))
             continue
-        text = read(path)
-        if text is None:
+        if len(bullets) < 2:
+            match = BULLET.match(stripped)
+            if match:
+                body = clean(CHECKBOX.sub('', match.group(1)))
+                if len(body) >= MIN_ATOM_CHARS and not (banned and vault_settings.find_words(body, banned)):
+                    bullets.append(memory_boot.clip(body, 50))
+    if heading and banned and vault_settings.find_words(heading, banned):
+        heading = ''
+    return heading, bullets
+
+
+def parse_source(src, banned):
+    """ファイルを1回だけ読んで、キャッシュに入れる形（JSON にできる dict）にする。読めなければ None。
+    a: 行の一覧（文字列。置換・台帳の鍵つきの行は [文, 鍵, 置換した ID の一覧]）、d: テーマ別ファイルの要約 [見出し, [箇条書き]]。"""
+    text = read(src.path)
+    if text is None:
+        return None
+    items = []
+    for body in lines_of(src.kind, text):
+        if banned and vault_settings.find_words(body, banned):
             continue
-        rel = path.relative_to(vault).as_posix()
-        for body in lines_of(kind, text):
-            if banned and vault_settings.find_words(body, banned):
-                continue
-            replaced.update(ledger.replaced_ids(body))
-            clipped = memory_boot.clip(body, ATOM_CLIP)
-            ident = hashlib.sha1((rel + '\0' + clipped).encode('utf-8')).hexdigest()[:6]
-            if ident in seen:
-                continue
-            seen.add(ident)
-            match = DATE_HEAD.match(clipped)
-            atoms.append({'id': ident, 'text': clipped, 'file': rel, 'date': match.group(1) if match else day})
-            keys.append(line_key(kind, day, body))
+        clipped = memory_boot.clip(body, ATOM_CLIP)
+        key = line_key(src.kind, src.day, body)
+        repl = ledger.replaced_ids(body) if '置換' in body else []
+        items.append([clipped, key, repl] if (key or repl) else clipped)
+    entry = {'m': src.mtime_ns, 's': src.size, 'k': src.kind, 'a': items}
+    if src.kind == 'theme':
+        heading, bullets = digest_parts(text, banned)
+        entry['d'] = [heading, bullets]
+    return entry
+
+
+def banned_signature(banned):
+    return hashlib.sha1('\0'.join(sorted(banned or [])).encode('utf-8')).hexdigest()[:12]
+
+
+def load_cache(vault, signature):
+    """.agent/build/cache.json の {相対パス: 項目}。無い・壊れている・版や禁止語が違うときは空（全部読み直す）。"""
+    try:
+        with open(os.path.join(str(vault), str(BUILD_DIR), CACHE_NAME), 'rb') as stream:
+            data = json.loads(stream.read().decode('utf-8'))
+        if data.get('version') != CACHE_VERSION or data.get('banned') != signature or not isinstance(data.get('files'), dict):
+            return {}
+        return data['files']
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+class Reader(object):
+    """原本の行を、キャッシュ（更新時刻・大きさが同じファイル）か、読み直しで返す。使ったものだけを次回のキャッシュにする。"""
+
+    def __init__(self, cache, banned):
+        self.cache, self.banned, self.used = cache, banned, {}
+
+    def get(self, src):
+        entry = self.used.get(src.rel)
+        if entry is not None:
+            return entry
+        old = self.cache.get(src.rel)
+        if (isinstance(old, dict) and old.get('m') == src.mtime_ns and old.get('s') == src.size and old.get('k') == src.kind
+                and isinstance(old.get('a'), list) and (src.kind != 'theme' or isinstance(old.get('d'), list))):
+            entry = old
+        else:
+            entry = parse_source(src, self.banned)
+            if entry is None:
+                return None
+        self.used[src.rel] = entry
+        return entry
+
+
+def _atom(rel, clipped, day):
+    ident = hashlib.sha1((rel + '\0' + clipped).encode('utf-8')).hexdigest()[:6]
+    match = DATE_HEAD.match(clipped)
+    return {'id': ident, 'text': clipped, 'file': rel, 'date': match.group(1) if match else day}
+
+
+def _entry_atoms(src, entry, replaced, limit=None):
+    """ファイルの項目から [(atom, 台帳の鍵)]。limit 行まで。同じ id の行は、ファイルの中で先の1行だけ。"""
+    found, seen = [], set()
+    for item in entry['a']:
+        if limit is not None and len(found) >= limit:
+            break
+        if isinstance(item, list):
+            clipped, key, repl = item
+            replaced.update(repl)
+        else:
+            clipped, key = item, None
+        atom = _atom(src.rel, clipped, src.day)
+        if atom['id'] in seen:
+            continue
+        seen.add(atom['id'])
+        found.append((atom, key))
+    return found
+
+
+def collect_atoms(vault, names, banned, today, scanned, reader):
+    """索引に入れる行。決定ログ・日記・台帳の行は全部、テーマ別の行は更新の新しいファイルから、上限（MAX_ATOMS）まで。
+    並びは 決定ログ・テーマ別（パス順）・日記・台帳。同じ id の行は先の1行だけ、置き換えられた件は除く。"""
+    replaced = set()
+    first, last = [], []          # 決定ログ / 日記と台帳
+    for src in scanned['decisions']:
+        entry = reader.get(src)
+        if entry is not None:
+            first.extend(_entry_atoms(src, entry, replaced))
+    for src in scanned['diary']:
+        entry = reader.get(src)
+        if entry is not None:
+            last.extend(_entry_atoms(src, entry, replaced))
     if ledger.enabled(vault, names):
         every = ledger.read_atoms(vault, names)
         replaced.update(ledger.superseded(every))
@@ -228,25 +373,37 @@ def collect_atoms(vault, names, banned, today):
             body = clean('%s %s' % (atom['date'], atom['text']) if atom['kind'] == 'decision' else atom['text'])
             if len(body) < MIN_ATOM_CHARS or (banned and vault_settings.find_words(body, banned)):
                 continue
-            clipped = memory_boot.clip(body, ATOM_CLIP)
-            ident = hashlib.sha1((atom['file'] + '\0' + clipped).encode('utf-8')).hexdigest()[:6]
-            if ident in seen:
-                continue
-            seen.add(ident)
-            atoms.append({'id': ident, 'text': clipped, 'file': atom['file'], 'date': atom['date']})
-            keys.append(atom['id'])
-    atoms = [a for a, key in zip(atoms, keys) if not (key and key in replaced)]
+            last.append((_atom(atom['file'], memory_boot.clip(body, ATOM_CLIP), atom['date']), atom['id']))
+    # 残りの枠を、テーマ別の行に使う（更新の新しいファイルから）
+    room = MAX_ATOMS - len(first) - len(last)
+    chosen = {}
+    for src in sorted(scanned['theme'], key=lambda s: (-s.mtime_ns, s.rel)):
+        if room <= 0:
+            break
+        entry = reader.get(src)
+        if entry is None:
+            continue
+        got = _entry_atoms(src, entry, replaced, room)
+        if got:
+            chosen[src.rel] = got
+            room -= len(got)
+    theme = []
+    for src in scanned['theme']:
+        theme.extend(chosen.get(src.rel, ()))
+    atoms, seen = [], set()
+    for atom, key in first + theme + last:
+        if atom['id'] in seen:
+            continue
+        seen.add(atom['id'])
+        if not (key and key in replaced):
+            atoms.append(atom)
     return atoms[:MAX_ATOMS]
 
 
-def fingerprint(vault, sources):
+def fingerprint(sources):
     digest = hashlib.sha1()
-    for path, _, _ in sources:
-        try:
-            stat = path.stat()
-            item = '%s|%d|%d' % (path.relative_to(vault).as_posix(), int(stat.st_mtime), stat.st_size)
-        except OSError:
-            continue
+    for src in sources:
+        item = '%s|%d|%d' % (src.rel, src.mtime, src.size)
         digest.update(item.encode('utf-8') + b'\n')
     return digest.hexdigest()[:16]
 
@@ -261,40 +418,28 @@ def build_index(atoms, fp, generated):
     return {'version': VERSION, 'generated': generated, 'fingerprint': fp, 'atoms': atoms, 'lens': lens, 'terms': postings}
 
 
-def digest_text(vault, names, banned):
-    vault = Path(vault)
-    entries = []
-    for path in theme_files(vault, names):
-        text = read(path)
-        if text is None:
-            continue
-        heading, bullets = '', []
-        for line in text.replace('\r\n', '\n').split('\n'):
-            stripped = line.strip()
-            if not heading and stripped.startswith('#'):
-                heading = clean(stripped.lstrip('#'))
-                continue
-            match = BULLET.match(stripped)
-            if match and len(bullets) < 2:
-                body = clean(CHECKBOX.sub('', match.group(1)))
-                if len(body) >= MIN_ATOM_CHARS and not (banned and vault_settings.find_words(body, banned)):
-                    bullets.append(memory_boot.clip(body, 50))
-        if heading and banned and vault_settings.find_words(heading, banned):
-            heading = ''
-        entry = '- %s: %s' % (path.relative_to(vault).as_posix(), heading or '（見出しなし）')
-        if bullets:
-            entry += ' — ' + ' / '.join(bullets)
-        entries.append(memory_boot.clip(entry, DIGEST_LINE))
-    if not entries:
-        return ''
+def digest_text(scanned, reader, banned):
+    """テーマ別ファイルの要約。上限（DIGEST_CAP）に届くところまで読めば足りるので、残りのファイルは読まない（数だけ数える）。"""
+    theme = scanned['theme']
     head = 'ファイルの中身の要約（自動。詳しくは該当ファイルを開く）:'
-    shown, size = [], len(head)
-    for entry in entries:
-        if size + len(entry) + 1 > DIGEST_CAP:
-            shown.append('- …ほか %d ファイル' % (len(entries) - len(shown)))
+    shown, size, total = [], len(head), None
+    for number, src in enumerate(theme):
+        entry = reader.get(src)
+        if entry is None:
+            continue
+        heading, bullets = entry['d']
+        line = '- %s: %s' % (src.rel, heading or '（見出しなし）')
+        if bullets:
+            line += ' — ' + ' / '.join(bullets)
+        line = memory_boot.clip(line, DIGEST_LINE)
+        if size + len(line) + 1 > DIGEST_CAP:
+            total = len(shown) + (len(theme) - number)   # 読めないファイルは、読まなかった分では数えない
+            shown.append('- …ほか %d ファイル' % (total - len(shown)))
             break
-        shown.append(entry)
-        size += len(entry) + 1
+        shown.append(line)
+        size += len(line) + 1
+    if not shown:
+        return ''
     return head + '\n' + '\n'.join(shown) + '\n'
 
 
@@ -319,8 +464,15 @@ def _same_index(old, new):
         return False
 
 
+def save_cache(vault, signature, files):
+    path = os.path.join(str(vault), str(BUILD_DIR), CACHE_NAME)
+    data = json.dumps({'version': CACHE_VERSION, 'banned': signature, 'files': files}, ensure_ascii=False, separators=(',', ':'))
+    vault_tools.write_doc(Path(path), data + '\n')
+
+
 def compile_vault(vault, today=None):
-    """.agent/build/ の index.json と digest.md を作り直す。{ok, atoms, terms, index_written, digest_written, ...} を返す。例外は出さない。"""
+    """.agent/build/ の index.json と digest.md を作り直す。{ok, atoms, terms, index_written, digest_written, ...} を返す。例外は出さない。
+    cache.json（ファイルごとの更新時刻・大きさと読んだ結果）があれば、変わっていないファイルは開かない。"""
     try:
         vault = Path(vault)
         if not vault.is_dir():
@@ -328,12 +480,15 @@ def compile_vault(vault, today=None):
         today = today or vault_tools.today_jst()
         names = vault_names.load(vault)
         banned = vault_settings.load(vault)['banned']
-        sources = source_files(vault, names, today)
-        atoms = collect_atoms(vault, names, banned, today)
+        signature = banned_signature(banned)
+        scanned = scan_sources(vault, names, today)
+        cache = load_cache(vault, signature)
+        reader = Reader(cache, banned)
+        atoms = collect_atoms(vault, names, banned, today, scanned, reader)
+        digest = digest_text(scanned, reader, banned)
         generated = vault_tools.now_jst().strftime('%Y-%m-%d %H:%M')
-        index = build_index(atoms, fingerprint(vault, sources), generated)
+        index = build_index(atoms, fingerprint(all_sources(scanned)), generated)
         index_text = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
-        digest = digest_text(vault, names, banned)
         build = vault / BUILD_DIR
         try:
             with file_lock.file_lock(vault / '.agent' / 'build.lock', busy_message='作成中'):
@@ -343,6 +498,11 @@ def compile_vault(vault, today=None):
                     digest_written = write_if_changed(digest_path, digest)
                 else:
                     digest_written = False
+                if reader.used != cache:
+                    try:
+                        save_cache(vault, signature, reader.used)
+                    except (OSError, ValueError):
+                        pass   # キャッシュは作り直せる作り物。書けなくても索引は有効
         except ValueError:
             return {'ok': False, 'reason': 'ほかの処理が作成中です'}
         return {'ok': True, 'atoms': len(atoms), 'terms': len(index['terms']),
