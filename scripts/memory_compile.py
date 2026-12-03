@@ -159,14 +159,15 @@ def scan_sources(vault, names, today):
     stat = _stat(os.path.join(vault, names['decisions']))
     if stat is not None and S_ISREG(stat.st_mode) and vault_names.safe_inside(vault, names['decisions']) is not None:
         result['decisions'].append(Source(names['decisions'].replace('\\', '/'), os.path.join(vault, names['decisions']), 'decisions', None, stat))
-    skip = set([names['archive'], names['diary'], names['ledger']])
-    skip.update(names[k] for k in vault_names.extra_folder_keys() if k in names)   # 外側のプラグインが足したフォルダ（記憶ではない）
-    prune = set([names['archive']])
+    # テーマ別ではないフォルダ。1段の名前は、トップで外し（archive は、どの階層でも外す）、2段以上の名前（例: Notes/Archive）は、そのパスのところで外す
     # decisions_rollover の月別ファイル（決定ログ名のフォルダ）は、置換済みの決定を含むので索引にしない（原本は決定ログ）
     month_dir = Path(names['decisions'].replace('\\', '/')).with_suffix('').as_posix()
-    prune_rels = set([month_dir]) if '/' in month_dir else set()
-    if '/' not in month_dir:
-        skip.add(month_dir)
+    outside = [names['archive'], names['diary'], names['ledger'], month_dir]
+    outside.extend(names[k] for k in vault_names.extra_folder_keys() if k in names)   # 外側のプラグインが足したフォルダ（記憶ではない）
+    outside = [n.replace('\\', '/').strip('/') for n in outside]
+    skip = set(n for n in outside if '/' not in n)
+    prune_rels = set(n for n in outside if '/' in n)
+    prune = set([names['archive']]) if '/' not in names['archive'] else set()
     root_real = Path(vault).resolve()
     try:
         with os.scandir(vault) as handle:

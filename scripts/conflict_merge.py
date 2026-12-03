@@ -12,7 +12,7 @@
 
 統合するのは、決定ログ・確認メモ・日記（日記フォルダの .md）だけ。ほかのファイルの競合コピーは触らず、unmerged に出す（呼び出し側が確認メモへ書く）。
 - 統合は「行の和集合」: 元のファイルの行は順番も内容もそのまま残し、コピーにだけある行を、コピーの中で直前にあった共通の行の次へ差し込む。
-  同じ内容の行は1つにする（「- 」で始まる項目は、続きのインデント行も1まとまりで比べる）。空行は足さない。
+  同じ内容の行は1つにする（「- 」で始まる項目は、続きのインデント行も1まとまりで比べる）。空行は足さない（ただし、インデントで始まる行が直前の「- 」の項目の続きに読まれてしまうときだけ、分ける空行を1つ入れる）。
 - 書いたあとに読み戻し、元の行とコピーの行が全部残っていることを確かめる。確かめられなければ何も動かさない。
 - コピーは消さない。`archive/sync-conflicts-YYYY-MM-DD/` へ移す（同名があれば連番）。確認メモの先頭へ「- YYYY-MM-DD [確認] …」を1行足す。
 - 書き込みはロックして行う。出力は JSON。記憶フォルダがローカルでないときは ok を false にして、終了コード 1。
@@ -109,18 +109,28 @@ def union_merge(base_text, other_text):
         else:
             inserts.setdefault(anchor_index, []).append(block)
     result = []
+
+    def push(block):
+        # インデントで始まるブロックが、直前の「- 」の項目の続きとして読まれる（blocks_of が1つにする）ときは、前に空行を入れて分ける
+        if block[:1] in (' ', '\t') and result and result[-1].startswith(('- ', '* ')):
+            result.append('')
+        result.append(block)
     # 先頭に来るべきものは、最初の「- 」の項目の手前（見出し・説明の後）へ
     first_item = next((n for n, b in enumerate(base_blocks) if b.startswith(('- ', '* '))), None)
     for number, block in enumerate(base_blocks):
         if leading and number == (first_item if first_item is not None else len(base_blocks)):
-            result.extend(leading)
+            for item in leading:
+                push(item)
             leading = []
-        result.append(block)
-        result.extend(inserts.get(number, []))
+        push(block)
+        for item in inserts.get(number, []):
+            push(item)
     if leading:
         while result and result[-1] == '':
             result.pop()
-        result.extend(leading + [''])
+        for item in leading:
+            push(item)
+        result.append('')
     text = '\n'.join(result)
     if base_text.endswith('\n') and not text.endswith('\n'):
         text += '\n'
@@ -129,12 +139,13 @@ def union_merge(base_text, other_text):
 
 def mergeable_kind(names, rel_folder, original_name):
     """統合してよいファイルなら '決定ログ'・'確認メモ'・'日記'。違えば None。rel_folder は記憶フォルダからの相対（Path）。"""
-    if rel_folder == Path('.'):
-        if original_name == names['decisions']:
-            return '決定ログ'
-        if original_name == names['review']:
-            return '確認メモ'
-    if rel_folder.parts and rel_folder.parts[0] == names['diary'] and original_name.lower().endswith('.md'):
+    rel = (rel_folder / original_name).as_posix()   # 実名は 'Notes/decisions.md' のような多段でもよいので、相対パスで比べる
+    if rel == names['decisions']:
+        return '決定ログ'
+    if rel == names['review']:
+        return '確認メモ'
+    diary = Path(names['diary']).parts
+    if diary and rel_folder.parts[:len(diary)] == diary and original_name.lower().endswith('.md'):
         return '日記'
     return None
 
@@ -157,7 +168,7 @@ def find_conflicts(root, names=None):
             if real is None:
                 continue
             if child.is_dir():
-                if real not in chain and not (current == Path('.') and child.name == names['archive']):
+                if real not in chain and (current / child.name).as_posix() != names['archive']:
                     pending.append((current / child.name, real, chain | {real}))
                 continue
             original = conflict_original(child.name, files)

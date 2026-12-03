@@ -255,7 +255,7 @@ def review_summary(vault, names=None):
     if text is None:
         return ''
     open_lines = [l.strip() for l in text.splitlines()
-                  if l.lstrip().startswith('- ') and '未解決' in l and '解決:' not in l]
+                  if l.lstrip().startswith('- ') and vault_tools.OPEN_SUFFIX.search(l)]
     if not open_lines:
         return '確認メモ（%s）: 未解決なし' % names['review']
     shown = '\n'.join('  ' + clip(l, 130) for l in open_lines[:UNRESOLVED_SHOWN])
@@ -339,7 +339,7 @@ def combined(today=None, host=None):
 
     def work():
         try:
-            holder['text'] = memory_context(host=host)
+            holder['text'] = memory_context(today=today, host=host)
         except Exception:
             holder['text'] = ''
     thread = threading.Thread(target=work, daemon=True)

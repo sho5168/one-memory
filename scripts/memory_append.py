@@ -153,7 +153,9 @@ def append_ledger(root, names, kind, day, text, now=None, device=None, replaces=
 
 def append_decision(root, field, text, day, now=None, device=None, replaces=None):
     names = vault_names.load(root)
-    field = one_line(field, '--field').strip('[]')
+    field = one_line(field, '--field').strip('[]').strip()
+    if not field:
+        raise ValueError('--field は、[] を除いた分野の名前を1語以上で指定してください')
     if ledger.enabled(root, names):
         return append_ledger(root, names, 'decision', day, '[%s] %s' % (field, one_line(text, '--text')), now, device, replaces)
     if replaces:
