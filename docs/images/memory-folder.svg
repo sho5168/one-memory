@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="580" viewBox="0 0 960 580" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans CJK JP', Meiryo, Helvetica, Arial, sans-serif">
+<title id="t">The memory folder layout</title>
+<desc id="d">A plain folder of Markdown: settings.md, index.md, decisions.md, review-notes.md, GOAL.md, diary/, optional ledger/, profile/, work/ and research/, archive/, and .agent/build/.</desc>
+<style>
+:root{--bg:#f6f5f1;--fg:#1f1f1f;--muted:#6b6b6b;--line:#555;--sp:#e9e6f3;--sg:#e3f0e6;--sr:#f6e2de;--card:#ffffff}
+@media (prefers-color-scheme: dark){:root{--bg:#17181c;--fg:#ececec;--muted:#a3a3a3;--line:#9a9a9a;--sp:#2b2742;--sg:#1f3326;--sr:#3a2422;--card:#23252b}}
+text{fill:var(--fg)}
+.m{fill:var(--muted)} .b{font-weight:700} .c{text-anchor:middle}
+.box{stroke:var(--line);stroke-width:2.5}
+.ln{stroke:var(--line);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:7 7}
+</style>
+<defs>
+<marker id="ar" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L12 7 L2 12" fill="none" stroke="#3f3470" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="ag" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L12 7 L2 12" fill="none" stroke="#2e7d4f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="580" rx="16" fill="var(--bg)"/>
+<text class="c b" x="480" y="36" font-size="20">Memory folder</text>
+<rect class="box" x="40" y="56" width="880" height="500" rx="16" fill="var(--card)"/>
+<rect class="box" x="64" y="76" width="240" height="38" rx="8" fill="var(--sp)"/>
+<text x="80" y="101" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">settings.md</text>
+<text x="324" y="101" font-size="17">設定</text>
+<rect class="box" x="64" y="119" width="240" height="38" rx="8" fill="var(--sg)"/>
+<text x="80" y="144" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">index.md</text>
+<text x="324" y="144" font-size="17">目次（40行以内）</text>
+<rect class="box" x="64" y="162" width="240" height="38" rx="8" fill="var(--sg)"/>
+<text x="80" y="187" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">decisions.md</text>
+<text x="324" y="187" font-size="17">決定・好み・「覚えて」（新しい順）</text>
+<rect class="box" x="64" y="205" width="240" height="38" rx="8" fill="var(--sr)"/>
+<text x="80" y="230" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">review-notes.md</text>
+<text x="324" y="230" font-size="17">確認メモ（矛盾・確認・提案）</text>
+<rect class="box" x="64" y="248" width="240" height="38" rx="8" fill="var(--sp)"/>
+<text x="80" y="273" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">GOAL.md</text>
+<text x="324" y="273" font-size="17">目標</text>
+<rect class="box" x="64" y="291" width="240" height="38" rx="8" fill="var(--sg)"/>
+<text x="80" y="316" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">diary/</text>
+<text x="324" y="316" font-size="17">日ごとの記録（要約と「ログ」節）</text>
+<rect class="box" x="64" y="334" width="240" height="38" rx="8" fill="var(--sp)"/>
+<text x="80" y="359" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">ledger/</text>
+<text x="324" y="359" font-size="17">（任意）端末ごとの追記台帳</text>
+<rect class="box" x="64" y="377" width="240" height="38" rx="8" fill="var(--sg)"/>
+<text x="80" y="402" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">profile/</text>
+<text x="324" y="402" font-size="17">本人の仕事のこと</text>
+<rect class="box" x="64" y="420" width="240" height="38" rx="8" fill="var(--sg)"/>
+<text x="80" y="445" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">work/  research/</text>
+<text x="324" y="445" font-size="17">仕事の学び・調べもの</text>
+<rect class="box" x="64" y="463" width="240" height="38" rx="8" fill="var(--sr)"/>
+<text x="80" y="488" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">archive/</text>
+<text x="324" y="488" font-size="17">終わったもの（消さない）</text>
+<rect class="box" x="64" y="506" width="240" height="38" rx="8" fill="var(--sp)"/>
+<text x="80" y="531" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">.agent/build/</text>
+<text x="324" y="531" font-size="17">道具が作る索引（裏方）</text>
+</svg>
