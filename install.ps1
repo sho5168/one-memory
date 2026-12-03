@@ -34,6 +34,12 @@ $env:PYTHONUTF8 = '1'
 
 function Say([string]$Text) { Write-Host $Text }
 function Die([string]$Text) { Write-Host "✗ $Text" -ForegroundColor Red; exit 1 }
+# Windows PowerShell 5.1 は、$ErrorActionPreference = 'Stop' のとき、ネイティブコマンドの stderr をリダイレクト（2>$null など）すると NativeCommandError で止まる。
+# 失敗は終了コードで見る呼び出しは、ここを通す（この中だけ 'Continue'。関数の中の代入なので、外の設定は変わらない）
+function Invoke-Native([scriptblock]$Block) {
+    $ErrorActionPreference = 'Continue'
+    & $Block
+}
 
 if ($Entrance -eq '') { $Entrance = $HostName }
 $Target = 'claude-code'
@@ -66,7 +72,7 @@ foreach ($candidate in @(@('py', '-3'), @('python3'), @('python'))) {
     if (-not (Get-Command $candidate[0] -ErrorAction SilentlyContinue)) { continue }
     $extra = @()
     if ($candidate.Count -gt 1) { $extra = @($candidate[1..($candidate.Count - 1)]) }
-    & $candidate[0] @extra -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>$null
+    Invoke-Native { & $candidate[0] @extra -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>$null } | Out-Null
     if ($LASTEXITCODE -eq 0) { $PyCommand = $candidate[0]; $PyPrefix = $extra; break }
 }
 if (-not $PyCommand) { Die 'Python 3.9 以上が見つからない。https://www.python.org/downloads/ から入れる（「Add python.exe to PATH」にチェック）' }
@@ -168,13 +174,13 @@ if ($LASTEXITCODE -ne 0) {
     & claude plugin marketplace update $Plugin
     if ($LASTEXITCODE -ne 0) { Die 'マーケットプレイスを追加も更新もできない。GitHub への接続を確かめる' }
 } else {
-    & claude plugin marketplace update $Plugin *> $null
+    Invoke-Native { & claude plugin marketplace update $Plugin *> $null } | Out-Null
 }
 
 # 入っているかは claude plugin list --json で確かめる
 function Get-Installed {
     try {
-        $text = (& claude plugin list --json 2>$null) -join "`n"
+        $text = (Invoke-Native { & claude plugin list --json 2>$null }) -join "`n"
         $data = $text | ConvertFrom-Json
     } catch { return $null }
     foreach ($entry in @($data)) {
@@ -245,7 +251,7 @@ try:
 except Exception:
     print('コネクタ経由（%s）' % work_config.vault_hint() if work_config.vault_access() == 'connector' else '未設定')
 '@
-$VaultText = (Py -c $code $Scripts 2>$null) -join ''
+$VaultText = (Invoke-Native { Py -c $code $Scripts 2>$null }) -join ''
 if (-not $VaultText) { $VaultText = '不明' }
 
 Say ''

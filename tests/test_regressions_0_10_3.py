@@ -1,10 +1,12 @@
 """0.10.3 の不具合修正の回帰テスト（標準ライブラリだけ。仮の記憶フォルダ・仮の HOME で動かす）。
 
-recall の禁止語・鮮度 / リンクでの記憶フォルダの外への逸脱 / 古い要約。
+recall の禁止語・鮮度 / リンクでの記憶フォルダの外への逸脱 / 古い要約 / 設定ファイルの切り替え / インストーラ。
 """
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -229,6 +231,92 @@ class SymlinkBoundary(Base):
         created, kept = setup.copy_starters(self.vault, names)
         self.assertFalse(target.exists())
         self.assertIn('diary/%s.md' % today, kept)
+
+
+class ConfigSwitch(Base):
+    def setUp(self):
+        super().setUp()
+        self.config = self.tmp / 'config.json'
+
+    def data(self):
+        return json.loads(read(self.config))
+
+    def test_connector_replaces_local_vault_only_with_overwrite(self):
+        setup.write_config(self.config, self.vault, 'claude-code', assume_yes=True)
+        note = setup.write_connector_config(self.config, 'ヒント', 'claude-code', assume_yes=True)
+        self.assertTrue(setup.declined(note), note)
+        self.assertIn('vault', self.data())
+        self.assertNotIn('vault_access', self.data())
+        setup.write_connector_config(self.config, 'ヒント', 'claude-code', assume_yes=True, overwrite=True)
+        self.assertNotIn('vault', self.data())
+        self.assertEqual(self.data()['vault_access'], 'connector')
+
+    def test_connector_with_different_hint_needs_overwrite(self):
+        setup.write_connector_config(self.config, 'A', 'claude-code', assume_yes=True)
+        self.assertTrue(setup.declined(setup.write_connector_config(self.config, 'B', 'claude-code', assume_yes=True)))
+        self.assertEqual(self.data()['vault_hint'], 'A')
+        setup.write_connector_config(self.config, 'B', 'claude-code', overwrite=True)
+        self.assertEqual(self.data()['vault_hint'], 'B')
+
+    def test_same_hint_other_host_updates_host(self):
+        setup.write_connector_config(self.config, 'A', 'claude-code', assume_yes=True)
+        self.assertEqual(setup.write_connector_config(self.config, 'A', 'claude-code', assume_yes=True)[:4], '変更なし')
+        note = setup.write_connector_config(self.config, 'A', 'codex', assume_yes=True)
+        self.assertIn('更新', note)
+        self.assertEqual(self.data()['host'], 'codex')
+
+    def test_back_to_local_from_connector(self):
+        setup.write_config(self.config, self.vault, 'claude-code', assume_yes=True)
+        setup.write_connector_config(self.config, 'A', 'claude-code', overwrite=True)
+        note = setup.write_config(self.config, self.vault, 'claude-code', assume_yes=True)
+        self.assertTrue(setup.declined(note), note)
+        setup.write_config(self.config, self.vault, 'claude-code', overwrite=True)
+        data = self.data()
+        self.assertEqual(data['vault'], str(self.vault))
+        self.assertEqual(data['vault_access'], 'local')
+        self.assertNotIn('vault_hint', data)
+
+    def test_local_after_connector_without_vault_key(self):
+        setup.write_connector_config(self.config, 'A', 'claude-code', assume_yes=True)
+        self.assertTrue(setup.declined(setup.write_config(self.config, self.vault, 'claude-code', assume_yes=True)))
+        setup.write_config(self.config, self.vault, 'claude-code', overwrite=True)
+        data = self.data()
+        self.assertEqual((data['vault'], data['vault_access']), (str(self.vault), 'local'))
+        self.assertNotIn('vault_hint', data)
+
+
+class Installers(unittest.TestCase):
+    def test_ps1_native_calls_go_through_invoke_native(self):
+        text = (ROOT / 'install.ps1').read_text(encoding='utf-8-sig')
+        self.assertIn('function Invoke-Native', text)
+        for line in text.splitlines():
+            if re.search(r'2>\$null|\*>\s*\$null', line) and not line.lstrip().startswith('#'):
+                self.assertIn('Invoke-Native', line, line)
+        for needle in ('plugin list --json', 'plugin marketplace update $Plugin *>', 'Py -c $code'):
+            self.assertRegex(text, r'Invoke-Native \{[^\n]*' + re.escape(needle))
+
+    def test_install_sh_drops_only_broken_links(self):
+        bash = shutil.which('bash')
+        if not bash:
+            self.skipTest('bash が無い')
+        text = (ROOT / 'install.sh').read_text(encoding='utf-8')
+        found = re.search(r'(?m)^drop_broken_link\(\).*$', text)
+        self.assertIsNotNone(found)
+        self.assertGreaterEqual(text.count('drop_broken_link "$PLUGIN_DIR"'), 3)
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            real = base / 'real'
+            real.mkdir()
+            (real / 'keep.txt').write_text('x', encoding='utf-8')
+            link(base / 'gone', base / 'broken')
+            link(real, base / 'ok')
+            script = 'say() { printf "%s\\n" "$*"; }\n' + found.group(0) + '\ndrop_broken_link "$1"; drop_broken_link "$2"; drop_broken_link "$3"\n'
+            done = subprocess.run([bash, '-c', script, 'x', str(base / 'broken'), str(base / 'ok'), str(real)],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertEqual(done.returncode, 0, done.stderr.decode('utf-8', 'replace'))
+            self.assertFalse(os.path.lexists(str(base / 'broken')))
+            self.assertTrue((base / 'ok').is_symlink())
+            self.assertTrue((real / 'keep.txt').exists())
 
 
 if __name__ == '__main__':

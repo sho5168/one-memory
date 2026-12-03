@@ -163,13 +163,21 @@ def write_config(path, vault, host, assume_yes=False, overwrite=False, input_fn=
     else:
         data = existing
         current = data.get('vault')
-        if isinstance(current, str) and current.strip() and Path(current).expanduser() == vault and data.get('host', host) == host:
+        same_vault = isinstance(current, str) and current.strip() and Path(current).expanduser() == vault
+        connector = data.get('vault_access') == 'connector'
+        if same_vault and not connector and data.get('host', host) == host:
             return '変更なし（既に同じ記憶フォルダが設定されています）'
-        if isinstance(current, str) and current.strip() and Path(current).expanduser() == vault:
+        if same_vault and connector:   # 同じフォルダでも、設定がコネクタ経由のままなら、ローカルへ戻す
+            question = '設定ファイルはコネクタ経由の記憶フォルダ（%s）になっています。ローカルの記憶フォルダ（%s）に戻しますか' % (data.get('vault_hint'), vault)
+            ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
+        elif same_vault:
             question = '設定ファイルの入口（host）を %s から %s に更新します。よいですか' % (data.get('host'), host)
             ok = overwrite or confirm(question, assume_yes, input_fn)
         elif current and Path(str(current)).expanduser() != vault:
             question = '設定ファイルには別の記憶フォルダ（%s）があります。この場所に書き換えますか' % current
+            ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
+        elif connector and data.get('vault_hint'):
+            question = '設定ファイルはコネクタ経由の記憶フォルダ（%s）になっています。ローカルの記憶フォルダ（%s）に書き換えますか' % (data.get('vault_hint'), vault)
             ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
         else:
             question = '既存の設定ファイルに記憶フォルダの場所を書き足します。よいですか'
@@ -196,11 +204,25 @@ def write_connector_config(path, hint, host, assume_yes=False, overwrite=False, 
         action = '作成'
     else:
         data = existing
-        if data.get('vault_access') == 'connector' and data.get('vault_hint') == hint:
-            return '変更なし（既に同じ設定です）'
-        if not (overwrite or confirm('既存の設定ファイルにコネクタ経由の記憶フォルダ（%s）を書き足します。よいですか' % hint, assume_yes, input_fn)):
-            return '変更なし（既存の設定ファイルを残しました）'
+        current = data.get('vault')
+        local = isinstance(current, str) and current.strip()
+        connector = data.get('vault_access') == 'connector'
+        if connector and data.get('vault_hint') == hint and not local:
+            if data.get('host', host) == host:
+                return '変更なし（既に同じ設定です）'
+            ok = overwrite or confirm('設定ファイルの入口（host）を %s から %s に更新します。よいですか' % (data.get('host'), host), assume_yes, input_fn)
+        elif local:   # ローカルの記憶フォルダの設定を置き換える（write_config と同じく、--yes だけでは書き換えない）
+            question = '設定ファイルにはローカルの記憶フォルダ（%s）があります。コネクタ経由（%s）に書き換えますか' % (current, hint)
+            ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
+        elif connector and data.get('vault_hint'):
+            question = '設定ファイルには別のコネクタ経由の記憶フォルダ（%s）があります。（%s）に書き換えますか' % (data.get('vault_hint'), hint)
+            ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
+        else:
+            ok = overwrite or confirm('既存の設定ファイルにコネクタ経由の記憶フォルダ（%s）を書き足します。よいですか' % hint, assume_yes, input_fn)
+        if not ok:
+            return '変更なし（既存の設定ファイルを残しました。--overwrite-config を付けて再実行してください）'
         data['host'] = host
+        data.pop('vault', None)   # コネクタ経由にしたら、ローカルの場所は残さない（読む側で食い違うため）
         action = '更新'
     data['vault_access'] = 'connector'
     data['vault_hint'] = hint
