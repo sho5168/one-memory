@@ -241,7 +241,11 @@ def banned_check(root, texts, mask):
     if not hits:
         return texts, None, []
     if mask:
-        return [vault_settings.mask(t, hits) for t in texts], None, hits
+        masked = [vault_settings.mask(t, hits) for t in texts]
+        if any(vault_settings.find_words(t, words) for t in masked):   # 伏せても語が残るなら、書かずに止める
+            reason = '禁止語を「■■」に置き換えきれなかったので、書かずに止めました。語を言い換えてからもう一度お願いします。'
+            return texts, vault_tools.fail(reason, blocked=True, blocked_words=hits), hits
+        return masked, None, hits
     reason = ('この行には、記憶に書かない設定の語（%s）が入っているので、書かずに止めました。語を伏せるか言い換えてからもう一度お願いします'
               '（語を「■■」に置き換えて書くこともできます）。語の一覧は、設定ファイルの「機密の扱い」の「禁止語」です。' % '・'.join(hits))
     report = vault_tools.fail(reason, blocked=True, blocked_words=hits)

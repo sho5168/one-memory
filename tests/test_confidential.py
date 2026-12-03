@@ -91,7 +91,35 @@ class WordMatching(unittest.TestCase):
         self.assertEqual(vault_settings.find_words(masked, ['Confidential', '顧客A']), [])
 
 
+    def test_mask_covers_decomposed_forms(self):
+        import unicodedata
+        nfd = unicodedata.normalize('NFD', 'がんの話')
+        self.assertNotEqual(nfd, 'がんの話')
+        self.assertEqual(vault_settings.find_words(nfd, ['がん']), ['がん'])
+        masked = vault_settings.mask(nfd, ['がん'])
+        self.assertEqual(vault_settings.find_words(masked, ['がん']), [])
+        self.assertIn('の話', masked)
+        half = vault_settings.mask('ｶﾌﾞｼｷｶﾞｲｼｬの件', ['カブシキガイシャ'])
+        self.assertEqual(vault_settings.find_words(half, ['カブシキガイシャ']), [])
+        self.assertEqual(vault_settings.mask('がんの話', ['がん']), '■■の話')
+
+    def test_mask_all_is_a_safety_net(self):
+        out = vault_settings.mask_all('a がん b', ['がん'])
+        self.assertEqual(vault_settings.find_words(out, ['がん']), [])
+
+
 class Append(Base):
+    def test_mask_refuses_when_words_remain(self):
+        import memory_append
+        original = vault_settings.mask
+        vault_settings.mask = lambda text, words: text   # 伏せきれなかった場合を作る
+        try:
+            texts, blocked, _ = memory_append.banned_check(self.vault, ['顧客Aの件'], True)
+        finally:
+            vault_settings.mask = original
+        self.assertIsNotNone(blocked)
+        self.assertTrue(blocked['blocked'])
+
     def test_blocks_banned_word_with_plain_message(self):
         before = (self.vault / 'decisions.md').read_bytes()
         done = run('memory_append.py', ['--vault', str(self.vault), 'decision', '--field', '仕事', '--text', '顧客Aの見積は来週'], self.env)

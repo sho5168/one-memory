@@ -93,15 +93,25 @@ def find_words(text, words):
     return [w for w in words if w and _hit(w, text or '')]
 
 
+def _clusters(text):
+    """(元の位置, 文字のまとまり) を順に返す。まとまり = 基底の文字 + 続く結合文字（濁点・半濁点 U+3099/U+309A と半角の ﾞ ﾟ を含む）。"""
+    start = 0
+    for index in range(1, len(text) + 1):
+        if index == len(text) or not (unicodedata.combining(text[index]) or text[index] in '\u3099\u309a\uff9e\uff9f'):
+            yield start, text[start:index]
+            start = index
+
+
 def mask(text, words):
     """words の語を「■■」に置き換えた文字列。find_words と同じ基準（NFKC・大文字小文字・単語の切れ目）で見つけ、空の語は無視する。"""
     text = text or ''
-    # NFKC は文字数が変わることがあるので、正規化後の位置から元の文字の位置へ戻す表を作る
+    # NFKC は文字数が変わることがあるので、正規化後の位置から元の文字の位置へ戻す表を作る。
+    # find_words は全体を NFKC にするので、結合文字（濁点など）は直前の文字とひとまとまりで正規化する
     normalized, origin = [], []
-    for index, char in enumerate(text):
-        piece = unicodedata.normalize('NFKC', char).lower()
+    for index, cluster in _clusters(text):
+        piece = unicodedata.normalize('NFKC', cluster).lower()
         normalized.append(piece)
-        origin.extend([index] * len(piece))
+        origin.extend([(index, index + len(cluster))] * len(piece))
     flat = ''.join(normalized)
     spans = []
     for word in words:
@@ -110,9 +120,9 @@ def mask(text, words):
             continue
         for found in pattern.finditer(flat):
             if found.end() > found.start():
-                spans.append((origin[found.start()], origin[found.end() - 1] + 1))
+                spans.append((origin[found.start()][0], origin[found.end() - 1][1]))
     if not spans:
-        return text
+        return mask_all(text, words) if find_words(text, words) else text
     spans.sort()
     merged = [list(spans[0])]
     for start, end in spans[1:]:
@@ -126,7 +136,21 @@ def mask(text, words):
         out.append('■■')
         last = end
     out.append(text[last:])
-    return ''.join(out)
+    result = ''.join(out)
+    if find_words(result, words):   # 念のため: まだ見つかるなら、見つかった語の全体を含むまとまりごと伏せる（残さない）
+        return mask_all(result, words)
+    return result
+
+
+def mask_all(text, words):
+    """安全網。mask で伏せきれなかったとき、語が残らなくなるまで、文字のまとまりごと「■■」にする。最後は全体を伏せる。"""
+    result = text
+    for _ in range(3):
+        if not find_words(result, words):
+            return result
+        result = ''.join('■■' if find_words(c, words) else c for _, c in _clusters(result))
+    return result if not find_words(result, words) else '■■'
+
 
 
 def storage_warning(vault, settings=None, home=None):
