@@ -1,6 +1,6 @@
 """外側のプラグインが、記憶のスクリプトへ足すための、小さく汎用の差し込み口。標準ライブラリだけ（Python 3.9 互換）。
 
-外側のプラグインは、自分の scripts/ に memory_extension.py を置く（memory-dreaming・one-memory には無い。あれば読む）。
+外側のプラグインは、自分の scripts/ に memory_extension.py を置く（one-memory には無い。あれば読む）。
 共有のスクリプトは、このモジュール経由で次の名前だけを見る（どれも省略できる。無ければ何も変わらない）。契約は docs/extension.md。
 
 - NAMES: {設定ファイルの「起点ファイルの実名」の役割名: (キー, 既定名)}。vault_names が読む実名のキーを足す

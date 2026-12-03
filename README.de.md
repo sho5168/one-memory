@@ -36,19 +36,13 @@ Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist 
 | `memory-index` | Erstellt und aktualisiert das Inhaltsverzeichnis des Gedächtnisordners |
 | `dreaming` | Die nächtliche Aufräumarbeit (Nachholen, Erkenntnisse verschieben, Bereinigen, Prüfnotizen, Index neu erstellen) |
 
-## Verhältnis zu memory-dreaming (verschachtelt)
+## Verhältnis zu personal-work-agent (verschachtelt)
 
-![Verschachtelte Beziehung: personal-work-agent enthält one-memory, das memory-dreaming enthält (den Dreaming-Skill und gemeinsame Skripte). Das innere Repository ist die maßgebliche Quelle und wird mit sync_dreaming.py und sync_one_memory.py nach außen übernommen. Nur eines der drei installieren](docs/images/nested.svg)
+![Verschachtelte Beziehung: personal-work-agent enthält one-memory. one-memory ist die maßgebliche Quelle und wird mit sync_one_memory.py nach außen übernommen. Nur eines der beiden installieren](docs/images/nested.svg)
 
-| Verwendung | Was installieren |
-|---|---|
-| Gedächtnis lesen und schreiben samt nächtlicher Aufräumarbeit, zusammen | Nur one-memory |
-| Nur die nächtliche Aufräumarbeit (der Gedächtnisordner wird anders vorbereitet) | Nur [memory-dreaming](https://github.com/sho5168/memory-dreaming) |
-
-- **Nicht beide installieren.** Es stünden sonst zwei gleichnamige `dreaming` nebeneinander. Sind beide installiert, entfernen Sie memory-dreaming
-- **Eine Ebene weiter außen sitzt personal-work-agent** (personal-work-agent ⊃ one-memory ⊃ memory-dreaming, drei Ebenen). personal-work-agent bringt den Gedächtnisteil von one-memory unverändert mit. Installieren Sie nur eines der drei. **Maßgebliche Quelle ist one-memory** (die gemeinsamen Skripte und `dreaming` stammen aus memory-dreaming); personal-work-agent ändert sie nicht und übernimmt sie mit `tools/sync_one_memory.py`. Was nur das äußere Plugin hat, kommt über wenige Erweiterungspunkte hinzu (`scripts/memory_extension.py`; der Vertrag steht in `docs/extension.md` von memory-dreaming)
-- **Das Original ist memory-dreaming.** `dreaming` und die gemeinsamen Skripte werden dort korrigiert und mit `python tools/sync_dreaming.py --from <Pfad von memory-dreaming>` kopiert. Wer sie direkt in one-memory ändert, lässt den Test (`tests/test_dreaming_vendor.py`) fehlschlagen
-- Die kopierte Version und der Hash jeder Datei stehen in `skills/dreaming/UPSTREAM.json`. Mit `--check` werden nur die Unterschiede geprüft
+- **Zwei Ebenen der Verschachtelung**: personal-work-agent ⊃ one-memory. personal-work-agent bringt den Gedächtnisteil von one-memory (mit `dreaming` und den gemeinsamen Skripten) unverändert mit. Installieren Sie nur eines der beiden (sonst stünden zwei gleichnamige `dreaming` nebeneinander)
+- **Maßgebliche Quelle ist one-memory.** `dreaming` und die gemeinsamen Skripte werden in one-memory korrigiert; personal-work-agent ändert sie nicht und übernimmt sie mit `tools/sync_one_memory.py`
+- Funktionen, die nur das äußere Plugin hat, kommen über wenige Erweiterungspunkte hinzu (`scripts/memory_extension.py`; der Vertrag steht in `docs/extension.md`)
 
 ## Gleich loslegen
 

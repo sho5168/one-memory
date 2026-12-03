@@ -34,19 +34,13 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 | `memory-index` | 記憶フォルダの目次を作る・更新する |
 | `dreaming` | 夜間の整理（拾い直し・学びの移し替え・掃除・確認メモ・目次の作り直し） |
 
-## memory-dreaming との関係（入れ子）
+## personal-work-agent との関係（入れ子）
 
-![入れ子の関係：personal-work-agent が one-memory を、one-memory が memory-dreaming（dreaming スキルと共有スクリプト）を含む。正本は内側のリポジトリで、sync_dreaming.py と sync_one_memory.py で外側へ写す。3つのうち1つだけ入れる](docs/images/nested.svg)
+![入れ子の関係：personal-work-agent が one-memory を含む。正本は one-memory で、sync_one_memory.py で外側へ写す。2つのうち1つだけ入れる](docs/images/nested.svg)
 
-| 使い方 | 入れるもの |
-|---|---|
-| 記憶の読み書きと夜間の整理をまとめて使う | one-memory だけ |
-| 夜間の整理だけを使う（記憶フォルダは別の方法で用意） | [memory-dreaming](https://github.com/sho5168/memory-dreaming) だけ |
-
-- **両方は入れない**。同じ名前の `dreaming` が2つ並ぶ。両方入っていたら memory-dreaming を外す
-- **外側には、さらに personal-work-agent がある**（personal-work-agent ⊃ one-memory ⊃ memory-dreaming の3段）。personal-work-agent は one-memory の記憶の部分をそのまま同梱している。3つのうち、どれか1つだけ入れる。**正本は one-memory**（共有のスクリプトと `dreaming` は memory-dreaming）で、personal-work-agent 側では直さず `tools/sync_one_memory.py` で写す。外側だけの機能は、小さな差し込み口（`scripts/memory_extension.py`。契約は memory-dreaming の `docs/extension.md`）から足す
-- **正本は memory-dreaming**。`dreaming` と共通のスクリプトは向こうで直し、`python tools/sync_dreaming.py --from <memory-dreaming のパス>` で写す。one-memory 側で直接直すとテスト（`tests/test_dreaming_vendor.py`）が落ちる
-- 写した版と各ファイルのハッシュは `skills/dreaming/UPSTREAM.json` に残る。`--check` で差分だけを確かめられる
+- **入れ子は2段**：personal-work-agent ⊃ one-memory。personal-work-agent は one-memory の記憶の部分（`dreaming` と共有のスクリプトを含む）をそのまま同梱している。2つのうち、どちらか1つだけ入れる（同じ名前の `dreaming` が2つ並ぶため）
+- **正本は one-memory**。`dreaming` も共有のスクリプトも one-memory で直し、personal-work-agent 側では直さず `tools/sync_one_memory.py` で写す
+- 外側だけの機能は、小さな差し込み口（`scripts/memory_extension.py`。契約は `docs/extension.md`）から足す
 
 ## すぐ使い始める
 
