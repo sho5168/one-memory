@@ -12,6 +12,7 @@
   （新しく作った日記は消さない）。書き込みはロックして行う。
 - 足したあと、boot.md と索引（.agent/build/）を作り直す（失敗しても結果は変えない）。
 - 記憶フォルダがローカルでないときは ok を false にして、終了コード 1 で終わる。
+- 設定（settings.md）の「## 台帳（ledger）」に「- 合流する場所：クラウド」があるときは、クラウド（remote-mcp の Worker）が合流するので、このPCでは何も書かず ok true・skipped 'cloud' で終わる。--force で合流する（手動の復旧用）。
 - 複数のPCが同時に合流すると競合コピーの元になるので、夜間の定期実行は1台だけに設定する（ほかのPCは台帳へ書くだけ）。
 """
 import argparse
@@ -23,6 +24,7 @@ import memory_append
 import memory_boot
 import memory_compile
 import vault_names
+import vault_settings
 import vault_tools
 
 
@@ -111,9 +113,13 @@ def apply_plan(root, names, todo):
     return count, [str(item[0]) for item in done]
 
 
-def build(root, apply=False):
+def build(root, apply=False, force=False):
     names = vault_names.load(root)
     report = {'ok': True, 'apply': bool(apply), 'ledger': ledger.enabled(root, names)}
+    if not force and vault_settings.fold_place(root) == vault_settings.CLOUD:
+        report.update(skipped='cloud', decisions=[], logs=[], folded=0,
+                      note='設定の「合流する場所」がクラウドなので、このPCでは合流しません（何も書いていません）。手動で行うときは --force')
+        return report
     if not report['ledger']:
         report.update(decisions=[], logs=[], folded=0, note='台帳フォルダ（%s/）が無いので、台帳モードではありません。何もしていません' % names['ledger'])
         return report
@@ -135,13 +141,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から）')
     parser.add_argument('--apply', action='store_true', help='実際に決定ログ・日記へ足す（無いときは予定だけ表示）')
+    parser.add_argument('--force', action='store_true', help='設定が「合流する場所：クラウド」でも合流する（手動の復旧用）')
     args = parser.parse_args(argv)
     root, reason = vault_tools.resolve_vault(args.vault)
     if root is None:
         vault_tools.emit(vault_tools.fail(reason))
         return 1
     try:
-        report = build(root, args.apply)
+        report = build(root, args.apply, args.force)
     except (OSError, ValueError) as error:
         report = vault_tools.fail('合流できません: %s' % error)
     vault_tools.emit(report)

@@ -64,6 +64,41 @@ def load(vault):
     return parse(text)
 
 
+LEDGER_HEADING = '台帳'
+CLOUD, LOCAL = 'cloud', 'pc'
+
+
+def parse_fold_place(text):
+    """設定の本文の「## 台帳（ledger）」の「- 合流する場所：クラウド／このPC」を読む。'cloud'（クラウドで合流。PC は飛ばす）か 'pc'（未設定も同じ）。"""
+    inside = False
+    for line in (text or '').splitlines():
+        if line.startswith('## '):
+            inside = line[3:].strip().startswith(LEDGER_HEADING)
+            continue
+        if not inside:
+            continue
+        match = re.match(r'^\s*[-*]\s+([^:：]+)[:：]\s*(.*)$', line)
+        if not match or match.group(1).strip() != '合流する場所':
+            continue
+        value = match.group(2).strip()
+        if '（例' in value or '(例' in value:
+            continue
+        if 'クラウド' in value and 'このPC' not in value:
+            return CLOUD
+    return LOCAL
+
+
+def fold_place(vault):
+    """記憶フォルダの設定ファイルから合流する場所を読む。無い・読めないときは 'pc'。"""
+    path = vault_names.settings_file(vault) if vault else None
+    if path is None:
+        return LOCAL
+    try:
+        return parse_fold_place(path.read_bytes().decode('utf-8', 'replace').lstrip('\ufeff'))
+    except OSError:
+        return LOCAL
+
+
 def _hit(word, text):
     low, w = text.lower(), word.lower()
     if re.fullmatch(r'[a-z0-9 .\-_]+', w):
