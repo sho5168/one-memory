@@ -1,0 +1,28 @@
+{
+  "commit": "1965a72b54a259d10cc7200f1adb0b023dde3c74",
+  "files": {
+    "scripts/conflict_merge.py": "ea8e282fb9940ef19518b3c2402e37e4f086f7ff531734ac475f12e9598026aa",
+    "scripts/decisions_rollover.py": "7e96d75a753c062b3c8005d8f0e53406ed09b174316982fdf10dc36ab795370f",
+    "scripts/diary_backfill.py": "6adb19dc9669da02595b093cf31a33e4e3b50a535e174c2f25251aa611a4c4bc",
+    "scripts/file_lock.py": "1c934f66257f53569c54395fc3e2d0966001fd2974935f2dd05e99cfb9e8a5a6",
+    "scripts/ledger.py": "7c55d9ec7154ca73778eb287c87a38d09ccf55376cb581fa0137e3347f9d16db",
+    "scripts/ledger_fold.py": "cc33ebaa6122b0214a14070023adff867a4df6a3cea89f629bc891a6fe62016f",
+    "scripts/memory_append.py": "bc5b6f2fe4271e4651c98f61fa29fc9e77ab258189664032cfb8ccf4d1325bcf",
+    "scripts/memory_boot.py": "f783f30e60237f93d7453280314278fc68039ec6b94bb2d7b394546f13b039fa",
+    "scripts/memory_compile.py": "a4bd3d3b0b40df525d94c10cd070135c74c5063add6d798a7e2b4bfca3c8f4d7",
+    "scripts/output_format.py": "6b318bcb708a904b071c43c60b11b2b3b33a06b738aa3aecae8a838a147e174e",
+    "scripts/storage_roots.py": "3b88a6198d9bc435756a1574cc807864c0161988eab149d5b1772709fc3093c1",
+    "scripts/usage_categories.py": "b8d0c754a98624c8374e21519a8687763ef41ac97dab774f26277ad0540a1ee5",
+    "scripts/vault_check.py": "d31da44ee41c7070d8cbe0effa240cd2028722e099501c9a77e99caf72f5d769",
+    "scripts/vault_names.py": "afc87c235139156a73fa88b8a7d98c2bd8e1e462bdedafd2840f95d981612f8a",
+    "scripts/vault_settings.py": "da7b6b51712fe7fa0fa91d34bf4820f4ed261b68445af6f49b3a929d32fec1bd",
+    "scripts/vault_tools.py": "a920064fbe49fe669e6aaf26f63dffb2dbe9cad58cd2e2a16496ff51183aabdd",
+    "scripts/work_config.py": "b766d48b472563c8a8f4efc0e4af438d3137e3ff221d6d4eb801b8c9a27e6b26",
+    "scripts/work_host.py": "f30edbec61b4d624dc5606532fae9a9bee96cdae616b3c473136998da3413ddd",
+    "skills/dreaming/SKILL.md": "4c80f71e5e6f583e6986a5f5a4c33c1cbc47b5fa51d8d2f94234897f4b98aa9b",
+    "skills/dreaming/references/memory-conventions.md": "c88a0b1d34d6ad5c12ab104c6f98ce9573666a6299e3cbe2938d01631e551900",
+    "skills/dreaming/references/memory-index.md": "f7c5062b786ddbd1f6135a9c869fe4cfd10ded14fc713bb267e92fdcbea10111"
+  },
+  "source": "sho5168/memory-dreaming",
+  "version": "0.2.0"
+}

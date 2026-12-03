@@ -1,6 +1,6 @@
 # 設定（利用者ごとの設定ファイル）
 
-記憶フォルダの直下に置く（既定は `settings.md`。旧名の `設定.md` でも読める）。ここに書いたものは、手順書（memory-conventions・memory-index、別プラグイン memory-dreaming の dreaming）の既定名・既定値より優先される。使わない項目は消してよい。
+記憶フォルダの直下に置く（既定は `settings.md`。旧名の `設定.md` でも読める）。ここに書いたものは、手順書（memory-conventions・memory-index・dreaming）の既定名・既定値より優先される。使わない項目は消してよい。
 
 ## 起点ファイルの実名
 

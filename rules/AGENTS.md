@@ -14,7 +14,7 @@ Python が動かず、上の実行ができないときは、記憶フォルダ�
 
 ## 手順書（スキル）
 
-このプラグインのスキルは、そのまま使える。`setup`（初回設定・定期実行の設定）、`memory-conventions`（記憶の読み書きの作法）、`memory-index`（目次の作り直し）、`memory-core`（読む・書くの土台）。夜間の整理（`dreaming`）は別プラグイン memory-dreaming が持つ（Antigravity では、入っていれば使える）。
+このプラグインのスキルは、そのまま使える。`setup`（初回設定・定期実行の設定）、`memory-conventions`（記憶の読み書きの作法）、`memory-index`（目次の作り直し）、`dreaming`（夜間の記憶の整理。memory-dreaming の同梱）、`memory-core`（読む・書くの土台）。
 
 スクリプトはプラグインのフォルダ `~/.gemini/config/plugins/one-memory/scripts/` にある。`setup.py` は `--host antigravity` を付けて実行する。
 
