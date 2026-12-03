@@ -70,6 +70,17 @@ def entries(folder):
     return found
 
 
+def _within(rel, name):
+    """rel（記憶フォルダからの相対 Path）が、フォルダ name（'Notes/Archive' のような多段でもよい）そのもの、またはその中か。"""
+    parts = Path(name).parts
+    return bool(parts) and rel.parts[:len(parts)] == parts
+
+
+def _under(rel, name):
+    """rel が、フォルダ name の中（name そのものは含まない）か。"""
+    return _within(rel, name) and len(rel.parts) > len(Path(name).parts)
+
+
 def walk_dirs(root, archive_name, ledger_name=None, decisions_dir=None):
     """(全フォルダ, README を見るフォルダ)。どちらも記憶フォルダからの相対パス。README の対象はアーカイブ・台帳の中の下のフォルダ（台帳の月フォルダ）を除く。"""
     everything, for_readme = [], []
@@ -84,7 +95,7 @@ def walk_dirs(root, archive_name, ledger_name=None, decisions_dir=None):
                 continue
             rel = current / child.name
             everything.append(rel)
-            inside_archive = current != Path('.') and rel.parts[0] in (archive_name, ledger_name)
+            inside_archive = any(_under(rel, name) for name in (archive_name, ledger_name) if name)
             if rel == decisions_dir:   # 決定ログの月別フォルダ（decisions_rollover が作る）は README の対象にしない
                 inside_archive = True
             if not inside_archive:
@@ -173,7 +184,7 @@ def find_banned(root, names, words, today, limit=60):
     hits, groups = [], {}
     root_real = Path(root).resolve()
     pending = [(Path('.'), root_real, frozenset([root_real]))]
-    while pending and len(hits) < limit * 5:
+    while pending:   # 確認メモへ足す行は、フォルダを最後まで見て集める（hits だけ上限で切る）
         current, current_real, chain = pending.pop(0)
         for child in entries(root / current):
             rel = current / child.name
@@ -184,7 +195,7 @@ def find_banned(root, names, words, today, limit=60):
                 if real not in chain:
                     pending.append((rel, real, chain | {real}))
                 continue
-            if not child.is_file() or child.suffix.lower() != '.md' or (current == Path('.') and child.name in skip):
+            if not child.is_file() or child.suffix.lower() != '.md' or rel.as_posix() in skip:
                 continue
             try:
                 text, _, _ = vault_tools.read_doc(child)
@@ -193,7 +204,8 @@ def find_banned(root, names, words, today, limit=60):
             for number, line in enumerate(text.split('\n'), 1):
                 found = vault_settings.find_words(line, words)
                 if found:
-                    hits.append({'path': rel.as_posix(), 'line': number, 'words': found})
+                    if len(hits) < limit:
+                        hits.append({'path': rel.as_posix(), 'line': number, 'words': found})
                     for word in found:
                         groups.setdefault((rel.as_posix(), word), []).append(number)
     open_lines = []   # 未解決の行。語と場所は同じ1行の中で突き合わせる（別の行に別々に出ても、抑止しない）
@@ -202,11 +214,11 @@ def find_banned(root, names, words, today, limit=60):
         open_lines = [l for l in vault_tools.read_doc(review_path)[0].split('\n') if vault_tools.OPEN_SUFFIX.search(l)]
     lines = []
     for (path, word), numbers in sorted(groups.items()):
-        if any(('禁止語「%s」' % word) in l and path in l for l in open_lines):
+        if any(('禁止語「%s」' % word) in l and ('含む行が %s に ' % path) in l for l in open_lines):   # 行の書式と同じ形で、パスが丸ごと一致するときだけ
             continue
         lines.append('- %s [確認] 禁止語「%s」を含む行が %s に %d 行ある（最初は %d 行目）。会社の情報なら、消すか言い換えるか決める — 未解決'
                      % (today.isoformat(), word, path, len(numbers), numbers[0]))
-    return hits[:limit], lines
+    return hits, lines
 
 
 def count_lines(text):
@@ -239,7 +251,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
 
     # 台帳（端末ごとの追記だけのファイル）は、分けない・コピーの組として見ない（競合コピーは conflict_copies に出る）
     ledger_dir = names['ledger']
-    plain_dirs = [rel for rel in all_dirs if rel.parts[0] != ledger_dir]
+    plain_dirs = [rel for rel in all_dirs if not _within(rel, ledger_dir)]
     oversized = []
     for rel in [Path('.')] + plain_dirs:
         for child in entries(root / rel):
@@ -256,8 +268,8 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     report['duplicates'] = find_duplicates(root, plain_dirs)
 
     no_field, due, decisions_exists = [], 0, False
-    path = root / names['decisions']
-    if path.is_file():
+    path = vault_names.safe_inside(root, names['decisions'])   # 記憶フォルダの外を指すリンクは読まない
+    if path is not None and path.is_file():
         decisions_exists = True
         cutoff = today - timedelta(days=days)
         text, _, _ = vault_tools.read_doc(path)

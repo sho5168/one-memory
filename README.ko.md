@@ -19,7 +19,7 @@ Claude Code, Codex, Cursor, Antigravity의 플러그인으로, 그리고 Gemini 
 
 ![그림: 기억 폴더를 중심으로 읽기·쓰기·다시 줍기·키우기가 순환하는 흐름](docs/images/cycle.svg)
 
-1. **읽기**: 세션을 시작하면 기억 폴더의 위치·설정의 요점·목차·결정 로그의 새 줄·확인 메모의 미해결 항목·쓰기 규칙이 자동으로 들어옵니다(`scripts/memory_boot.py`). 자동으로 들어오지 않는 입구에서는 스킬(`memory-core`)에 따라 에이전트가 직접 읽습니다. 또한 요청할 때마다, 색인(밤과 추가 뒤에 `scripts/memory_compile.py`가 `.agent/build/`에 만듭니다)에서 관련 있어 보이는 기억 줄을 최대 3줄만 미리 건네줍니다(`scripts/memory_recall.py`. 후보일 뿐이라 빗나가면 무시됩니다. 끄려면 환경 변수 `WORK_AGENT_RECALL=0`)
+1. **읽기**: 세션을 시작하면 기억 폴더의 위치·설정의 요점·목차·결정 로그의 새 줄·확인 메모의 미해결 항목·쓰기 규칙이 자동으로 들어옵니다(`scripts/memory_boot.py`). 자동으로 들어오지 않는 입구에서는 스킬(`memory-core`)에 따라 에이전트가 직접 읽습니다. 또한 요청할 때마다, 색인(밤과 추가 뒤에 `scripts/memory_compile.py`가 `.agent/build/`에 만듭니다)에서 관련 있어 보이는 기억 줄을 최대 3줄만 미리 건네줍니다(`scripts/memory_recall.py`. 이 요청별 미리 건네주기는 Claude Code와 Codex에서만 동작합니다. 후보일 뿐이라 빗나가면 무시됩니다. 끄려면 환경 변수 `WORK_AGENT_RECALL=0`)
 2. **쓰기**: 대화 중에 결정한 것·취향·'기억해'는 `decisions.md`의 맨 위에, 본인의 업무 내용은 `profile/`에, 턴이 끝날 때 `diary/`의 일기 '로그' 절에 그 자리에서 씁니다(`scripts/memory_append.py`)
 3. **다시 줍기**: 적지 못한 대화는 밤에 로컬의 대화 로그에서 찾아 일기에 채웁니다(`scripts/diary_backfill.py`. Claude Code만 해당. 대화 전문은 저장하지 않습니다)
 4. **키우기(드리밍)**: 일기 로그에서 배운 점을 `profile/` 등으로 옮기고, 중복 통합·비대해진 파일 분할·모순 검출을 하고, 목차를 다시 만듭니다(`dreaming`). 모순은 고치지 않고 확인 메모에 적어 두었다가 다음 대화에서 사용자에게 묻습니다

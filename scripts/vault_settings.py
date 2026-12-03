@@ -6,7 +6,7 @@
 - 記録しない作業フォルダ：日記の拾い直しが読まない会話の作業フォルダ（名前の一部でよい）
 - 記録しない語：その語が出る会話は、日記の拾い直しで要約しない
 
-「（例」を含む行・空の値は未設定として扱う（雛形のままなら何も起きない）。読み取り専用。
+値が「（例」で始まる行（雛形の例）・空の値は未設定として扱う（雛形のままなら何も起きない）。読み取り専用。
 """
 import re
 import unicodedata
@@ -33,7 +33,7 @@ def parse(text):
         if not inside:
             continue
         match = re.match(r'^\s*[-*]\s+([^:：]+)[:：]\s*(.*)$', line)
-        if not match or '（例' in match.group(2) or '(例' in match.group(2):
+        if not match or match.group(2).strip().startswith(('（例', '(例')):   # 雛形の例の行だけ。値の途中の「（例外あり）」などは設定として読む
             continue
         key, value = match.group(1).strip(), match.group(2).strip()
         if not value:

@@ -353,7 +353,7 @@ class WriteConfigHost(unittest.TestCase):
             self.assertIn('更新', note)
             self.assertEqual(json.loads(target.read_text(encoding='utf-8'))['host'], 'codex')
             self.assertEqual(setup_module.write_config(target, vault, 'codex', assume_yes=True)[:4], '変更なし')
-            setup_module.write_connector_config(target, 'ヒント', 'antigravity', assume_yes=True)
+            setup_module.write_connector_config(target, 'ヒント', 'antigravity', assume_yes=True, overwrite=True)
             self.assertEqual(json.loads(target.read_text(encoding='utf-8'))['host'], 'antigravity')
 
 

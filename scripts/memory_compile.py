@@ -8,7 +8,7 @@
 - 集める行（atoms）: 決定ログの日付つきの行 / テーマ別フォルダ（archive・日記・外側のプラグインが足したフォルダ・隠しフォルダ・README.md を除く）の箇条書きと表の行 /
   日記の「ログ」節の直近30日の行。設定の禁止語が入る行は集めない。
 - index.json: 行の一覧と、日本語向けの転置索引（形態素解析なし。正規化した文字の2文字組と、英数字の語）。memory_recall.py が引く。
-  版・生成日時・元ファイルの指紋（パス・更新時刻・大きさ）つき。指紋で古さが分かる。
+  版・生成日時・元ファイルの指紋（パス・更新時刻・大きさ）・行のあるファイルごとの更新時刻と大きさ（files）つき。memory_recall.py は files で、引いた行の元ファイルが変わっていないかを見る。
 - digest.md: テーマ別フォルダのファイルごとの「何が入っているか」（見出し＋先頭の箇条書き2行）。約 DIGEST_CAP 文字まで。会話の最初に渡す。
 - 行の上限（MAX_ATOMS）: 決定ログ・日記・台帳の行を先に全部入れ、残りの枠をテーマ別の行に使う（ファイルの更新が新しい順。並びはパス順のまま）。
 - cache.json: ファイルごとの（更新時刻・大きさ → 読んだ結果）。変わっていないファイルは開かない（クラウドドライブで速い）。
@@ -36,7 +36,7 @@ import vault_names
 import vault_settings
 import vault_tools
 
-VERSION = 1
+VERSION = 2      # 2: files（行のあるファイルの更新時刻・大きさ）を足した。古い版の索引は memory_recall.py が使わない
 BUILD_DIR = Path('.agent') / 'build'
 INDEX_NAME = 'index.json'
 DIGEST_NAME = 'digest.md'
@@ -118,6 +118,8 @@ def _scan_md(base, rel_base, prune, skip_readme, prune_rels=(), vault=None):
     found = []
     root_real = Path(vault if vault is not None else base).resolve()
     base_real = Path(base).resolve()
+    if base_real != root_real and root_real not in base_real.parents:
+        return found   # 起点のフォルダ自体が、記憶フォルダの外を指すリンク
     pending = [(base, rel_base, base_real, frozenset([root_real, base_real]))]
     while pending:
         folder, rel_folder, folder_real, chain = pending.pop()
@@ -155,16 +157,17 @@ def scan_sources(vault, names, today):
     vault = str(vault)
     result = {'decisions': [], 'theme': [], 'diary': [], 'ledger': []}
     stat = _stat(os.path.join(vault, names['decisions']))
-    if stat is not None and S_ISREG(stat.st_mode):
+    if stat is not None and S_ISREG(stat.st_mode) and vault_names.safe_inside(vault, names['decisions']) is not None:
         result['decisions'].append(Source(names['decisions'].replace('\\', '/'), os.path.join(vault, names['decisions']), 'decisions', None, stat))
-    skip = set([names['archive'], names['diary'], names['ledger']])
-    skip.update(names[k] for k in vault_names.extra_folder_keys() if k in names)   # 外側のプラグインが足したフォルダ（記憶ではない）
-    prune = set([names['archive']])
+    # テーマ別ではないフォルダ。1段の名前は、トップで外し（archive は、どの階層でも外す）、2段以上の名前（例: Notes/Archive）は、そのパスのところで外す
     # decisions_rollover の月別ファイル（決定ログ名のフォルダ）は、置換済みの決定を含むので索引にしない（原本は決定ログ）
     month_dir = Path(names['decisions'].replace('\\', '/')).with_suffix('').as_posix()
-    prune_rels = set([month_dir]) if '/' in month_dir else set()
-    if '/' not in month_dir:
-        skip.add(month_dir)
+    outside = [names['archive'], names['diary'], names['ledger'], month_dir]
+    outside.extend(names[k] for k in vault_names.extra_folder_keys() if k in names)   # 外側のプラグインが足したフォルダ（記憶ではない）
+    outside = [n.replace('\\', '/').strip('/') for n in outside]
+    skip = set(n for n in outside if '/' not in n)
+    prune_rels = set(n for n in outside if '/' in n)
+    prune = set([names['archive']]) if '/' not in names['archive'] else set()
     root_real = Path(vault).resolve()
     try:
         with os.scandir(vault) as handle:
@@ -179,7 +182,7 @@ def scan_sources(vault, names, today):
     since, last = (today - timedelta(days=DIARY_DAYS)).isoformat(), today.isoformat()
     diary_dir = os.path.join(vault, names['diary'])
     try:
-        diary_names = sorted(os.listdir(diary_dir))
+        diary_names = sorted(os.listdir(diary_dir)) if vault_names.safe_inside(vault, names['diary']) is not None else []
     except OSError:
         diary_names = []
     for name in diary_names:
@@ -187,10 +190,10 @@ def scan_sources(vault, names, today):
         if match and since <= match.group(1) <= last:
             path = os.path.join(diary_dir, name)
             st = _stat(path)
-            if st is not None and S_ISREG(st.st_mode):
+            if st is not None and S_ISREG(st.st_mode) and vault_names.safe_inside(vault, names['diary'], name) is not None:
                 result['diary'].append(Source(names['diary'].replace('\\', '/').rstrip('/') + '/' + name, path, 'diary', match.group(1), st))
     ledger_dir = os.path.join(vault, names['ledger'])
-    if os.path.isdir(ledger_dir):
+    if os.path.isdir(ledger_dir) and vault_names.safe_inside(vault, names['ledger']) is not None:
         found = _scan_md(ledger_dir, names['ledger'].replace('\\', '/').rstrip('/') + '/', (), True, (), vault)
         found.sort(key=_by_parts)
         result['ledger'] = [Source(rel, path, 'ledger', None, st) for rel, path, st in found]
@@ -452,14 +455,15 @@ def fingerprint(sources):
     return digest.hexdigest()[:16]
 
 
-def build_index(atoms, fp, generated):
+def build_index(atoms, fp, generated, files=None):
     postings, lens = {}, []
     for number, atom in enumerate(atoms):
         terms = terms_of(atom['text'])
         lens.append(len(terms))
         for term in set(terms):
             postings.setdefault(term, []).append(number)
-    return {'version': VERSION, 'generated': generated, 'fingerprint': fp, 'atoms': atoms, 'lens': lens, 'terms': postings}
+    return {'version': VERSION, 'generated': generated, 'fingerprint': fp, 'files': files or {},
+            'atoms': atoms, 'lens': lens, 'terms': postings}
 
 
 def digest_text(scanned, reader, banned):
@@ -531,7 +535,10 @@ def compile_vault(vault, today=None):
         atoms = collect_atoms(vault, names, banned, today, scanned, reader)
         digest = digest_text(scanned, reader, banned)
         generated = vault_tools.now_local().strftime('%Y-%m-%d %H:%M')
-        index = build_index(atoms, fingerprint(all_sources(scanned)), generated)
+        sources = all_sources(scanned)
+        used = set(atom['file'] for atom in atoms)
+        files = dict((src.rel, [src.mtime_ns, src.size]) for src in sources if src.rel in used)   # memory_recall.py が、引いた行の元ファイルが変わっていないか見る
+        index = build_index(atoms, fingerprint(sources), generated, files)
         index_text = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
         build = vault / BUILD_DIR
         try:
@@ -540,8 +547,8 @@ def compile_vault(vault, today=None):
                 digest_path = build / DIGEST_NAME
                 if digest:
                     digest_written = write_if_changed(digest_path, digest)
-                else:
-                    digest_written = False
+                else:   # 要約するファイルが無くなったら、古い要約を空にする（会話の最初に渡さない）
+                    digest_written = write_if_changed(digest_path, '') if digest_path.is_file() else False
                 if reader.used != cache:
                     try:
                         save_cache(vault, signature, reader.used)

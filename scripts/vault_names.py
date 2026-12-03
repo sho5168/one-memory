@@ -6,6 +6,7 @@
 - 書いていない・空・「（例」を含む（雛形のまま）ときは未設定として、既定名にもどる。
 - 読み取り専用。標準ライブラリだけ。
 """
+import os
 import re
 from pathlib import Path
 
@@ -59,7 +60,7 @@ def defaults():
 def settings_file(vault):
     for name in SETTINGS_NAMES:
         path = Path(vault) / name
-        if path.is_file():
+        if path.is_file() and safe_inside(vault, name) is not None:   # 記憶フォルダの外を指すリンクは読まない
             return path
     return None
 
@@ -126,6 +127,25 @@ def inside(root, *rel):
     if resolved != resolved_base and resolved_base not in resolved.parents:
         raise ValueError('記憶フォルダの外を指すパスです（使いません）: %s' % target)
     return target
+
+
+def safe_inside(root, *rel):
+    """root の下の rel の実体の Path。記憶フォルダの外を指すとき・解決できないときは None（例外は出さない）。
+    まだ無いパスは、親の実体が記憶フォルダの中で、最後の名前がリンクでない（切れたリンクも不可）ときだけ通す（リンクをたどった書き込みを防ぐ）。"""
+    try:
+        base = Path(root).resolve()
+        target = Path(root).joinpath(*rel)
+        if os.path.lexists(str(target)):
+            if target.is_symlink() and not target.exists():
+                return None   # 切れたリンク
+            real = target.resolve()
+        else:
+            real = target.parent.resolve() / target.name
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if real == base or base in real.parents:
+        return real
+    return None
 
 
 def real_inside(root_real, path):

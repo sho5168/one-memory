@@ -108,11 +108,14 @@ def view_line(atom):
 def files(vault, names=None):
     """台帳の .md の一覧（README.md・隠しファイルを除く。順は名前順）。"""
     folder = Path(vault) / ledger_name(names, vault)
+    if vault_names.safe_inside(vault, ledger_name(names, vault)) is None:   # 記憶フォルダの外を指すリンクは読まない
+        return []
     try:
         found = sorted(p for p in folder.rglob('*.md') if p.is_file() and p.name.lower() != 'readme.md')
     except OSError:
         return []
-    return [p for p in found if not any(part.startswith('.') for part in p.relative_to(folder).parts)]
+    return [p for p in found if not any(part.startswith('.') for part in p.relative_to(folder).parts)
+            and vault_names.safe_inside(vault, p.relative_to(vault)) is not None]
 
 
 def read_atoms(vault, names=None, since=None, kind=None):
@@ -157,10 +160,10 @@ def decision_files(vault, names):
     """決定ログと、月送りで作られた月別ファイル（決定ログ名のフォルダの中）。"""
     vault = Path(vault)
     main = vault / names['decisions']
-    found = [main] if main.is_file() else []
+    found = [main] if main.is_file() and vault_names.safe_inside(vault, names['decisions']) is not None else []
     monthly = vault / Path(names['decisions']).with_suffix('')
     try:
-        found.extend(sorted(p for p in monthly.glob('*.md') if p.is_file()))
+        found.extend(sorted(p for p in monthly.glob('*.md') if p.is_file() and vault_names.safe_inside(vault, p.relative_to(vault)) is not None))
     except OSError:
         pass
     return found
@@ -204,7 +207,7 @@ def view_decision_keys(vault, names):
 
 def view_log_keys(vault, names, day):
     path = Path(vault) / names['diary'] / (str(day) + '.md')
-    if not path.is_file():
+    if not path.is_file() or vault_names.safe_inside(vault, names['diary'], str(day) + '.md') is None:
         return set(), set()
     return _keys(vault_tools.log_lines('\n'.join(_read_lines(path))), False)
 

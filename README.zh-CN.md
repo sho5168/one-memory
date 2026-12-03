@@ -19,7 +19,7 @@
 
 ![示意图：围绕记忆文件夹的读取、写入、补记、成长循环](docs/images/cycle.svg)
 
-1. **读取**：会话开始时，会自动载入记忆文件夹的位置、设置要点、目录、决定日志的最新行、未解决的确认备忘和写作规则（`scripts/memory_boot.py`）。在不会自动载入的入口，由智能体按照技能（`memory-core`）自己去读。此外，每次提出请求时，还会从索引（夜间以及追加之后，由 `scripts/memory_compile.py` 生成到 `.agent/build/`）中，预先递上最多 3 行可能相关的记忆（`scripts/memory_recall.py`。这只是候选，不相关时会被忽略。要关闭，请设置环境变量 `WORK_AGENT_RECALL=0`）
+1. **读取**：会话开始时，会自动载入记忆文件夹的位置、设置要点、目录、决定日志的最新行、未解决的确认备忘和写作规则（`scripts/memory_boot.py`）。在不会自动载入的入口，由智能体按照技能（`memory-core`）自己去读。此外，每次提出请求时，还会从索引（夜间以及追加之后，由 `scripts/memory_compile.py` 生成到 `.agent/build/`）中，预先递上最多 3 行可能相关的记忆（`scripts/memory_recall.py`。这种按请求的预先提示只在 Claude Code 和 Codex 上运行。这只是候选，不相关时会被忽略。要关闭，请设置环境变量 `WORK_AGENT_RECALL=0`）
 2. **写入**：对话过程中，决定、偏好和“记住这个”写到 `decisions.md` 的开头，本人工作方面的内容写到 `profile/`，每轮结束时写到 `diary/` 中当天日记的“日志”部分，都是当场写入（`scripts/memory_append.py`）
 3. **补记**：没来得及记录的对话，会在夜里从本地的对话日志中找出来，补进日记（`scripts/diary_backfill.py`。仅限 Claude Code。不保存对话全文）
 4. **成长（做梦 dreaming）**：把日记日志中的经验移到 `profile/` 等处，合并重复、拆分过大的文件、检测矛盾，并重建目录（`dreaming`）。矛盾不会被擅自改掉，而是写进确认备忘，在下一次对话中询问用户

@@ -4,8 +4,8 @@
     python -X utf8 scripts/setup.py --vault PATH --host claude-code --yes   # 対話なし
     python -X utf8 scripts/setup.py --connector "Google Drive の AgentMemory/" --yes   # コネクタ経由の記憶フォルダを設定に書く
     python -X utf8 scripts/setup.py --vault PATH --dry-run   # 何も書かず、作る予定だけを表示する
-    python -X utf8 scripts/setup.py --claude-autoload on    # （0.2.0 以降は何もしない。プラグインのフックが読み込む）旧: 会話の始めに記憶フォルダの要点を自動で読み込む設定を、利用者の settings.json に登録する
-    python -X utf8 scripts/setup.py --claude-autoload off   # 上の登録を外す（やめるとき）
+    python -X utf8 scripts/setup.py --claude-autoload on    # （0.2.0 以降は何もしない。プラグインのフック hooks/hooks.json が読み込む）旧い方式（利用者の settings.json への登録）用
+    python -X utf8 scripts/setup.py --claude-autoload off   # 旧い方式で登録したものを外す（やめるとき・移るとき）
     python -X utf8 scripts/setup.py self-test             # 一時フォルダでの自己点検
 
 - 記憶フォルダの場所は利用者が決める。見つかった同期フォルダとこのPCの中のフォルダを、それぞれ何かを書いて中立に並べ、番号か好きなパスで選んでもらう（おすすめ・自動の選択はしない。--yes だけでは場所を選ばず、--vault PATH を求めて止まる）。
@@ -15,10 +15,10 @@
 - 台帳（ledger/。端末ごとの追記だけのファイル。複数のPCで同期フォルダを使うときの、同期の競合よけ）: 新しい記憶フォルダには作る。
   既存の記憶フォルダには作らない（今までどおり動く）。`--ledger on` で作れる（既存のフォルダにも）。`--ledger off` で、新しいフォルダにも作らない。
 - templates/ の雛形（直下のファイルと diary/・profile/・work/・research/・archive/ の README）は、記憶フォルダに無いものだけ作る。既存のファイルは上書きしない。
-- --claude-autoload は、これだけを行う（記憶フォルダの設定は触らない）。起動役 scripts/boot_launcher.py を ~/.claude/one-memory/boot.py
+- --claude-autoload は、旧い方式（0.2.0 より前。利用者の settings.json への登録）のためのもの。いまの自動読み込みはプラグインのフック（hooks/hooks.json）が行うので、on は何もせず、off は旧い登録を外すだけ（記憶フォルダの設定は触らない）。旧い方式の中身は、起動役 scripts/boot_launcher.py を ~/.claude/one-memory/boot.py
   （CLAUDE_CONFIG_DIR があればその下）に写し、利用者の Claude 設定 settings.json の hooks.SessionStart に1件足す。何度実行しても1件のまま、
   他の設定は変えない。最初の1回だけ元を settings.json.bak に残す。off で外す。
-  プラグインをキャッシュの外（クローン・シンボリックリンク）に入れているときは、起動役が探せないので、フックに WORK_AGENT_ROOT=<プラグインの場所> を付けて登録する。プラグイン本体には、Claude Code のフックを置かない。
+  プラグインをキャッシュの外（クローン・シンボリックリンク）に入れているときは、起動役が探せないので、フックに WORK_AGENT_ROOT=<プラグインの場所> を付けて登録していた。
 - クラウドドライブのコネクタだけで記憶フォルダを扱う環境（フォルダを直接開けない）では、このスクリプトではなく setup 手順書に従う。
 """
 import argparse
@@ -163,13 +163,21 @@ def write_config(path, vault, host, assume_yes=False, overwrite=False, input_fn=
     else:
         data = existing
         current = data.get('vault')
-        if isinstance(current, str) and current.strip() and Path(current).expanduser() == vault and data.get('host', host) == host:
+        same_vault = isinstance(current, str) and current.strip() and Path(current).expanduser() == vault
+        connector = data.get('vault_access') == 'connector'
+        if same_vault and not connector and data.get('host', host) == host:
             return '変更なし（既に同じ記憶フォルダが設定されています）'
-        if isinstance(current, str) and current.strip() and Path(current).expanduser() == vault:
+        if same_vault and connector:   # 同じフォルダでも、設定がコネクタ経由のままなら、ローカルへ戻す
+            question = '設定ファイルはコネクタ経由の記憶フォルダ（%s）になっています。ローカルの記憶フォルダ（%s）に戻しますか' % (data.get('vault_hint'), vault)
+            ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
+        elif same_vault:
             question = '設定ファイルの入口（host）を %s から %s に更新します。よいですか' % (data.get('host'), host)
             ok = overwrite or confirm(question, assume_yes, input_fn)
         elif current and Path(str(current)).expanduser() != vault:
             question = '設定ファイルには別の記憶フォルダ（%s）があります。この場所に書き換えますか' % current
+            ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
+        elif connector and data.get('vault_hint'):
+            question = '設定ファイルはコネクタ経由の記憶フォルダ（%s）になっています。ローカルの記憶フォルダ（%s）に書き換えますか' % (data.get('vault_hint'), vault)
             ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
         else:
             question = '既存の設定ファイルに記憶フォルダの場所を書き足します。よいですか'
@@ -196,11 +204,25 @@ def write_connector_config(path, hint, host, assume_yes=False, overwrite=False, 
         action = '作成'
     else:
         data = existing
-        if data.get('vault_access') == 'connector' and data.get('vault_hint') == hint:
-            return '変更なし（既に同じ設定です）'
-        if not (overwrite or confirm('既存の設定ファイルにコネクタ経由の記憶フォルダ（%s）を書き足します。よいですか' % hint, assume_yes, input_fn)):
-            return '変更なし（既存の設定ファイルを残しました）'
+        current = data.get('vault')
+        local = isinstance(current, str) and current.strip()
+        connector = data.get('vault_access') == 'connector'
+        if connector and data.get('vault_hint') == hint and not local:
+            if data.get('host', host) == host:
+                return '変更なし（既に同じ設定です）'
+            ok = overwrite or confirm('設定ファイルの入口（host）を %s から %s に更新します。よいですか' % (data.get('host'), host), assume_yes, input_fn)
+        elif local:   # ローカルの記憶フォルダの設定を置き換える（write_config と同じく、--yes だけでは書き換えない）
+            question = '設定ファイルにはローカルの記憶フォルダ（%s）があります。コネクタ経由（%s）に書き換えますか' % (current, hint)
+            ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
+        elif connector and data.get('vault_hint'):
+            question = '設定ファイルには別のコネクタ経由の記憶フォルダ（%s）があります。（%s）に書き換えますか' % (data.get('vault_hint'), hint)
+            ok = overwrite or (not assume_yes and confirm(question, input_fn=input_fn))
+        else:
+            ok = overwrite or confirm('既存の設定ファイルにコネクタ経由の記憶フォルダ（%s）を書き足します。よいですか' % hint, assume_yes, input_fn)
+        if not ok:
+            return '変更なし（既存の設定ファイルを残しました。--overwrite-config を付けて再実行してください）'
         data['host'] = host
+        data.pop('vault', None)   # コネクタ経由にしたら、ローカルの場所は残さない（読む側で食い違うため）
         action = '更新'
     data['vault_access'] = 'connector'
     data['vault_hint'] = hint
@@ -300,7 +322,7 @@ def copy_starters(vault, names=None, dry_run=False, ledger=False):
             continue
         if custom and not is_new:
             continue
-        if readme.exists():
+        if os.path.lexists(str(readme)):   # リンク（切れたものも）があれば、あるものとして書かない（リンク先へ書き出さない）
             kept.append(real + '/README.md')
         else:
             if not dry_run:
@@ -309,7 +331,7 @@ def copy_starters(vault, names=None, dry_run=False, ledger=False):
     diary = vault_names.inside(vault, names['diary'])
     today = datetime.now().astimezone().date().isoformat()
     example = diary / (today + '.md')
-    if example.exists():
+    if os.path.lexists(str(example)):
         kept.append('%s/%s.md' % (names['diary'], today))
     elif not custom or not diary.is_dir():
         text = _read_template('diary.md', names).replace('YYYY-MM-DD', today, 1)
