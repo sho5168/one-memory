@@ -11,7 +11,8 @@
   版・生成日時・元ファイルの指紋（パス・更新時刻・大きさ）つき。指紋で古さが分かる。
 - digest.md: テーマ別フォルダのファイルごとの「何が入っているか」（見出し＋先頭の箇条書き2行）。約 DIGEST_CAP 文字まで。会話の最初に渡す。
 - 行の上限（MAX_ATOMS）: 決定ログ・日記・台帳の行を先に全部入れ、残りの枠をテーマ別の行に使う（ファイルの更新が新しい順。並びはパス順のまま）。
-- cache.json: ファイルごとの（更新時刻・大きさ → 読んだ結果）。変わっていないファイルは開かない（クラウドドライブで速い）。使った分だけ残る作り物で、
+- cache.json: ファイルごとの（更新時刻・大きさ → 読んだ結果）。変わっていないファイルは開かない（クラウドドライブで速い）。
+  読んだとき更新時刻が「今」から2秒以内だったファイルだけ、中身の指紋も控えて確かめる（更新時刻が粗い環境で、同じ大きさの書き換えを見逃さない）。使った分だけ残る作り物で、
   無い・壊れている・版や禁止語が違うときは黙って全部読み直す。digest.md は DIGEST_CAP に届くところまでしかファイルを読まない。
 - 中身（生成日時を除く）が変わらないときは書き直さない。どんな失敗でも例外を出さない（常に終了コード0）。標準ライブラリだけ。
 """
@@ -21,6 +22,7 @@ import json
 import os
 import re
 import sys
+import time
 import unicodedata
 from datetime import timedelta
 from pathlib import Path
@@ -44,7 +46,10 @@ DIGEST_LINE = 150
 DIARY_DAYS = 30
 MAX_ATOMS = 20000       # 索引の行数の上限（超えたら更新の古いテーマ別ファイルの行から落とす）
 CACHE_NAME = 'cache.json'
-CACHE_VERSION = 1
+CACHE_VERSION = 2
+# 更新時刻が粗いファイルシステム・同期ツールでは、同じ大きさの書き換えで更新時刻が変わらないことがある（git の racy 問題と同じ）。
+# 読んだ時点で更新時刻が「今」に近かったファイルは、中身の短い指紋（h）も控え、次に使うときは指紋で確かめる（古いファイルは指紋なし＝今まで通り開かない）。
+RACY_NS = 2 * 10 ** 9
 MIN_ATOM_CHARS = 6
 
 DATE_HEAD = re.compile(r'^(\d{4}-\d{2}-\d{2})\b')
@@ -283,10 +288,24 @@ def parse_source(src, banned):
         repl = ledger.replaced_ids(body) if '置換' in body else []
         items.append([clipped, key, repl] if (key or repl) else clipped)
     entry = {'m': src.mtime_ns, 's': src.size, 'k': src.kind, 'a': items}
+    if src.mtime_ns >= time.time_ns() - RACY_NS:
+        digest = content_hash(src.path)
+        if digest is None:
+            return None
+        entry['h'] = digest
     if src.kind == 'theme':
         heading, bullets = digest_parts(text, banned)
         entry['d'] = [heading, bullets]
     return entry
+
+
+def content_hash(path):
+    """ファイルの中身の短い指紋（blake2b）。読めなければ None。"""
+    try:
+        with open(path, 'rb') as stream:
+            return hashlib.blake2b(stream.read(), digest_size=16).hexdigest()
+    except OSError:
+        return None
 
 
 def banned_signature(banned):
@@ -311,14 +330,24 @@ class Reader(object):
     def __init__(self, cache, banned):
         self.cache, self.banned, self.used = cache, banned, {}
 
+    @staticmethod
+    def _same_content(old, src):
+        """指紋つきの項目（読んだとき更新時刻が「今」に近かった）は、今の中身の指紋が同じときだけ使い回す。"""
+        if 'h' not in old:
+            return True
+        return content_hash(src.path) == old['h']
+
     def get(self, src):
         entry = self.used.get(src.rel)
         if entry is not None:
             return entry
         old = self.cache.get(src.rel)
         if (isinstance(old, dict) and old.get('m') == src.mtime_ns and old.get('s') == src.size and old.get('k') == src.kind
-                and isinstance(old.get('a'), list) and (src.kind != 'theme' or isinstance(old.get('d'), list))):
+                and isinstance(old.get('a'), list) and (src.kind != 'theme' or isinstance(old.get('d'), list))
+                and self._same_content(old, src)):
             entry = old
+            if 'h' in old and src.mtime_ns < time.time_ns() - RACY_NS:   # 確かめられて、もう「今」ではない。指紋は要らない
+                entry = {k: v for k, v in old.items() if k != 'h'}
         else:
             entry = parse_source(src, self.banned)
             if entry is None:

@@ -53,3 +53,10 @@ def install_names(own_first=False):
         return tuple([own] + others)
     ordered = list(KNOWN) if own in KNOWN else list(KNOWN) + [own]
     return tuple(ordered)
+
+
+def own_names(own_first=False):
+    """今の名前と、その旧名だけ（KNOWN は含めない）。外側のプラグインの中で動くとき、内側の名前を「自分が入っている」と数えないために使う。"""
+    own = name()
+    legacy = list(LEGACY.get(own, ()))
+    return tuple([own] + legacy) if own_first else tuple(legacy + [own])

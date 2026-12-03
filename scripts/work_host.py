@@ -46,20 +46,23 @@ def _check(host):
     return host
 
 
-def plugin_dirs(host=None):
-    """このプラグインが入っていそうな場所の候補（存在するものだけ。新しい版が後ろ）。"""
+def plugin_dirs(host=None, include_nested=False):
+    """このプラグインが入っていそうな場所の候補（存在するものだけ。新しい版が後ろ）。
+    既定は、今の名前と旧名だけ（入っているかの点検用。外側のプラグインの中の one-memory を、外側が入っているとは数えない）。
+    include_nested=True は、入れ子の内側の名前（plugin_identity.KNOWN）も候補にする。"""
     host = _check(host)
+    names = plugin_identity.install_names(own_first=True) if include_nested else plugin_identity.own_names(own_first=True)
     if host == 'antigravity':
-        found = [Path.home() / '.gemini' / 'config' / 'plugins' / n for n in plugin_identity.install_names(own_first=True)]
+        found = [Path.home() / '.gemini' / 'config' / 'plugins' / n for n in names]
     elif host == 'cursor':
-        found = [Path.home() / '.cursor' / 'plugins' / 'local' / n for n in plugin_identity.install_names(own_first=True)]
+        found = [Path.home() / '.cursor' / 'plugins' / 'local' / n for n in names]
     else:
         if host == 'codex':
             base = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
         else:
             base = home(host)
         found = []
-        for n in plugin_identity.install_names():  # 旧名を先に、新名を後ろ（新しい版が後ろ）
+        for n in (plugin_identity.install_names() if include_nested else plugin_identity.own_names()):  # 旧名を先に、新名を後ろ（新しい版が後ろ）
             found += sorted((base / 'plugins' / 'cache' / n / n).glob('*'))
     return [p for p in found if p.is_dir()]
 
