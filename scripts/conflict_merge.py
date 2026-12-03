@@ -31,6 +31,7 @@ COPY_PREFIX = re.compile(r'^(?:copy of |コピー\s*[~～]\s*)', re.I)
 DROPBOX_SUFFIX = re.compile(r'\s*\([^()]*conflicted copy[^()]*\)\s*$|\s*\([^()]*case conflict[^()]*\)\s*$', re.I)
 JAPANESE_SUFFIX = re.compile(r'\s*[(（][^()（）]*競合[^()（）]*[)）]\s*$')
 # OneDrive: 元の名前 + "-" + PC の名前（英大文字を含む）
+UPPER = re.compile(r'[A-Z]')
 PC_SUFFIX = re.compile(r'^(?=.*[A-Z])[A-Za-z0-9][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*$')
 
 
@@ -49,6 +50,11 @@ def strip_conflict(stem):
 def conflict_original(name, siblings=None):
     """ファイル名が同期の競合コピーなら、元のファイル名を返す。違えば None。
     OneDrive の「-PC名」の形は、同じフォルダ（siblings: ファイル名の集まり）に元のファイルがあるときだけ競合とみなす。"""
+    # 大半のファイル名は競合コピーの形ではない。正規表現や兄弟ファイルの表を作る前に、形のかけらも無い名前をはじく
+    maybe_copy = ')' in name or '）' in name or 'コピー' in name or 'copy' in name.lower()
+    maybe_pc = bool(siblings) and '-' in name and UPPER.search(name) is not None
+    if not (maybe_copy or maybe_pc):
+        return None
     path = Path(name)
     stem, suffix = path.stem, path.suffix
     base = strip_conflict(stem)

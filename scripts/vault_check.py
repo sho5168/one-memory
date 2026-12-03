@@ -54,11 +54,19 @@ def visible(name):
     return not name.startswith('.')
 
 
+_ENTRIES = {}   # フォルダ -> 見えるものの一覧。1回の点検の間、中身は変わらない（読み取り専用）ので、同じフォルダを何度も読まない
+
+
 def entries(folder):
-    try:
-        return sorted((p for p in Path(folder).iterdir() if visible(p.name)), key=lambda p: p.name)
-    except OSError:
-        return []
+    key = str(folder)
+    found = _ENTRIES.get(key)
+    if found is None:
+        try:
+            found = sorted((p for p in Path(folder).iterdir() if visible(p.name)), key=lambda p: p.name)
+        except OSError:
+            found = []
+        _ENTRIES[key] = found
+    return found
 
 
 def walk_dirs(root, archive_name, ledger_name=None):
@@ -195,6 +203,7 @@ def count_lines(text):
 
 
 def build(root, today, max_lines=300, days=31, index_limit=40):
+    _ENTRIES.clear()
     names = vault_names.load(root)
     root_files = set([names['index'], names['decisions'], names['review'], names['goal'], 'README.md'])
     root_files.update(vault_names.SETTINGS_NAMES)
