@@ -47,7 +47,7 @@ class CircularExtension(unittest.TestCase):
                     % (str(SCRIPTS), folder))
             # setup が先に import されても、memory_hooks が先に import されても、NameError にならない
             for first in ('import setup', 'import memory_hooks', 'import memory_boot'):
-                done = subprocess.run([sys.executable, '-c', code.replace('import setup, memory_hooks', first + '\nimport setup, memory_hooks')],
+                done = subprocess.run([sys.executable, '-X', 'utf8', '-c', code.replace('import setup, memory_hooks', first + '\nimport setup, memory_hooks')],
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=folder)
                 self.assertEqual(done.returncode, 0, done.stderr.decode('utf-8'))
                 self.assertEqual(done.stdout.decode('utf-8').strip(), "True None ['外側の節']")
@@ -59,7 +59,7 @@ class CircularExtension(unittest.TestCase):
                     'import memory_hooks\n'
                     'print(memory_hooks.has_extension(), memory_hooks.get("X", 5), memory_hooks.call("f"), memory_hooks.load_error())\n'
                     % (str(SCRIPTS), folder))
-            done = subprocess.run([sys.executable, '-c', code], stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=folder)
+            done = subprocess.run([sys.executable, '-X', 'utf8', '-c', code], stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=folder)
             self.assertEqual(done.returncode, 0)
             self.assertIn('False 5 None RuntimeError: こわれた', done.stdout.decode('utf-8'))
             self.assertEqual(done.stderr.decode('utf-8').count('memory_extension を読み込めませんでした'), 1)
