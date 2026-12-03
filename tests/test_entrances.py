@@ -145,7 +145,7 @@ class AntigravityRules(unittest.TestCase):
         for phrase in ('[記憶のルール（one-memory）]', 'memory_boot.py --print --host antigravity', '--host antigravity',
                        '~/.gemini/config/plugins/one-memory/scripts/', '守ること'):
             self.assertIn(phrase, text)
-        for name in ('setup', 'memory-conventions', 'memory-core'):
+        for name in ('setup', 'dreaming', 'memory-conventions', 'memory-core'):
             self.assertIn(name, text)
 
 

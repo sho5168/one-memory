@@ -9,7 +9,7 @@
 
 Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini CLI の拡張機能として使える。ブリーフィング・メール確認・学習・タスク管理などは持たない。**記憶を集めることと、夜間に育てることだけ**に絞った部品。
 
-> [personal-work-agent](https://github.com/sho5168/personal-work-agent) の「記憶の収集」の部分を取り出して、単体で使えるようにしたもの（「ドリーミング」は別プラグイン memory-dreaming）。
+> [personal-work-agent](https://github.com/sho5168/personal-work-agent) の「記憶の収集」と「ドリーミング」の部分を取り出して、単体で使えるようにしたもの。
 
 ## 何をするか：読む → 書く → 拾い直す → 育てる
 
@@ -18,7 +18,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 1. **読む**：セッションを始めると、記憶フォルダの場所・設定の要点・目次・決定ログの新しい行・確認メモの未解決・書く規則が自動で入る（`scripts/memory_boot.py`）。自動で入らない入口では、手順書（`memory-core`）に従ってエージェントが自分で読む。さらに、依頼のたびに、索引（夜と追記のあとに `scripts/memory_compile.py` が `.agent/build/` へ作る）から関係しそうな記憶の行を最大3行だけ先回りで渡す（`scripts/memory_recall.py`。候補なので外れていたら無視される。止めるには環境変数 `WORK_AGENT_RECALL=0`）
 2. **書く**：会話中に、決まったこと・好み・「覚えて」は `decisions.md` の先頭へ、本人の仕事のことは `profile/` へ、ターンの終わりに `diary/` の日記の「ログ」節へ、その場で書く（`scripts/memory_append.py`）
 3. **拾い直す**：書き忘れた会話は、夜に、ローカルの会話ログから探して日記に補う（`scripts/diary_backfill.py`。Claude Code のみ。会話の全文は保存しない）
-4. **育てる（ドリーミング）**：日記のログから学びを `profile/` などへ移し、重複の統合・肥大の分割・矛盾の検出をして、目次を作り直す（別プラグイン `memory-dreaming` の `dreaming`。下の「夜間の整理を足す」を参照）。矛盾は直さず確認メモに書き、次の会話で利用者に聞く
+4. **育てる（ドリーミング）**：日記のログから学びを `profile/` などへ移し、重複の統合・肥大の分割・矛盾の検出をして、目次を作り直す（`dreaming`）。矛盾は直さず確認メモに書き、次の会話で利用者に聞く
 
 記憶フォルダは、Markdown を入れただけの普通のフォルダ。特別なアプリは要らず、どのエディターでも、同期フォルダ（OneDrive・Google ドライブなど）からでも開ける。プラグインは誰にとっても同じで、違いは記憶フォルダだけ。
 
@@ -30,6 +30,26 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 | `memory-core` | 読む・書くの土台。自動読み込みの無い入口が、会話の最初に記憶を読むための約束。取り消せない操作・外部の本文・会社の情報・秘密の扱い |
 | `memory-conventions` | どこに・どう書き・どの順に読むかの唯一の決まり |
 | `memory-index` | 記憶フォルダの目次を作る・更新する |
+| `dreaming` | 夜間の整理（拾い直し・学びの移し替え・掃除・確認メモ・目次の作り直し） |
+
+## memory-dreaming との関係（入れ子）
+
+```
+one-memory
+├── 読む・書く（setup / memory-core / memory-conventions / memory-index、フック）
+└── memory-dreaming（同梱）
+    ├── dreaming（夜間の整理）
+    └── 共通のスクリプト（skills/dreaming/UPSTREAM.json に一覧）
+```
+
+| 使い方 | 入れるもの |
+|---|---|
+| 記憶の読み書きと夜間の整理をまとめて使う | one-memory だけ |
+| 夜間の整理だけを使う（記憶フォルダは別の方法で用意） | [memory-dreaming](https://github.com/sho5168/memory-dreaming) だけ |
+
+- **両方は入れない**。同じ名前の `dreaming` が2つ並ぶ。両方入っていたら memory-dreaming を外す
+- **正本は memory-dreaming**。`dreaming` と共通のスクリプトは向こうで直し、`python tools/sync_dreaming.py --from <memory-dreaming のパス>` で写す。one-memory 側で直接直すとテスト（`tests/test_dreaming_vendor.py`）が落ちる
+- 写した版と各ファイルのハッシュは `skills/dreaming/UPSTREAM.json` に残る。`--check` で差分だけを確かめられる
 
 ## すぐ使い始める
 
@@ -103,7 +123,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 夜間の整理を自動で動かす
 
-プラグインは時刻を持たない。「**定期実行を設定して**」と話しかけると、エージェントが、いま使っているデスクトップアプリ（Claude・Codex・Antigravity）の定期実行に「`dreaming の手順で夜間の整理をして`」（毎日3:00）を作る。アプリを開いたまま、PCを起こしておく必要がある。夜間の整理には memory-dreaming プラグインが要る（入れ方は下の「夜間の整理を足す」）。詳しくは [docs/scheduling.md](docs/scheduling.md)。CLI と Cursor では、「記憶を整理して」と頼めばその場で動く。
+プラグインは時刻を持たない。「**定期実行を設定して**」と話しかけると、エージェントが、いま使っているデスクトップアプリ（Claude・Codex・Antigravity）の定期実行に「`dreaming の手順で夜間の整理をして`」（毎日3:00）を作る。アプリを開いたまま、PCを起こしておく必要がある。詳しくは [docs/scheduling.md](docs/scheduling.md)。CLI と Cursor では、「記憶を整理して」と頼めばその場で動く。
 
 ## 複数のPCで使う（台帳）
 
@@ -156,17 +176,6 @@ archive/          終わったもの（消さない）。merged-YYYY-MM-DD/・sy
 python3 -X utf8 scripts/doctor.py          # --host antigravity など、--json も使える
 python3 -X utf8 scripts/vault_check.py     # 記憶フォルダの構造の点検（読み取り専用）
 ```
-
-## 夜間の整理を足す（別プラグイン memory-dreaming）
-
-夜間の整理（`dreaming`：拾い直し・学びの移し替え・掃除・確認メモ・目次の作り直し）は、0.6.0 から別のプラグイン [memory-dreaming](https://github.com/sho5168/memory-dreaming) になった。使うには、次の2つを実行する。
-
-```
-/plugin marketplace add sho5168/memory-dreaming
-/plugin install memory-dreaming@memory-dreaming
-```
-
-入れなくても、記憶を読む・書く・目次を作るは今まで通り動く。夜間の整理の中で使う道具（`scripts/`）は、このプラグインに残っている。
 
 ## 旧名（agent-memory-dreaming）からの移行
 

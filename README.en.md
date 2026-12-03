@@ -9,14 +9,14 @@
 
 It works as a plugin for Claude Code, Codex, Cursor and Antigravity, and as an extension for Gemini CLI. It deliberately has no briefings, mail checks, study tools or task boards: **it only collects memory and grows it overnight.**
 
-> Extracted from the memory-collection part of [personal-work-agent](https://github.com/sho5168/personal-work-agent) (the dreaming part is the separate memory-dreaming plugin), so they can be used on their own. The skill text and the memory-folder notes are written in Japanese.
+> Extracted from the memory-collection and dreaming parts of [personal-work-agent](https://github.com/sho5168/personal-work-agent), so they can be used on their own. The skill text and the memory-folder notes are written in Japanese.
 
 ## What it does: read → write → backfill → grow
 
 1. **Read**: at session start, the memory folder's location, the key points of the settings file, the index, the newest decision-log lines, unresolved review notes and the writing rules are injected automatically (`scripts/memory_boot.py`). Entrances without that hook follow the `memory-core` skill and read the folder themselves. On every request, a hook also hands over up to 3 possibly related memory lines from an index that `scripts/memory_compile.py` rebuilds into `.agent/build/` after each append and nightly (`scripts/memory_recall.py`; they are only candidates, and `WORK_AGENT_RECALL=0` turns it off).
 2. **Write**: during the conversation, decisions, preferences and "remember this" go to the top of `decisions.md`; facts about how you work go to `profile/`; and at the end of a turn a line goes into the "log" section of the day's diary under `diary/` (`scripts/memory_append.py`).
 3. **Backfill**: at night, conversations that were never logged are found in the local conversation transcripts and added to the diary (`scripts/diary_backfill.py`; Claude Code only; full conversations are never stored).
-4. **Grow (dreaming)**: lessons are moved from the diary into `profile/` and similar files, duplicates are merged, oversized files are split, contradictions are flagged, and the index is rebuilt (the `dreaming` skill of the separate `memory-dreaming` plugin; see "Adding the nightly pass" below). Contradictions are never "fixed": they are written to the review notes and asked about in the next conversation.
+4. **Grow (dreaming)**: lessons are moved from the diary into `profile/` and similar files, duplicates are merged, oversized files are split, contradictions are flagged, and the index is rebuilt (`dreaming`). Contradictions are never "fixed": they are written to the review notes and asked about in the next conversation.
 
 The memory folder is a plain folder of Markdown files. No special app is needed, and it can live in a synced folder (OneDrive, Google Drive, …). The plugin is the same for everyone; only the memory folder differs.
 
@@ -28,6 +28,26 @@ The memory folder is a plain folder of Markdown files. No special app is needed,
 | `memory-core` | The foundation for reading and writing: the promise to read memory first on entrances without hooks; irreversible actions, outside text, company information, secrets |
 | `memory-conventions` | The single set of rules for where to write, how, and in what order to read |
 | `memory-index` | Builds and updates the memory folder's index |
+| `dreaming` | The nightly pass: backfill, moving lessons, cleanup, review notes, index rebuild |
+
+## Relationship with memory-dreaming (nested)
+
+```
+one-memory
+├── read / write (setup / memory-core / memory-conventions / memory-index, hooks)
+└── memory-dreaming (bundled)
+    ├── dreaming (nightly pass)
+    └── shared scripts (listed in skills/dreaming/UPSTREAM.json)
+```
+
+| You want | Install |
+|---|---|
+| Reading, writing and the nightly pass together | one-memory only |
+| Only the nightly pass (memory folder prepared another way) | [memory-dreaming](https://github.com/sho5168/memory-dreaming) only |
+
+- **Do not install both**: two `dreaming` skills would sit side by side. If both are installed, uninstall memory-dreaming.
+- **memory-dreaming is the source of truth.** Edit `dreaming` and the shared scripts there, then run `python tools/sync_dreaming.py --from <path to memory-dreaming>`. Editing them directly in one-memory makes `tests/test_dreaming_vendor.py` fail.
+- The synced version and per-file hashes are in `skills/dreaming/UPSTREAM.json`; `--check` reports differences only.
 
 ## Install
 
@@ -99,7 +119,7 @@ Requires Python 3.9+ and the entrance's own command. Use `--host antigravity|cod
 
 ## Running the nightly pass automatically
 
-The plugin holds no clock. Say "定期実行を設定して" ("set up the schedule") and the agent creates a recurring task in the desktop app you are using (Claude, Codex or Antigravity) that runs `dreaming の手順で夜間の整理をして` every day at 3:00. The app must stay open and the PC awake. The nightly pass needs the memory-dreaming plugin (see "Adding the nightly pass" below). See [docs/scheduling.md](docs/scheduling.md). In CLIs and Cursor, just ask "記憶を整理して" ("tidy my memory").
+The plugin holds no clock. Say "定期実行を設定して" ("set up the schedule") and the agent creates a recurring task in the desktop app you are using (Claude, Codex or Antigravity) that runs `dreaming の手順で夜間の整理をして` every day at 3:00. The app must stay open and the PC awake. See [docs/scheduling.md](docs/scheduling.md). In CLIs and Cursor, just ask "記憶を整理して" ("tidy my memory").
 
 ## Using several computers (ledger)
 
@@ -152,17 +172,6 @@ A sample is in [examples/sample-vault](examples/sample-vault/README.md) (five da
 python3 -X utf8 scripts/doctor.py          # also --host antigravity etc., and --json
 python3 -X utf8 scripts/vault_check.py     # structural check of the memory folder (read-only)
 ```
-
-## Adding the nightly pass (separate plugin: memory-dreaming)
-
-As of 0.6.0 the nightly pass (`dreaming`: backfill, moving lessons, cleanup, review notes, index rebuild) is a separate plugin, [memory-dreaming](https://github.com/sho5168/memory-dreaming). To use it, run:
-
-```
-/plugin marketplace add sho5168/memory-dreaming
-/plugin install memory-dreaming@memory-dreaming
-```
-
-Reading, writing and index rebuilding work without it. The helper scripts the pass uses (`scripts/`) stay in this plugin.
 
 ## Migrating from the old name (agent-memory-dreaming)
 
