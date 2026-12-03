@@ -35,6 +35,14 @@ one-memory の `scripts/` は、入れ子の外側のプラグイン（personal-
 - `usage_categories`: 設定の「ログの分類（log-categories）」の節が無いときだけ、旧い見出し「AI利用の分類」の節を読む（既存の記憶フォルダの互換）
 - `work_config.FriendlyError`: これを継承したエラーは、`friendly_errors()` が、トレースバックなしで案内の文だけを出して止める
 
+## 読み込みの注意（循環 import）
+
+`memory_extension.py` は、最初に `memory_hooks.get()` / `call()` / `has_extension()` が呼ばれたときに、1回だけ読まれる（遅延読み込み）。
+`memory_extension.py` の先頭（モジュールの最上位）で `import setup` や `import memory_boot` をすると、それらが `memory_hooks` を使う途中で循環し、
+差し込みが読み込み前の状態（`VAULT_FOLDER_NAME` などが既定値）で動いたり、読み込みに失敗したりする。**`setup`・`memory_boot` などの共有モジュールは、関数の中で import する。**
+
+読み込みに失敗しても、会話は止めず、差し込みなしで動く。ただし黙って無効にはしない。標準エラーへ1回だけ知らせ、`memory_hooks.load_error()` に理由を残し、doctor が「差し込みを読めた」の項目（任意）で報告する。
+
 ## 守ること
 
 - 差し込み口を増やすときは、ここ（`docs/extension.md`）と `tests/test_extension_hooks.py` に足す。足す前に、外側のプラグインの自前のスクリプト（共有のモジュールを import して使う）で済まないかを考える
