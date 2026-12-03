@@ -172,15 +172,27 @@ class ExistingVault(unittest.TestCase):
 
 class PathSafety(unittest.TestCase):
     def test_unsafe_names_fall_back_to_defaults(self):
-        for bad in ('/etc/passwd.md', '../../x.md', 'a/../../x.md', 'C:/evil/x.md', 'a\\b.md', './x.md'):
+        for bad in ('../../x.md', 'a/../../x.md', 'C:/evil/x.md', 'a\\b.md', './x.md'):
             self.assertIsNone(vault_names.first_path(bad), bad)
-        for bad in ('/etc/', '../out/', 'C:/evil/', 'a/../../b/', 'x\\y/'):
+        for bad in ('../out/', '//', '/', 'C:/evil/', 'a/../../b/', 'x\\y/'):
             self.assertIsNone(vault_names.first_path(bad, folder=True), bad)
         self.assertEqual(vault_names.first_path('sub/memory.md'), 'sub/memory.md')
         self.assertEqual(vault_names.first_path('Notes/Inner/', folder=True), 'Notes/Inner')
 
+    def test_leading_slash_is_vault_relative(self):
+        # 先頭の / は「記憶フォルダの直下から」の書き方。絶対パスとしては扱わず、/ を外して読む
+        self.assertEqual(vault_names.first_path('/日記/', folder=True), '日記')
+        self.assertEqual(vault_names.first_path('/sub/memory.md'), 'sub/memory.md')
+        self.assertEqual(vault_names.all_folders('/仕事/ /趣味/'), ['仕事', '趣味'])
+        self.assertEqual(vault_names.all_folders('//仕事/'), ['仕事'])
+        self.assertIsNone(vault_names.first_path('/', folder=True))
+        self.assertIsNone(vault_names.first_path('//', folder=True))
+        self.assertEqual(vault_names.all_folders('/ //'), [])
+        self.assertIsNone(vault_names.first_path('/../x.md'))
+        self.assertIsNone(vault_names.first_path('/C:/x/', folder=True))
+
     def test_parse_ignores_unsafe_rows_and_themes(self):
-        text = ('## 起点ファイルの実名\n\n| 役割 | 実名 |\n|---|---|\n| 決定ログ | ../../escape.md |\n| 目次 | /etc/passwd.md |\n'
+        text = ('## 起点ファイルの実名\n\n| 役割 | 実名 |\n|---|---|\n| 決定ログ | ../../escape.md |\n| 目次 | C:/etc/passwd.md |\n'
                 '| 日記フォルダ | ../diary/ |\n| 確認メモ | ok/メモ.md |\n\n'
                 '## テーマ別フォルダの構成\n\n| 内容 | 置く先 |\n|---|---|\n| 仕事 | ../Work/ ・ Safe/ |\n')
         names = vault_names.parse(text)

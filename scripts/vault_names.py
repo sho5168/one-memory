@@ -102,9 +102,14 @@ def _is_unset(cell):
 _DRIVE = re.compile(r'^[A-Za-z]:')
 
 
+def _vault_relative(token):
+    """先頭の / は「記憶フォルダの直下から」の書き方（例: /日記/）として外す。/ だけ・// だけは空になる。"""
+    return token.lstrip('/')
+
+
 def is_safe_name(token):
-    """記憶フォルダの中だけを指す相対パスか。絶対パス・ドライブ名・バックスラッシュ・「..」の段・空の段・NUL は不可。"""
-    if not token or token.startswith('/') or '\\' in token or '\x00' in token or _DRIVE.match(token):
+    """記憶フォルダの中だけを指す相対パスか。ドライブ名・バックスラッシュ・「..」の段・空の段・NUL は不可。"""
+    if not token or '\\' in token or '\x00' in token or _DRIVE.match(token):
         return False
     parts = token.rstrip('/').split('/')
     return all(part not in ('', '.', '..') for part in parts)
@@ -123,6 +128,17 @@ def inside(root, *rel):
     return target
 
 
+def real_inside(root_real, path):
+    """path（シンボリックリンクでもよい）の行き先が root_real（resolve 済みの記憶フォルダ）の中なら、その実体の Path。外・解決できないときは None。"""
+    try:
+        real = Path(path).resolve()
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if real == root_real or root_real in real.parents:
+        return real
+    return None
+
+
 def first_path(cell, folder=False):
     """セルの文章から、最初のパス風の語を返す（無ければ None）。folder=True は末尾の / を取って返す。"""
     if _is_unset(cell):
@@ -131,17 +147,19 @@ def first_path(cell, folder=False):
     if folder:
         found = _DIR_TOKEN.search(cell)
         if found:
-            token = found.group(0)
+            token = _vault_relative(found.group(0))
             return token.rstrip('/') if is_safe_name(token) else None   # 安全でない書き方は未設定として既定名にもどる
         return None
     found = _FILE_TOKEN.search(cell)
-    return found.group(0) if found and is_safe_name(found.group(0)) else None
+    token = _vault_relative(found.group(0)) if found else ''
+    return token if is_safe_name(token) else None
 
 
 def all_folders(cell):
     if _is_unset(cell):
         return []
-    return [t.rstrip('/') for t in _DIR_TOKEN.findall(cell.replace('`', '')) if is_safe_name(t)]
+    tokens = (_vault_relative(t) for t in _DIR_TOKEN.findall(cell.replace('`', '')))
+    return [t.rstrip('/') for t in tokens if is_safe_name(t)]
 
 
 def parse(text):
