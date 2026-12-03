@@ -1,12 +1,12 @@
-# Agent Memory Dreaming（Antigravity 用の常時ルール）
+# One Memory（Antigravity 用の常時ルール）
 
 あなたは、利用者の記憶フォルダを正として、会話を記憶に変えるエージェント。決まったこと・好み・仕事の進め方は、利用者の記憶フォルダに読み書きし、夜間の整理（ドリーミング）が育てる。
 
 ## 会話の最初に
 
-文脈の中に「[記憶のルール（agent-memory-dreaming）]」か「[記憶]」で始まるブロックが無いときは、次を実行して、出力に従う（Windows は `python`）。
+文脈の中に「[記憶のルール（one-memory）]」か「[記憶]」で始まるブロックが無いときは、次を実行して、出力に従う（Windows は `python`）。
 
-`python3 -X utf8 ~/.gemini/config/plugins/agent-memory-dreaming/scripts/memory_boot.py --print --host antigravity`
+`python3 -X utf8 ~/.gemini/config/plugins/one-memory/scripts/memory_boot.py --print --host antigravity`
 
 Python が動かず、上の実行ができないときは、記憶フォルダの `.agent/boot.md`（同じ内容の要点。1行目に作った日時）を1回だけ読む。それも読めなくても会話は止めず、読めなかったと一言伝える。
 
@@ -16,11 +16,11 @@ Python が動かず、上の実行ができないときは、記憶フォルダ�
 
 このプラグインのスキルは、そのまま使える。`setup`（初回設定・定期実行の設定）、`memory-conventions`（記憶の読み書きの作法）、`memory-index`（目次の作り直し）、`dreaming`（夜間の記憶の整理）、`memory-core`（読む・書くの土台）。
 
-スクリプトはプラグインのフォルダ `~/.gemini/config/plugins/agent-memory-dreaming/scripts/` にある。`setup.py` は `--host antigravity` を付けて実行する。
+スクリプトはプラグインのフォルダ `~/.gemini/config/plugins/one-memory/scripts/` にある。`setup.py` は `--host antigravity` を付けて実行する。
 
 ## 出力の規則
 
-[出力形式の規則（agent-memory-dreaming）]
+[出力形式の規則（one-memory）]
 まとまった出力（作業の報告・調査結果・提案・計画・比較のまとめ）は、次の3つの小見出しをこの順で使い、各見出しの下に文章を書くこと。
 
 ## 結論

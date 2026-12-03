@@ -15,7 +15,7 @@
 - 台帳（ledger/。端末ごとの追記だけのファイル。複数のPCで同期フォルダを使うときの、同期の競合よけ）: 新しい記憶フォルダには作る。
   既存の記憶フォルダには作らない（今までどおり動く）。`--ledger on` で作れる（既存のフォルダにも）。`--ledger off` で、新しいフォルダにも作らない。
 - templates/ の雛形（直下のファイルと diary/・profile/・work/・research/・archive/ の README）は、記憶フォルダに無いものだけ作る。既存のファイルは上書きしない。
-- --claude-autoload は、これだけを行う（記憶フォルダの設定は触らない）。起動役 scripts/boot_launcher.py を ~/.claude/agent-memory-dreaming/boot.py
+- --claude-autoload は、これだけを行う（記憶フォルダの設定は触らない）。起動役 scripts/boot_launcher.py を ~/.claude/one-memory/boot.py
   （CLAUDE_CONFIG_DIR があればその下）に写し、利用者の Claude 設定 settings.json の hooks.SessionStart に1件足す。何度実行しても1件のまま、
   他の設定は変えない。最初の1回だけ元を settings.json.bak に残す。off で外す。
   プラグインをキャッシュの外（クローン・シンボリックリンク）に入れているときは、起動役が探せないので、フックに WORK_AGENT_ROOT=<プラグインの場所> を付けて登録する。プラグイン本体には、Claude Code のフックを置かない。
@@ -397,7 +397,8 @@ def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, inp
 
 # --- Claude Code: 会話の始めの自動読み込み（利用者の settings.json に登録する。任意） ---
 LAUNCHER_SOURCE = ROOT / 'scripts' / 'boot_launcher.py'
-AUTOLOAD_DIR_NAME = 'agent-memory-dreaming'
+AUTOLOAD_DIR_NAME = 'one-memory'
+OLD_AUTOLOAD_DIR_NAME = 'agent-memory-dreaming'  # 0.4.x までの名前。既存の登録を見分けて新しい名前に置き換える
 AUTOLOAD_FILE_NAME = 'boot.py'
 
 
@@ -460,7 +461,18 @@ def autoload_command(script, root=None, python_exe=None):
 
 def is_autoload_command(command):
     text = str(command).replace('\\', '/')
-    return AUTOLOAD_DIR_NAME + '/' + AUTOLOAD_FILE_NAME in text
+    return any(d + '/' + AUTOLOAD_FILE_NAME in text for d in (AUTOLOAD_DIR_NAME, OLD_AUTOLOAD_DIR_NAME))
+
+
+def _remove_old_launcher(config_dir=None):
+    base = Path(config_dir) if config_dir else claude_config_dir()
+    old = base / OLD_AUTOLOAD_DIR_NAME / AUTOLOAD_FILE_NAME
+    if old.is_file():
+        try:
+            old.unlink()
+            old.parent.rmdir()
+        except OSError:
+            pass
 
 
 def _read_settings(path):
@@ -544,6 +556,7 @@ def enable_autoload(config_dir=None, out=print):
     else:
         groups.append({'hooks': [{'type': 'command', 'command': command, 'timeout': 5}]})
     _write_settings(settings, data)
+    _remove_old_launcher(config_dir)
     out('会話の始めに記憶フォルダの要点を自動で読み込む設定を登録しました（Claude Code。新しい会話から効きます）: %s' % settings)
     return script
 
@@ -572,6 +585,7 @@ def disable_autoload(config_dir=None, out=print):
             script.parent.rmdir()
         except OSError:
             pass
+    _remove_old_launcher(config_dir)
     out('自動読み込みの登録を外しました: %s' % settings if removed else '自動読み込みは登録されていませんでした')
     return removed
 

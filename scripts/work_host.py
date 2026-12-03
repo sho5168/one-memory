@@ -49,15 +49,17 @@ def plugin_dirs(host=None):
     """このプラグインが入っていそうな場所の候補（存在するものだけ。新しい版が後ろ）。"""
     host = _check(host)
     if host == 'antigravity':
-        found = [Path.home() / '.gemini' / 'config' / 'plugins' / 'agent-memory-dreaming']
+        found = [Path.home() / '.gemini' / 'config' / 'plugins' / n for n in ('one-memory', 'agent-memory-dreaming')]
     elif host == 'cursor':
-        found = [Path.home() / '.cursor' / 'plugins' / 'local' / 'agent-memory-dreaming']
+        found = [Path.home() / '.cursor' / 'plugins' / 'local' / n for n in ('one-memory', 'agent-memory-dreaming')]
     else:
         if host == 'codex':
             base = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
         else:
             base = home(host)
-        found = sorted((base / 'plugins' / 'cache' / 'agent-memory-dreaming' / 'agent-memory-dreaming').glob('*'))
+        found = []
+        for n in ('agent-memory-dreaming', 'one-memory'):  # 旧名を先に、新名を後ろ（新しい版が後ろ）
+            found += sorted((base / 'plugins' / 'cache' / n / n).glob('*'))
     return [p for p in found if p.is_dir()]
 
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Agent Memory Dreaming のインストーラ（macOS / Linux）。
+# One Memory のインストーラ（macOS / Linux）。
 #
-#   curl -fsSL https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/sho5168/one-memory/main/install.sh | bash
 #   bash install.sh [--local] [--vault PATH] [--connector 説明] [--host claude-code|antigravity|codex|cursor] [--yes] [--overwrite-config] [--no-doctor] [--no-autoload]
 #
 # やること: 入口（既定は Claude Code。--host で Antigravity・Codex・Cursor も選べる）にプラグインを入れる（入っていれば更新）→ 初回設定（scripts/setup.py）→ 点検（scripts/doctor.py）。
 # sudo は使わない。記憶フォルダの場所は利用者が決める。
 set -euo pipefail
 
-REPO="sho5168/agent-memory-dreaming"
-PLUGIN="agent-memory-dreaming"
+REPO="sho5168/one-memory"
+PLUGIN="one-memory"
 PLUGIN_ID="${PLUGIN}@${PLUGIN}"
 
 say() { printf '%s\n' "$*"; }
@@ -282,7 +282,7 @@ case "$HOST" in
   cursor) LABEL="Cursor のプラグイン"; OPEN="Cursor を再起動して（または Developer: Reload Window を実行して、新しいチャットを始める）" ;;
   *) LABEL="Claude Code のプラグイン"; OPEN="Claude Code を開いて（端末で claude）" ;;
 esac
-say "入れたもの: Agent Memory Dreaming v${VERSION}（${LABEL}）"
+say "入れたもの: One Memory v${VERSION}（${LABEL}）"
 say "プラグインの場所: $PLUGIN_DIR"
 say "記憶フォルダ: $VAULT_TEXT"
 say "もう一度点検: $PY -X utf8 \"$PLUGIN_DIR/scripts/doctor.py\" --host $HOST"

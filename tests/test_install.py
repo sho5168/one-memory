@@ -79,7 +79,7 @@ class InstallScripts(unittest.TestCase):
             done = subprocess.run([bash, str(ROOT / 'install.sh'), '--local', '--host', 'cursor', '--vault', str(Path(folder) / 'v'),
                                    '--yes', '--no-doctor'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=120)
             self.assertEqual(done.returncode, 0, done.stderr.decode('utf-8', 'replace'))
-            target = Path(folder) / '.cursor' / 'plugins' / 'local' / 'agent-memory-dreaming'
+            target = Path(folder) / '.cursor' / 'plugins' / 'local' / 'one-memory'
             self.assertTrue((target / '.cursor-plugin' / 'plugin.json').is_file())
             self.assertFalse((Path(folder) / '.claude').exists())
 
@@ -200,8 +200,8 @@ class ReadmeAndDocs(unittest.TestCase):
     def test_english_readme_mirrors_the_install_commands(self):
         ja = (ROOT / 'README.md').read_text(encoding='utf-8')
         en = (ROOT / 'README.en.md').read_text(encoding='utf-8')
-        for command in ('/plugin marketplace add sho5168/agent-memory-dreaming', 'codex plugin add agent-memory-dreaming@agent-memory-dreaming',
-                        'agy plugin install https://github.com/sho5168/agent-memory-dreaming', 'gemini extensions install'):
+        for command in ('/plugin marketplace add sho5168/one-memory', 'codex plugin add one-memory@one-memory',
+                        'agy plugin install https://github.com/sho5168/one-memory', 'gemini extensions install'):
             self.assertIn(command, ja)
             self.assertIn(command, en)
         self.assertIn('[日本語](README.md) | [English](README.en.md)', ja)

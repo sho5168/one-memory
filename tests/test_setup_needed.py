@@ -42,29 +42,29 @@ class Boot(unittest.TestCase):
 
     def test_unconfigured_asks_to_start_setup(self):
         text = self.claude_context()  # 設定ファイルが無い
-        for phrase in ('まだ決まっていません', 'agent-memory-dreaming:setup', 'あとで', '尋ねる'):
+        for phrase in ('まだ決まっていません', 'one-memory:setup', 'あとで', '尋ねる'):
             self.assertIn(phrase, text)
         self.assertIn('結論', text)  # 出力形式の規則も入る
 
     def test_other_formats_and_print_carry_the_hint(self):
         for fmt, key in (('cursor', 'additional_context'),):
             out = json.loads(self.run_boot(args=['--format', fmt]))
-            self.assertIn('agent-memory-dreaming:setup', out[key])
+            self.assertIn('one-memory:setup', out[key])
         out = json.loads(self.run_boot(args=['--format', 'antigravity']))
-        self.assertIn('agent-memory-dreaming:setup', out['injectSteps'][0]['systemMessage']['systemMessage'])
-        self.assertIn('agent-memory-dreaming:setup', self.run_boot(args=['--print'], stdin=''))
+        self.assertIn('one-memory:setup', out['injectSteps'][0]['systemMessage']['systemMessage'])
+        self.assertIn('one-memory:setup', self.run_boot(args=['--print'], stdin=''))
         codex = json.loads(self.run_boot(stdin=json.dumps({'hookEventName': 'SessionStart'}), host='codex'))
-        self.assertIn('agent-memory-dreaming:setup', codex['hookSpecificOutput']['additionalContext'])
+        self.assertIn('one-memory:setup', codex['hookSpecificOutput']['additionalContext'])
 
     def test_vault_folder_without_settings_file_counts_as_not_set_up(self):
         vault = self.base / 'v'
         vault.mkdir()
-        self.assertIn('agent-memory-dreaming:setup', self.claude_context({'vault': str(vault)}))
+        self.assertIn('one-memory:setup', self.claude_context({'vault': str(vault)}))
 
     def test_configured_but_unreachable_does_not_suggest_setup(self):
         text = self.claude_context({'vault': str(self.base / 'offline-drive' / 'memory')})
         self.assertIn('開けません', text)
-        self.assertNotIn('agent-memory-dreaming:setup', text)
+        self.assertNotIn('one-memory:setup', text)
         self.assertNotIn('尋ねる', text)
 
     def test_configured_boots_normally(self):
@@ -75,17 +75,17 @@ class Boot(unittest.TestCase):
         text = self.claude_context({'vault': str(vault)})
         self.assertIn('[記憶フォルダ]', text)
         self.assertIn('テスト決定', text)
-        self.assertNotIn('agent-memory-dreaming:setup', text)
+        self.assertNotIn('one-memory:setup', text)
 
     def test_legacy_settings_name_counts_as_set_up(self):
         vault = self.base / 'v'
         vault.mkdir()
         (vault / '設定.md').write_text('# 設定\n', encoding='utf-8')
-        self.assertNotIn('agent-memory-dreaming:setup', self.claude_context({'vault': str(vault)}))
+        self.assertNotIn('one-memory:setup', self.claude_context({'vault': str(vault)}))
 
     def test_connector_counts_as_set_up(self):
         text = self.claude_context({'vault_access': 'connector', 'vault_hint': 'Google Drive の AgentMemory/'})
-        self.assertNotIn('agent-memory-dreaming:setup', text)
+        self.assertNotIn('one-memory:setup', text)
 
 
 class PluginHook(unittest.TestCase):
@@ -108,7 +108,7 @@ class PluginHook(unittest.TestCase):
             versions.add(json.loads((ROOT / relative).read_text(encoding='utf-8'))['version'])
         market = json.loads((ROOT / '.claude-plugin' / 'marketplace.json').read_text(encoding='utf-8'))
         versions.add(market['plugins'][0]['version'])
-        self.assertEqual(versions, {'0.4.2'})
+        self.assertEqual(versions, {'0.5.0'})
 
 
 if __name__ == '__main__':

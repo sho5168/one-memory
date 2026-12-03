@@ -1,6 +1,6 @@
-# Agent Memory Dreaming
+# One Memory
 
-[![tests](https://github.com/sho5168/agent-memory-dreaming/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/agent-memory-dreaming/actions/workflows/ci.yml)
+[![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [日本語](README.md) | [English](README.en.md)
@@ -47,17 +47,17 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 ### Claude Code
 
 ```
-/plugin marketplace add sho5168/agent-memory-dreaming
-/plugin install agent-memory-dreaming@agent-memory-dreaming
+/plugin marketplace add sho5168/one-memory
+/plugin install one-memory@one-memory
 ```
 
-Claude Code を開き直す。初回設定がまだなら、会話の最初にエージェントが「記憶フォルダの設定をいま始めますか」と尋ねるので、「はい」と答えるだけで始まる（「**設定を始める**」や `/agent-memory-dreaming:start` を自分で打ってもよい）。記憶フォルダの場所を選ぶと、フォルダと最初のファイルが作られる。「あとで」と答えれば、その会話では勧められない（次の会話でまた尋ねる）。会話の始めに記憶フォルダの要点を読み込むのは、プラグイン自身のフック（`hooks/hooks.json`）が行うので、あなたの Claude 設定（`~/.claude/settings.json`）には何も足さない。設定済みなのにフォルダを開けないとき（クラウドの同期前など）は、開けないことだけ伝え、設定は勧めない。
+Claude Code を開き直す。初回設定がまだなら、会話の最初にエージェントが「記憶フォルダの設定をいま始めますか」と尋ねるので、「はい」と答えるだけで始まる（「**設定を始める**」や `/one-memory:start` を自分で打ってもよい）。記憶フォルダの場所を選ぶと、フォルダと最初のファイルが作られる。「あとで」と答えれば、その会話では勧められない（次の会話でまた尋ねる）。会話の始めに記憶フォルダの要点を読み込むのは、プラグイン自身のフック（`hooks/hooks.json`）が行うので、あなたの Claude 設定（`~/.claude/settings.json`）には何も足さない。設定済みなのにフォルダを開けないとき（クラウドの同期前など）は、開けないことだけ伝え、設定は勧めない。
 
 ### Codex
 
 ```
-codex plugin marketplace add sho5168/agent-memory-dreaming
-codex plugin add agent-memory-dreaming@agent-memory-dreaming
+codex plugin marketplace add sho5168/one-memory
+codex plugin add one-memory@one-memory
 ```
 
 アプリでは `/plugins` から同じマーケットプレイスを追加する。セッション開始のフック（`hooks/codex.json`）は、`/hooks` で1度「信頼する」と答えたときだけ働く。信頼しないときは、エージェントが `memory_boot.py --print --host codex` を自分で実行して読む。
@@ -65,9 +65,9 @@ codex plugin add agent-memory-dreaming@agent-memory-dreaming
 ### Antigravity
 
 ```
-agy plugin install https://github.com/sho5168/agent-memory-dreaming
+agy plugin install https://github.com/sho5168/one-memory
 # agy が無いとき
-git clone https://github.com/sho5168/agent-memory-dreaming ~/.gemini/config/plugins/agent-memory-dreaming
+git clone https://github.com/sho5168/one-memory ~/.gemini/config/plugins/one-memory
 ```
 
 アプリを開き直す。セッション開始のフックは直下の `hooks.json`、常時ルールは `rules/AGENTS.md`。
@@ -75,7 +75,7 @@ git clone https://github.com/sho5168/agent-memory-dreaming ~/.gemini/config/plug
 ### Cursor
 
 ```
-git clone https://github.com/sho5168/agent-memory-dreaming ~/.cursor/plugins/local/agent-memory-dreaming
+git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memory
 ```
 
 Cursor を開き直す（または「Developer: Reload Window」）。セッション開始のフックは `hooks/cursor.json`。
@@ -83,7 +83,7 @@ Cursor を開き直す（または「Developer: Reload Window」）。セッシ�
 ### Gemini CLI
 
 ```
-gemini extensions install https://github.com/sho5168/agent-memory-dreaming
+gemini extensions install https://github.com/sho5168/one-memory
 ```
 
 Gemini CLI にはフックが無いので、`GEMINI.md` に従って会話の最初に自分で記憶を読む。会話ログの拾い直しは使えない。
@@ -94,10 +94,10 @@ Gemini CLI にはフックが無いので、`GEMINI.md` に従って会話の最
 
 ```
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sho5168/one-memory/main/install.sh | bash
 
 # Windows（PowerShell）
-irm https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 ```
 
 前提は Python 3.9 以上と、入れる入口のコマンド。`--host antigravity|codex|cursor` で入口を選ぶ（Windows は `-Entrance`）。クローン済みなら `--local`。対話なしなら `--vault <パス> --yes`。管理者権限は使わない。クラウドの使い捨て環境は [docs/cloud.md](docs/cloud.md)。
@@ -158,12 +158,25 @@ python3 -X utf8 scripts/doctor.py          # --host antigravity など、--json 
 python3 -X utf8 scripts/vault_check.py     # 記憶フォルダの構造の点検（読み取り専用）
 ```
 
+## 旧名（agent-memory-dreaming）からの移行
+
+0.5.0 で名前を One Memory（`one-memory`）に変えた。古い名前のプラグインを外してから入れ直す。記憶フォルダと設定（`~/.work-agent/config.json`）はそのまま使える。
+
+```
+/plugin uninstall agent-memory-dreaming@agent-memory-dreaming
+/plugin marketplace remove agent-memory-dreaming
+/plugin marketplace add sho5168/one-memory
+/plugin install one-memory@one-memory
+```
+
+GitHub のリポジトリ名も変わったが、古い URL は自動で新しい URL に転送される。
+
 ## やめるとき
 
 ```
 # 0.1.x で自動読み込みを登録したときは、先に外す（0.2.0 以降は登録不要）
-python3 -X utf8 ~/.claude/plugins/cache/agent-memory-dreaming/agent-memory-dreaming/<版>/scripts/setup.py --claude-autoload off
-claude plugin uninstall agent-memory-dreaming@agent-memory-dreaming
+python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<版>/scripts/setup.py --claude-autoload off
+claude plugin uninstall one-memory@one-memory
 ```
 
 記憶フォルダと設定ファイル（`~/.work-agent/config.json`）は消えない。

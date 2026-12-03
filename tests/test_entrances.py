@@ -99,8 +99,8 @@ class HookFiles(unittest.TestCase):
 
     def test_antigravity_hooks_json(self):
         data = load('hooks.json')
-        self.assertEqual(list(data), ['agent-memory-dreaming'])
-        entries = data['agent-memory-dreaming']['SessionStart']
+        self.assertEqual(list(data), ['one-memory'])
+        entries = data['one-memory']['SessionStart']
         self.assertTrue(entries)
         for entry in entries:
             self.assertEqual(entry['type'], 'command')
@@ -142,8 +142,8 @@ class AntigravityRules(unittest.TestCase):
         text = (ROOT / 'rules' / 'AGENTS.md').read_text(encoding='utf-8')
         self.assertIn(output_format.INSTRUCTION, text)
         self.assertLessEqual(len(text), 3500)
-        for phrase in ('[記憶のルール（agent-memory-dreaming）]', 'memory_boot.py --print --host antigravity', '--host antigravity',
-                       '~/.gemini/config/plugins/agent-memory-dreaming/scripts/', '守ること'):
+        for phrase in ('[記憶のルール（one-memory）]', 'memory_boot.py --print --host antigravity', '--host antigravity',
+                       '~/.gemini/config/plugins/one-memory/scripts/', '守ること'):
             self.assertIn(phrase, text)
         for name in ('setup', 'dreaming', 'memory-conventions', 'memory-core'):
             self.assertIn(name, text)
@@ -224,16 +224,16 @@ class WorkHostEntrances(unittest.TestCase):
 
     def test_plugin_dirs_per_host(self):
         self.assertEqual(work_host.plugin_dirs('antigravity'), [])
-        folder = self.home / '.gemini' / 'config' / 'plugins' / 'agent-memory-dreaming'
+        folder = self.home / '.gemini' / 'config' / 'plugins' / 'one-memory'
         folder.mkdir(parents=True)
         self.assertEqual(work_host.plugin_dirs('antigravity'), [folder])
         os.environ['CODEX_HOME'] = str(self.home / 'cx')
-        cache = self.home / 'cx' / 'plugins' / 'cache' / 'agent-memory-dreaming' / 'agent-memory-dreaming' / '0.8.0'
+        cache = self.home / 'cx' / 'plugins' / 'cache' / 'one-memory' / 'one-memory' / '0.8.0'
         cache.mkdir(parents=True)
         self.assertEqual(work_host.plugin_dirs('codex'), [cache])
         self.assertEqual(work_host.plugin_dirs('claude-code'), [])
         self.assertEqual(work_host.plugin_dirs('cursor'), [])
-        local = self.home / '.cursor' / 'plugins' / 'local' / 'agent-memory-dreaming'
+        local = self.home / '.cursor' / 'plugins' / 'local' / 'one-memory'
         local.mkdir(parents=True)
         self.assertEqual(work_host.plugin_dirs('cursor'), [local])
 
@@ -273,9 +273,9 @@ class SetupAndDoctor(unittest.TestCase):
             self.assertFalse(items['plugin']['ok'])
             self.assertIn('agy plugin install', items['plugin']['hint'])
             self.assertNotIn('claude', items)
-            target = Path(folder) / '.gemini' / 'config' / 'plugins' / 'agent-memory-dreaming' / '.antigravity-plugin'
+            target = Path(folder) / '.gemini' / 'config' / 'plugins' / 'one-memory' / '.antigravity-plugin'
             target.mkdir(parents=True)
-            (target / 'plugin.json').write_text(json.dumps({'name': 'agent-memory-dreaming', 'version': '9.9.9'}), encoding='utf-8')
+            (target / 'plugin.json').write_text(json.dumps({'name': 'one-memory', 'version': '9.9.9'}), encoding='utf-8')
             result = json.loads(run([SCRIPTS / 'doctor.py', '--host', 'antigravity', '--json'], '', env).stdout.decode('utf-8'))
             items = {i['key']: i for i in result['items']}
             self.assertTrue(items['plugin']['ok'])
@@ -299,9 +299,9 @@ class SetupAndDoctor(unittest.TestCase):
             self.assertIn('.cursor/plugins/local', items['plugin']['hint'])
             self.assertNotIn('claude', items)
             self.assertNotIn('Claude Code', items['plugin']['hint'])
-            target = Path(folder) / '.cursor' / 'plugins' / 'local' / 'agent-memory-dreaming' / '.cursor-plugin'
+            target = Path(folder) / '.cursor' / 'plugins' / 'local' / 'one-memory' / '.cursor-plugin'
             target.mkdir(parents=True)
-            (target / 'plugin.json').write_text(json.dumps({'name': 'agent-memory-dreaming', 'version': '9.9.9'}), encoding='utf-8')
+            (target / 'plugin.json').write_text(json.dumps({'name': 'one-memory', 'version': '9.9.9'}), encoding='utf-8')
             result = json.loads(run([SCRIPTS / 'doctor.py', '--host', 'cursor', '--json'], '', env).stdout.decode('utf-8'))
             items = {i['key']: i for i in result['items']}
             self.assertTrue(items['plugin']['ok'])

@@ -1,11 +1,11 @@
 {
-  "name": "agent-memory-dreaming",
+  "name": "one-memory",
   "interface": {
-    "displayName": "Agent Memory Dreaming"
+    "displayName": "One Memory"
   },
   "plugins": [
     {
-      "name": "agent-memory-dreaming",
+      "name": "one-memory",
       "source": {
         "source": "local",
         "path": "./"

@@ -1,10 +1,10 @@
-﻿# Agent Memory Dreaming のインストーラ（Windows PowerShell）。
+﻿# One Memory のインストーラ（Windows PowerShell）。
 #
-#   irm https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 #   .\install.ps1 [-Local] [-Vault PATH] [-Connector 説明] [-Entrance claude-code|antigravity|codex|cursor] [-Yes] [-OverwriteConfig] [-NoDoctor] [-NoAutoload]
 #
 # 引数を付けて GitHub から直接実行するとき:
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install.ps1))) -Vault "$HOME\Documents\AgentMemory" -Yes
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1))) -Vault "$HOME\Documents\AgentMemory" -Yes
 #
 # 入口は -Entrance で選ぶ（claude-code が既定。antigravity・codex・cursor も選べる。-Host は PowerShell の自動変数と紛らわしいので使わない。旧名 -HostName も同じ意味）。
 # やること: 入口にプラグインを入れる（入っていれば更新）→ 初回設定（scripts/setup.py）→ 点検（scripts/doctor.py）。
@@ -22,8 +22,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Repo = 'sho5168/agent-memory-dreaming'
-$Plugin = 'agent-memory-dreaming'
+$Repo = 'sho5168/one-memory'
+$Plugin = 'one-memory'
 $PluginId = "$Plugin@$Plugin"
 
 try {
@@ -255,7 +255,7 @@ $Open = 'Claude Code を開いて（PowerShell で claude）'
 if ($Target -eq 'antigravity') { $Label = 'Antigravity のプラグイン'; $Open = 'Antigravity を開いて（アプリを開き直す）' }
 if ($Target -eq 'codex') { $Label = 'Codex のプラグイン'; $Open = 'Codex を開いて（新しい会話を始める）' }
 if ($Target -eq 'cursor') { $Label = 'Cursor のプラグイン'; $Open = 'Cursor を再起動して（または Developer: Reload Window を実行して、新しいチャットを始める）' }
-Say "入れたもの: Agent Memory Dreaming v$Version（$Label）"
+Say "入れたもの: One Memory v$Version（$Label）"
 Say "プラグインの場所: $PluginDir"
 Say "記憶フォルダ: $VaultText"
 Say "もう一度点検: python -X utf8 `"$(Join-Path $Scripts 'doctor.py')`" --host $Target"
