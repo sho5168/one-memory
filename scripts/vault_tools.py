@@ -34,6 +34,10 @@ def today_local():
     return now_local().date()
 
 
+# 旧名。外側のプラグイン（personal-work-agent など）が呼んでいても壊れないよう残す。中身はローカル時刻。
+now_jst = now_local
+today_jst = today_local
+
 
 def parse_date(text):
     return date.fromisoformat(text)
