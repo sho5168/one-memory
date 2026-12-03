@@ -42,6 +42,15 @@
 
 パーツのうち、`skills/dreaming/`（手順書と `references/`）と、夜間の整理が呼ぶ `scripts/` の18本は、[sho5168/memory-dreaming](https://github.com/sho5168/memory-dreaming) の同梱物（入れ子: one-memory ＝ memory-dreaming ＋ それ以外）。**正本は memory-dreaming** で、one-memory 側では直さず `tools/sync_dreaming.py` で写す（`skills/dreaming/UPSTREAM.json` が版と各ファイルのハッシュを持ち、テストが食い違いを見つける）。夜間の整理だけを入れたい人は memory-dreaming を単体で入れる。両方は入れない。
 
+**入れ子は3段**: personal-work-agent ⊃ one-memory ⊃ memory-dreaming。one-memory の記憶の部分（`scripts/*.py` の全部・`skills/` の `memory-core`・`memory-conventions`・`memory-index`・`setup`・`dreaming`・雛形 `templates/`）は、外側のプラグイン（personal-work-agent）が、そのまま写して同梱する。**正本は one-memory**（共有の `scripts/` と `dreaming` は memory-dreaming）で、外側は直さずに `tools/sync_one_memory.py` で写す。3つのうち1つだけ入れる。
+外側のプラグインが自分だけの機能（コネクタ・タスク・分類の追加など）を足したいときは、one-memory へ入れず、外側の `scripts/memory_extension.py` から、小さく汎用の差し込み口だけを使う（契約は memory-dreaming の `docs/extension.md`）。one-memory 自身が持つ差し込み口は次の4つ（`scripts/setup.py`・`doctor.py`）。特定のプラグインの名前や動きは書かない。
+
+- `add_arguments(parser)`・`prepare_setup(args)`: `setup.py` の引数を足す・検査し、設定ファイルを書いたあとに呼ぶ処理を渡す
+- `starter_folders(names)`・`starter_text(template_name, text, names)`・`VAULT_FOLDER_NAME`: 新しい記憶フォルダに作るフォルダ・写す雛形の本文の加工・既定のフォルダ名
+- `doctor_items(host)`: doctor の点検項目を足す
+
+プラグインの名前（文脈の見出し・`<名前>:setup`・doctor が見るプラグイン ID・導入先）は、書かずに `.claude-plugin/plugin.json` の `name` から読む（`scripts/plugin_identity.py`）。
+
 ## 正本の置き場
 
 - 記憶と利用者の設定：利用者の記憶フォルダ（このリポジトリには置かない）

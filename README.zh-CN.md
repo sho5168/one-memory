@@ -38,7 +38,7 @@
 
 ## 与 memory-dreaming 的关系（嵌套）
 
-![示意图：one-memory 内置了 memory-dreaming（dreaming 技能和共用脚本）。memory-dreaming 是原本，通过 tools/sync_dreaming.py 同步进来](docs/images/nested.svg)
+![嵌套关系：personal-work-agent 包含 one-memory，one-memory 又包含 memory-dreaming（dreaming 技能和共用脚本）。正本在内层仓库，通过 sync_dreaming.py 和 sync_one_memory.py 向外同步。三者只装其一](docs/images/nested.svg)
 
 | 用法 | 安装哪个 |
 |---|---|
@@ -46,6 +46,7 @@
 | 只用夜间整理（记忆文件夹用其他方式准备） | 只装 [memory-dreaming](https://github.com/sho5168/memory-dreaming) |
 
 - **不要两个都装。** 同名的 `dreaming` 会出现两个。如果两个都装了，请卸载 memory-dreaming
+- **再往外还有 personal-work-agent**（personal-work-agent ⊃ one-memory ⊃ memory-dreaming，三层）。personal-work-agent 原样内置了 one-memory 的记忆部分。三者只装其一。**正本是 one-memory**（共用脚本和 `dreaming` 来自 memory-dreaming），personal-work-agent 不直接修改，而是用 `tools/sync_one_memory.py` 同步。只属于外层的功能，通过少量扩展点（`scripts/memory_extension.py`，约定见 memory-dreaming 的 `docs/extension.md`）添加
 - **原本是 memory-dreaming。** `dreaming` 和共用脚本请在那边修改，再用 `python tools/sync_dreaming.py --from <memory-dreaming 的路径>` 复制过来。直接在 one-memory 这边修改的话，测试（`tests/test_dreaming_vendor.py`）会失败
 - 复制过来的版本和每个文件的哈希值保存在 `skills/dreaming/UPSTREAM.json` 中。用 `--check` 只检查差异
 

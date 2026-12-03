@@ -38,7 +38,7 @@ Claude Code, Codex, Cursor, Antigravity의 플러그인으로, 그리고 Gemini 
 
 ## memory-dreaming과의 관계(중첩)
 
-![그림: one-memory가 memory-dreaming(dreaming 스킬과 공통 스크립트)을 포함하는 중첩 구조. 원본은 memory-dreaming이며 tools/sync_dreaming.py로 복사해 온다](docs/images/nested.svg)
+![중첩 관계: personal-work-agent가 one-memory를, one-memory가 memory-dreaming(dreaming 스킬과 공용 스크립트)을 포함. 원본은 안쪽 저장소이며 sync_dreaming.py와 sync_one_memory.py로 바깥쪽에 복사. 셋 중 하나만 설치](docs/images/nested.svg)
 
 | 사용 방법 | 설치할 것 |
 |---|---|
@@ -46,6 +46,7 @@ Claude Code, Codex, Cursor, Antigravity의 플러그인으로, 그리고 Gemini 
 | 밤 정리만 사용(기억 폴더는 다른 방법으로 준비) | [memory-dreaming](https://github.com/sho5168/memory-dreaming)만 |
 
 - **둘 다 설치하지 않습니다.** 같은 이름의 `dreaming`이 둘 나란히 놓입니다. 둘 다 설치되어 있다면 memory-dreaming을 제거하세요
+- **더 바깥에는 personal-work-agent가 있습니다**(personal-work-agent ⊃ one-memory ⊃ memory-dreaming, 3단). personal-work-agent는 one-memory의 기억 부분을 그대로 포함합니다. 셋 중 하나만 설치하세요. **원본은 one-memory**(공용 스크립트와 `dreaming`은 memory-dreaming)이며, personal-work-agent 쪽에서는 고치지 않고 `tools/sync_one_memory.py`로 복사합니다. 바깥쪽에만 있는 기능은 작은 확장 지점(`scripts/memory_extension.py`, 규약은 memory-dreaming의 `docs/extension.md`)으로 추가합니다
 - **원본은 memory-dreaming입니다.** `dreaming`과 공통 스크립트는 그쪽에서 고치고, `python tools/sync_dreaming.py --from <memory-dreaming의 경로>`로 복사합니다. one-memory 쪽에서 직접 고치면 테스트(`tests/test_dreaming_vendor.py`)가 실패합니다
 - 복사한 버전과 각 파일의 해시는 `skills/dreaming/UPSTREAM.json`에 남습니다. `--check`로 차이만 확인할 수 있습니다
 

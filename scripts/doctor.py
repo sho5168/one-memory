@@ -17,6 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import memory_hooks
+import plugin_identity
 import setup
 import vault_names
 import vault_settings
@@ -24,8 +26,10 @@ import work_config
 import work_host
 
 ROOT = Path(__file__).resolve().parent.parent
-PLUGIN_ID = 'one-memory@one-memory'
-OLD_PLUGIN_ID = 'agent-memory-dreaming@agent-memory-dreaming'  # 旧名（0.4.x まで）。入っていれば入っているとみなす
+NAME = plugin_identity.name()                       # このスクリプトを入れているプラグインの名前（plugin.json から読む）
+PLUGIN_ID = plugin_identity.plugin_id()
+ACCEPTED_IDS = plugin_identity.accepted_ids()       # 旧名で入っていれば入っているとみなす（one-memory の agent-memory-dreaming など）
+REPO = plugin_identity.repo() or ('sho5168/' + NAME)
 MIN_PYTHON = (3, 9)
 SETUP_COMMAND = 'python3 -X utf8 "%s"' % (ROOT / 'scripts' / 'setup.py')
 
@@ -67,7 +71,7 @@ def installed_plugin(claude_path):
     except ValueError:
         return None
     for entry in data if isinstance(data, list) else []:
-        if isinstance(entry, dict) and entry.get('id') in (PLUGIN_ID, OLD_PLUGIN_ID):
+        if isinstance(entry, dict) and entry.get('id') in ACCEPTED_IDS:
             return {'version': str(entry.get('version') or ''), 'path': str(entry.get('readFromFolder') or entry.get('installPath') or ''),
                     'enabled': entry.get('enabled') is not False}
     return None
@@ -79,7 +83,7 @@ def check_plugin(claude_path):
     info = installed_plugin(claude_path)
     if info is None:
         return item('plugin', 'プラグインが入っている', False, '',
-                    'claude plugin marketplace add sho5168/one-memory && claude plugin install %s' % PLUGIN_ID)
+                    'claude plugin marketplace add %s && claude plugin install %s' % (REPO, PLUGIN_ID))
     if not info['enabled']:
         return item('plugin', 'プラグインが入っている', False, 'v%s（無効）' % info['version'], 'claude plugin enable %s' % PLUGIN_ID)
     return item('plugin', 'プラグインが入っている', True, 'v%s' % info['version'])
@@ -269,12 +273,12 @@ def check_autoload(config_dir=None):
     return item('autoload', label, not problems, '、'.join(problems), AUTOLOAD_FIX)
 
 
-ANTIGRAVITY_PLUGIN_DIR = '~/.gemini/config/plugins/one-memory'
-ANTIGRAVITY_FIX = ('agy plugin install https://github.com/sho5168/one-memory'
-                   '（agy が無ければ git clone https://github.com/sho5168/one-memory %s）。入れたあとアプリを開き直す'
-                   % ANTIGRAVITY_PLUGIN_DIR)
-CODEX_FIX = ('codex plugin marketplace add sho5168/one-memory && codex plugin add %s'
-             '（アプリなら /plugins から）。入れたあと新しい会話を開く' % PLUGIN_ID)
+ANTIGRAVITY_PLUGIN_DIR = '~/.gemini/config/plugins/' + NAME
+ANTIGRAVITY_FIX = ('agy plugin install https://github.com/%s'
+                   '（agy が無ければ git clone https://github.com/%s %s）。入れたあとアプリを開き直す'
+                   % (REPO, REPO, ANTIGRAVITY_PLUGIN_DIR))
+CODEX_FIX = ('codex plugin marketplace add %s && codex plugin add %s'
+             '（アプリなら /plugins から）。入れたあと新しい会話を開く' % (REPO, PLUGIN_ID))
 
 
 def check_antigravity_plugin():
@@ -291,10 +295,10 @@ def check_antigravity_plugin():
     return item('plugin', label, False, '', ANTIGRAVITY_FIX)
 
 
-CURSOR_PLUGIN_DIR = '~/.cursor/plugins/local/one-memory'
-CURSOR_FIX = ('git clone https://github.com/sho5168/one-memory %s'
+CURSOR_PLUGIN_DIR = '~/.cursor/plugins/local/' + NAME
+CURSOR_FIX = ('git clone https://github.com/%s %s'
               '（Cursor はまだ公式の一覧に無いので、ローカルのフォルダに置く）。入れたあと Cursor を再起動するか「Developer: Reload Window」を実行する'
-              % CURSOR_PLUGIN_DIR)
+              % (REPO, CURSOR_PLUGIN_DIR))
 
 
 def check_cursor_plugin():
@@ -324,7 +328,7 @@ def check_codex_plugin(codex_path):
         return item('plugin', label, False, '', 'Codex を入れてから: ' + CODEX_FIX)
     done = run_quiet([codex_path, 'plugin', 'list'])
     text = done.stdout.decode('utf-8', 'replace') if done is not None and done.returncode == 0 else ''
-    lines = [l for l in text.splitlines() if 'one-memory@' in l or 'agent-memory-dreaming@' in l]
+    lines = [l for l in text.splitlines() if any(i in l for i in ACCEPTED_IDS)]
     if not lines:
         return item('plugin', label, False, '', CODEX_FIX)
     lowered = lines[0].lower()
@@ -339,6 +343,14 @@ def check_optional(command, label):
 
 
 def run_checks(host='claude-code'):
+    """点検項目の一覧。外側のプラグインが足す項目（memory_extension.doctor_items）は末尾に付く。"""
+    items = list(_run_checks(host))
+    extra = memory_hooks.call('doctor_items', host)
+    items += [i for i in (extra or []) if isinstance(i, dict) and 'key' in i and 'ok' in i]
+    return items
+
+
+def _run_checks(host='claude-code'):
     if host == 'antigravity':
         return [
             check_python(),

@@ -1,5 +1,5 @@
 {
-  "commit": "ca8218b1ce9126d9737a464e996ddcbab89d9e30",
+  "commit": "fefddb6aa3a1ec4296a8b13c9fe700ef5217fb14",
   "files": {
     "scripts/conflict_merge.py": "68739cc6eb4503bc76b88204d63c9ee02193fa764ca639a98e9d02a420ff42b0",
     "scripts/decisions_rollover.py": "7e96d75a753c062b3c8005d8f0e53406ed09b174316982fdf10dc36ab795370f",
@@ -8,21 +8,23 @@
     "scripts/ledger.py": "7c55d9ec7154ca73778eb287c87a38d09ccf55376cb581fa0137e3347f9d16db",
     "scripts/ledger_fold.py": "cc33ebaa6122b0214a14070023adff867a4df6a3cea89f629bc891a6fe62016f",
     "scripts/memory_append.py": "bc5b6f2fe4271e4651c98f61fa29fc9e77ab258189664032cfb8ccf4d1325bcf",
-    "scripts/memory_boot.py": "f783f30e60237f93d7453280314278fc68039ec6b94bb2d7b394546f13b039fa",
-    "scripts/memory_compile.py": "a54c2b434a44a326790711bb921de3b555ab240a42c510fa4d602ae7bb4e1d5a",
-    "scripts/output_format.py": "6b318bcb708a904b071c43c60b11b2b3b33a06b738aa3aecae8a838a147e174e",
+    "scripts/memory_boot.py": "90818eb24a7698c9117a7b736e63a82037e0e3cdd6fa70ced25bb297b191c3c4",
+    "scripts/memory_compile.py": "319a7ba6aa9fc3289820fe308044cecfc956911c417f452e00ce4797c3bf1c68",
+    "scripts/memory_hooks.py": "d7af60392f5feebca277b63e1a64485b6b96a97a2d67e8826f3d65c5b3d610b3",
+    "scripts/output_format.py": "d9ddaf0299c1b037a03f89d34daae122acdad8a5468890e801550fa2483de37a",
+    "scripts/plugin_identity.py": "bc085234471b4af9b1a5dad8bf1428985b79d6cf5ee9aa9a57fcff1ccc120e39",
     "scripts/storage_roots.py": "3b88a6198d9bc435756a1574cc807864c0161988eab149d5b1772709fc3093c1",
-    "scripts/usage_categories.py": "b8d0c754a98624c8374e21519a8687763ef41ac97dab774f26277ad0540a1ee5",
-    "scripts/vault_check.py": "c72ec2d79ae7f38269ca183081776cf6ee66fd6825544a48897c61c33692e57c",
-    "scripts/vault_names.py": "afc87c235139156a73fa88b8a7d98c2bd8e1e462bdedafd2840f95d981612f8a",
+    "scripts/usage_categories.py": "ed1a1cd5122b75e565fa8b298fa5691c1ee61efdbc986ab65588bdb4563180d4",
+    "scripts/vault_check.py": "06f4805fdc8a596304353b8f00d787252f542abf4253b1aa17b69809b0f2196e",
+    "scripts/vault_names.py": "2001d8c530d86a7d928b488a84ada4b556ec0a943f348ae85b7e848615b7afac",
     "scripts/vault_settings.py": "da7b6b51712fe7fa0fa91d34bf4820f4ed261b68445af6f49b3a929d32fec1bd",
     "scripts/vault_tools.py": "a920064fbe49fe669e6aaf26f63dffb2dbe9cad58cd2e2a16496ff51183aabdd",
-    "scripts/work_config.py": "b766d48b472563c8a8f4efc0e4af438d3137e3ff221d6d4eb801b8c9a27e6b26",
-    "scripts/work_host.py": "f30edbec61b4d624dc5606532fae9a9bee96cdae616b3c473136998da3413ddd",
-    "skills/dreaming/SKILL.md": "4c80f71e5e6f583e6986a5f5a4c33c1cbc47b5fa51d8d2f94234897f4b98aa9b",
+    "scripts/work_config.py": "ff55fc2687466ccd629057bcfef25158ac82b30c1051f55f552b87ac82fdd10e",
+    "scripts/work_host.py": "eef6dce0f8671798eb46c6c617c98e87a9909037ef99855dc0207293d03d181b",
+    "skills/dreaming/SKILL.md": "5e1b66ae52bc4157806ba0fd7ff8bca52bc205fcc8f16b1d61695712ad7c978c",
     "skills/dreaming/references/memory-conventions.md": "c88a0b1d34d6ad5c12ab104c6f98ce9573666a6299e3cbe2938d01631e551900",
     "skills/dreaming/references/memory-index.md": "f7c5062b786ddbd1f6135a9c869fe4cfd10ded14fc713bb267e92fdcbea10111"
   },
   "source": "sho5168/memory-dreaming",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

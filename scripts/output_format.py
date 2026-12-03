@@ -9,7 +9,9 @@ hook can never break a session.
 import json
 import sys
 
-INSTRUCTION = """[出力形式の規則（one-memory）]
+import plugin_identity
+
+INSTRUCTION = """[出力形式の規則（{plugin}）]
 まとまった出力（作業の報告・調査結果・提案・計画・比較のまとめ）は、次の3つの小見出しをこの順で使い、各見出しの下に文章を書くこと。
 
 ## 結論
@@ -21,7 +23,7 @@ INSTRUCTION = """[出力形式の規則（one-memory）]
 ## 次のアクション
 次にやることを、担当（本人／エージェント）と期限・条件つきで。ない場合は省略せず「なし」と書く。
 
-短い質疑応答や雑談には適用しない。見出しの前後に前置きや末尾のまとめを付けない。各見出しは要点だけにし、中身は軽く保つこと。"""
+短い質疑応答や雑談には適用しない。見出しの前後に前置きや末尾のまとめを付けない。各見出しは要点だけにし、中身は軽く保つこと。""".replace('{plugin}', plugin_identity.name())
 
 
 def main():
