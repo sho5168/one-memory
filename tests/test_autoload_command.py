@@ -25,7 +25,7 @@ class Command(unittest.TestCase):
         folder.mkdir(parents=True)
         exe = folder / 'python.exe'
         exe.write_bytes(b'')
-        script = self.base / '.claude' / 'agent-memory-dreaming' / 'boot.py'
+        script = self.base / '.claude' / 'one-memory' / 'boot.py'
         command = setup.autoload_command(script, None, python_exe=str(exe))
         self.assertTrue(command.startswith('"%s" -X utf8 "%s" 2>/dev/null || ' % (exe.as_posix(), script.as_posix())), command)
         for name in ('python3 -X utf8', 'py -3 -X utf8', 'python -X utf8'):
@@ -86,11 +86,11 @@ class DoctorAutoload(unittest.TestCase):
 
     @unittest.skipIf(shutil.which('sh') is None and shutil.which('bash') is None, 'シェルが無い')
     def test_registered_command_with_missing_python_is_reported(self):
-        script = self.config / 'agent-memory-dreaming' / 'boot.py'
+        script = self.config / 'one-memory' / 'boot.py'
         script.parent.mkdir(parents=True)
         script.write_text('print(1)\n', encoding='utf-8')
         missing = self.config / 'gone' / 'python.exe'
-        self.settings('"%s" -X utf8 "%s/agent-memory-dreaming/boot.py" 2>/dev/null || true' % (missing.as_posix(), self.config.as_posix()))
+        self.settings('"%s" -X utf8 "%s/one-memory/boot.py" 2>/dev/null || true' % (missing.as_posix(), self.config.as_posix()))
         found = doctor.check_autoload(self.config)
         self.assertFalse(found['ok'])
         self.assertTrue(found['required'])
@@ -98,7 +98,7 @@ class DoctorAutoload(unittest.TestCase):
         self.assertIn('--claude-autoload off', found['hint'])
 
     def test_missing_launcher_is_reported(self):
-        self.settings('"%s" -X utf8 "%s/agent-memory-dreaming/boot.py" 2>/dev/null || true' % (Path(sys.executable).as_posix(), self.config.as_posix()))
+        self.settings('"%s" -X utf8 "%s/one-memory/boot.py" 2>/dev/null || true' % (Path(sys.executable).as_posix(), self.config.as_posix()))
         found = doctor.check_autoload(self.config)
         self.assertFalse(found['ok'])
 

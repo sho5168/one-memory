@@ -9,7 +9,7 @@ hook can never break a session.
 import json
 import sys
 
-INSTRUCTION = """[出力形式の規則（agent-memory-dreaming）]
+INSTRUCTION = """[出力形式の規則（one-memory）]
 まとまった出力（作業の報告・調査結果・提案・計画・比較のまとめ）は、次の3つの小見出しをこの順で使い、各見出しの下に文章を書くこと。
 
 ## 結論

@@ -29,7 +29,7 @@ class Layout(unittest.TestCase):
     def test_no_plugins_folder_and_single_marketplace_entry(self):
         self.assertFalse((ROOT / 'plugins').exists())
         market = json.loads((ROOT / '.claude-plugin' / 'marketplace.json').read_text(encoding='utf-8'))
-        self.assertEqual([p['name'] for p in market['plugins']], ['agent-memory-dreaming'])
+        self.assertEqual([p['name'] for p in market['plugins']], ['one-memory'])
         self.assertEqual(market['plugins'][0]['source'], './')
         main = json.loads((ROOT / '.claude-plugin' / 'plugin.json').read_text(encoding='utf-8'))
         self.assertEqual(market['plugins'][0]['version'], main['version'])
@@ -89,7 +89,7 @@ class Launcher(unittest.TestCase):
     def test_finds_newest_cached_version(self):
         with tempfile.TemporaryDirectory() as tmp:
             for version, text in (('0.9.0', 'old'), ('0.10.0', 'new')):
-                scripts = Path(tmp) / 'plugins' / 'cache' / 'mk' / 'agent-memory-dreaming' / version / 'scripts'
+                scripts = Path(tmp) / 'plugins' / 'cache' / 'mk' / 'one-memory' / version / 'scripts'
                 scripts.mkdir(parents=True)
                 (scripts / 'memory_boot.py').write_text('print(%r)\n' % text, encoding='utf-8')
             done = self.run_boot({'CLAUDE_CONFIG_DIR': tmp})
@@ -99,7 +99,7 @@ class Launcher(unittest.TestCase):
     def test_finds_marketplace_checkout_only_when_it_is_the_main_plugin(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp) / 'plugins' / 'marketplaces'
-            for folder, name, text in (('a', 'other', 'wrong'), ('b', 'agent-memory-dreaming', 'right')):
+            for folder, name, text in (('a', 'other', 'wrong'), ('b', 'one-memory', 'right')):
                 (base / folder / 'scripts').mkdir(parents=True)
                 (base / folder / '.claude-plugin').mkdir()
                 (base / folder / '.claude-plugin' / 'plugin.json').write_text(json.dumps({'name': name}), encoding='utf-8')
@@ -132,7 +132,7 @@ class AutoloadRegistration(unittest.TestCase):
 
     def test_registers_and_copies_launcher_outside_the_plugin(self):
         script = self.on()
-        self.assertEqual(script, self.config / 'agent-memory-dreaming' / 'boot.py')
+        self.assertEqual(script, self.config / 'one-memory' / 'boot.py')
         self.assertEqual(script.read_text(encoding='utf-8'), LAUNCHER.read_text(encoding='utf-8'))
         hook = self.load()['hooks']['SessionStart'][0]['hooks'][0]
         self.assertEqual(hook['type'], 'command')
@@ -148,7 +148,7 @@ class AutoloadRegistration(unittest.TestCase):
         self.assertIn('WORK_AGENT_ROOT="%s"' % ROOT.resolve().as_posix(), self.session_commands()[0])
         self.assertTrue(self.setup.autoload_status(self.config))
         # キャッシュの中なら付けない
-        inside = self.config / 'plugins' / 'cache' / 'agent-memory-dreaming' / 'agent-memory-dreaming' / '1.0.0'
+        inside = self.config / 'plugins' / 'cache' / 'one-memory' / 'one-memory' / '1.0.0'
         inside.mkdir(parents=True)
         self.assertTrue(self.setup.plugin_findable_by_launcher(self.config, inside))
         self.assertNotIn('WORK_AGENT_ROOT', self.setup.autoload_command(self.config / 'x' / 'boot.py'))
@@ -174,7 +174,7 @@ class AutoloadRegistration(unittest.TestCase):
         self.on()
         self.assertEqual(len(self.session_commands()), 1)
         data = self.load()
-        data['hooks']['SessionStart'][0]['hooks'][0]['command'] = 'python3 "/old/agent-memory-dreaming/boot.py" || true'
+        data['hooks']['SessionStart'][0]['hooks'][0]['command'] = 'python3 "/old/one-memory/boot.py" || true'
         self.settings.write_text(json.dumps(data), encoding='utf-8')
         self.on()
         commands = self.session_commands()
@@ -205,7 +205,7 @@ class AutoloadRegistration(unittest.TestCase):
         self.on()
         self.assertTrue(self.setup.disable_autoload(self.config, out=self.lines.append))
         self.assertEqual(self.load(), original)
-        self.assertFalse((self.config / 'agent-memory-dreaming').exists())
+        self.assertFalse((self.config / 'one-memory').exists())
         self.assertFalse(self.setup.autoload_status(self.config))
         self.assertFalse(self.setup.disable_autoload(self.config, out=self.lines.append))
 

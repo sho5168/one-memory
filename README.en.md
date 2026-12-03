@@ -1,6 +1,6 @@
-# Agent Memory Dreaming
+# One Memory
 
-[![tests](https://github.com/sho5168/agent-memory-dreaming/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/agent-memory-dreaming/actions/workflows/ci.yml)
+[![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [日本語](README.md) | [English](README.en.md)
@@ -45,17 +45,17 @@ After installing, tell the agent "**設定を始める**" ("start setup"; the sk
 **Claude Code**
 
 ```
-/plugin marketplace add sho5168/agent-memory-dreaming
-/plugin install agent-memory-dreaming@agent-memory-dreaming
+/plugin marketplace add sho5168/one-memory
+/plugin install one-memory@one-memory
 ```
 
-Restart Claude Code. If first-time setup has not been done, the agent asks at the start of the conversation whether to begin setup now; just answer yes (you can also say "設定を始める" or run `/agent-memory-dreaming:start`). After you pick a folder it creates the folder and starting files. If you answer "later", it will not push again in that conversation (it asks again in the next one). Loading the memory summary at the start of each conversation is done by the plugin's own hook (`hooks/hooks.json`), so nothing is added to your `~/.claude/settings.json`. If setup was done but the folder cannot be opened (e.g. a cloud drive that has not synced), it only says so and does not suggest setup.
+Restart Claude Code. If first-time setup has not been done, the agent asks at the start of the conversation whether to begin setup now; just answer yes (you can also say "設定を始める" or run `/one-memory:start`). After you pick a folder it creates the folder and starting files. If you answer "later", it will not push again in that conversation (it asks again in the next one). Loading the memory summary at the start of each conversation is done by the plugin's own hook (`hooks/hooks.json`), so nothing is added to your `~/.claude/settings.json`. If setup was done but the folder cannot be opened (e.g. a cloud drive that has not synced), it only says so and does not suggest setup.
 
 **Codex**
 
 ```
-codex plugin marketplace add sho5168/agent-memory-dreaming
-codex plugin add agent-memory-dreaming@agent-memory-dreaming
+codex plugin marketplace add sho5168/one-memory
+codex plugin add one-memory@one-memory
 ```
 
 In the app use `/plugins`. The session-start hook (`hooks/codex.json`) only runs after you answer "trust" once in `/hooks`; otherwise the agent runs `memory_boot.py --print --host codex` itself.
@@ -63,9 +63,9 @@ In the app use `/plugins`. The session-start hook (`hooks/codex.json`) only runs
 **Antigravity**
 
 ```
-agy plugin install https://github.com/sho5168/agent-memory-dreaming
+agy plugin install https://github.com/sho5168/one-memory
 # without agy
-git clone https://github.com/sho5168/agent-memory-dreaming ~/.gemini/config/plugins/agent-memory-dreaming
+git clone https://github.com/sho5168/one-memory ~/.gemini/config/plugins/one-memory
 ```
 
 Reopen the app. The session-start hook is the top-level `hooks.json`; the always-on rules are `rules/AGENTS.md`.
@@ -73,7 +73,7 @@ Reopen the app. The session-start hook is the top-level `hooks.json`; the always
 **Cursor**
 
 ```
-git clone https://github.com/sho5168/agent-memory-dreaming ~/.cursor/plugins/local/agent-memory-dreaming
+git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memory
 ```
 
 Restart Cursor (or run "Developer: Reload Window"). The session-start hook is `hooks/cursor.json`.
@@ -81,7 +81,7 @@ Restart Cursor (or run "Developer: Reload Window"). The session-start hook is `h
 **Gemini CLI**
 
 ```
-gemini extensions install https://github.com/sho5168/agent-memory-dreaming
+gemini extensions install https://github.com/sho5168/one-memory
 ```
 
 Gemini CLI has no hooks, so follow `GEMINI.md` and read memory at the start of each conversation. Backfilling from transcripts is not available there.
@@ -90,10 +90,10 @@ Gemini CLI has no hooks, so follow `GEMINI.md` and read memory at the start of e
 
 ```
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sho5168/one-memory/main/install.sh | bash
 
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/sho5168/agent-memory-dreaming/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 ```
 
 Requires Python 3.9+ and the entrance's own command. Use `--host antigravity|codex|cursor` to pick the entrance (`-Entrance` on Windows), `--local` from a clone, and `--vault <path> --yes` for non-interactive runs. No admin rights are used. For disposable cloud environments see [docs/cloud.md](docs/cloud.md).
@@ -154,12 +154,25 @@ python3 -X utf8 scripts/doctor.py          # also --host antigravity etc., and -
 python3 -X utf8 scripts/vault_check.py     # structural check of the memory folder (read-only)
 ```
 
+## Migrating from the old name (agent-memory-dreaming)
+
+As of 0.5.0 the plugin is named One Memory (`one-memory`). Remove the old plugin and install the new one. Your memory folder and settings (`~/.work-agent/config.json`) are kept as they are.
+
+```
+/plugin uninstall agent-memory-dreaming@agent-memory-dreaming
+/plugin marketplace remove agent-memory-dreaming
+/plugin marketplace add sho5168/one-memory
+/plugin install one-memory@one-memory
+```
+
+The GitHub repository was renamed too; the old URL redirects to the new one.
+
 ## Uninstall
 
 ```
 # if you registered autoload with 0.1.x, remove it first (not needed from 0.2.0)
-python3 -X utf8 ~/.claude/plugins/cache/agent-memory-dreaming/agent-memory-dreaming/<version>/scripts/setup.py --claude-autoload off
-claude plugin uninstall agent-memory-dreaming@agent-memory-dreaming
+python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<version>/scripts/setup.py --claude-autoload off
+claude plugin uninstall one-memory@one-memory
 ```
 
 Your memory folder and `~/.work-agent/config.json` are not deleted.
