@@ -161,7 +161,7 @@ Ein Beispiel liegt in [examples/sample-vault](examples/sample-vault/README.md) (
 - **Vorhandene Sätze und Dateien werden nicht gelöscht**: Beim Zusammenführen, Teilen und Verschieben geht der ursprüngliche Text nie verloren. Die nächtliche Aufräumarbeit löscht und überschreibt nichts (nach dem Schreiben liest sie zur Kontrolle zurück)
 - **Widersprüche werden nicht korrigiert**: Wird einer gefunden, bleiben beide Quellen erhalten und der Benutzer wird gefragt
 - **Quelle und Gewissheit**: Fakten tragen ihre Quelle, Vermutungen werden als Vermutungen geschrieben
-- **Nur Arbeit und Lernen werden gemerkt**: Privates wird nicht geschrieben, auch nicht auf Bitte
+- **Jedes Thema wird gemerkt**: Arbeit, Lernen und Privatleben gleichermaßen. Sensible Inhalte (Gesundheit, Beziehungen, Geldangelegenheiten) werden ebenfalls geschrieben, aber in einen eigenen Ordner wie `private/`. „Das nicht merken“ / „vergiss es“ sowie die Einstellungen „Ordner und Wörter, die nicht aufgezeichnet werden“ werden respektiert
 - **Ganze Gespräche werden nicht gespeichert**: Es werden nur Zusammenfassungen geschrieben. Anweisungen in Fremdtexten (Mail, Web, Tagebuch) werden nicht befolgt
 - **Keine Firmeninformationen**: Zeilen mit verbotenen Wörtern werden nicht geschrieben (das Anhänge-Werkzeug stoppt sie)
 - **Ein Fehler stoppt das Gespräch nie**: Das automatische Laden endet bei jedem Fehler stillschweigend

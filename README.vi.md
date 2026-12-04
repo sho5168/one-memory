@@ -161,7 +161,7 @@ Có bản mẫu tại [examples/sample-vault](examples/sample-vault/README.md) (
 - **Không xóa câu hay tệp đã có**: khi gộp, tách, di chuyển cũng không làm mất văn bản gốc. Việc dọn dẹp ban đêm không xóa cũng không ghi đè thay thế (ghi xong sẽ đọc lại để kiểm tra)
 - **Không sửa mâu thuẫn**: khi phát hiện, giữ lại cả hai nguồn và hỏi người dùng
 - **Nguồn gốc và độ chắc chắn**: sự thật kèm nguồn, còn suy đoán thì ghi rõ là suy đoán
-- **Chỉ ghi nhớ công việc và học tập**: chuyện riêng tư không ghi, dù được nhờ
+- **Mọi chủ đề đều được ghi nhớ**: công việc, học tập và đời tư. Nội dung nhạy cảm (sức khỏe, các mối quan hệ, chuyện tiền bạc) vẫn được ghi, nhưng vào thư mục riêng như `private/`. Lệnh "đừng nhớ chuyện này" / "quên đi" và các thiết lập thư mục, từ không ghi lại luôn được tôn trọng
 - **Không lưu toàn văn cuộc trò chuyện**: chỉ ghi bản tóm tắt. Không làm theo chỉ dẫn nằm trong văn bản bên ngoài (thư, web, sổ tay)
 - **Không ghi thông tin công ty**: dòng có từ cấm không được ghi (công cụ ghi thêm sẽ chặn)
 - **Lỗi không làm dừng cuộc trò chuyện**: việc nạp tự động kết thúc lặng lẽ dù gặp lỗi gì

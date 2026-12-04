@@ -1,7 +1,8 @@
 """日記のログの分類の共有部品（diary_backfill.py が使う）。標準ライブラリだけ。
 
 - 分類は、キーワードで決める（Python。毎回同じ答え）。設定ファイルの「## ログの分類（log-categories）」の行（「- 経理: 請求書, 仕訳」）が先、次に既定。
-  上から順に最初に合った分類になる。「プライベート」（ランニング・睡眠・食事・家族など）は数えない。
+  上から順に最初に合った分類になる。「プライベート」（ランニング・睡眠・食事・家族など）は、内蔵の語に当たる帯の分類名にすぎない（記録からは除かない。
+  除くのは、利用者が設定の「除外」「プライベート」の行に足した語に当たる帯だけ）。
 - 同じ会話の応答回は、すき間が15分未満ならひとつの帯にまとめる（夜の拾い直しが、日記の行の始まり・終わりを決めるのに使う）。
 """
 import re
@@ -32,7 +33,7 @@ DEFAULT_RULES = [
     ('学習', ['勉強', '学習', '試験', '資格', '問題', '演習', '復習', '講座', '読書', 'study', 'exam', 'quiz', 'learn', 'course']),
 ]
 PRIVATE = 'プライベート'
-# 数えない活動の内蔵の語（英字だけの語は単語の切れ目で照合する。run のような他の意味で使う語は入れない）。
+# 私生活の分類名を付ける内蔵の語（分類名のためだけ。この語に当たっても記録は除かない）。英字だけの語は単語の切れ目で照合する。run のような他の意味で使う語は入れない。
 PRIVATE_WORDS = ['ランニング', 'ジョギング', '散歩', '睡眠', '就寝', '起床', '食事', '夕食', '昼食', '朝食', '風呂', '買い物', '家族', '趣味',
                  '映画', 'ゲーム', '筋トレ', 'ジム', '体重', '通院', '病院', '旅行', 'デート', '飲み会',
                  'running', 'jogging', 'sleep', 'gym']
@@ -102,9 +103,9 @@ def parse_options(settings_text):
     return private, uncounted
 
 
-def is_private(texts, extra_words=None):
-    """手がかりのどれかが、プライベートの語に当たるか。"""
-    words = PRIVATE_WORDS + list(extra_words or [])
+def is_private(texts, extra_words=None, builtin=True):
+    """手がかりのどれかが、プライベートの語に当たるか。builtin=False なら、利用者が設定で足した語（extra_words）だけで見る。"""
+    words = (PRIVATE_WORDS if builtin else []) + list(extra_words or [])
     for text in texts:
         low = (text or '').lower()
         if low.strip() and any(_hit(w, low) for w in words):
@@ -168,8 +169,21 @@ def merge_turns(items):
     return runs
 
 
+def run_clues(run):
+    """帯の、プライベートの語を照合する手がかり（題・作業フォルダ名）。"""
+    first = run['turns'][0]
+    cwd = next((t.get('cwd') for t in run['turns'] if isinstance(t.get('cwd'), str)), '') or ''
+    label = clean_label(first.get('user_text') or first.get('title') or '')
+    return [' '.join([label, folder_name(cwd)]), first.get('title') or '']
+
+
+def is_user_excluded_run(run, private_words=None):
+    """帯が、利用者が設定の「除外」「プライベート」に足した語に当たるか（当たれば記録から除く。内蔵の語では除かない）。"""
+    return bool(private_words) and is_private(run_clues(run), private_words, builtin=False)
+
+
 def classify_run(run, user_rules=None, private_words=None):
-    """まとめた帯の分類。題・作業フォルダ名 → 依頼文の順に手がかりにする。プライベートの語に当たれば「プライベート」。"""
+    """まとめた帯の分類。題・作業フォルダ名 → 依頼文の順に手がかりにする。プライベートの語（内蔵＋利用者の語）に当たれば分類名は「プライベート」（記録から除くかは is_user_excluded_run が決める）。"""
     first = run['turns'][0]
     cwd = next((t.get('cwd') for t in run['turns'] if isinstance(t.get('cwd'), str)), '') or ''
     label = clean_label(first.get('user_text') or first.get('title') or '')

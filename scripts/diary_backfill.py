@@ -7,8 +7,8 @@
 - host（work_config.host(): claude-code）のローカルの会話ログを、scripts/work_host.py の読み取り口で読む（読み取り専用）。会話ログを読めるのは Claude Code だけ。
 - 会話ごと（セッションごと）に、同じ会話の応答回をすき間15分未満でひとまとめにした「帯」を、ID・始まりと終わりの時刻・分類・最初の依頼（短く切る）・応答回の数・
   書く行の頭（line_head: 「HH:MM〜HH:MM（分類）」）つきで JSON を標準出力に出す。会話の全文は出さず、ファイルにも書かない。
-- 分類は、キーワードで決める（scripts/usage_categories.py。設定の「ログの分類（log-categories）」が先、次に既定）。私的な語に当たる帯は出さない（private_skipped に件数だけ出す）。
-- 要約して日記へ書くのは仕事・学びの会話だけ。私的な会話（体調・家族・趣味・私生活など。キーワードで私的と分かる帯はこの道具が出さない）は要約せず飛ばす（呼び出し側の約束）。
+- 分類は、キーワードで決める（scripts/usage_categories.py。設定の「ログの分類（log-categories）」が先、次に既定）。内蔵の私生活の語に当たる帯も、ほかの帯と同じに出す（分類名が「プライベート」になるだけ）。出さないのは、利用者が設定の「除外」「プライベート」の行に足した語に当たる帯だけ（private_skipped に件数だけ出す。無ければ 0）。
+- 要約して日記へ書くのは、どの話題の会話でも同じ（仕事・学び・私生活を分けない）。ただし利用者が「これは覚えないで」「忘れて」と言った話題・設定で除いた会話は要約しない（呼び出し側の約束）。
   書く行の形は「- HH:MM〜HH:MM（分類）話題 — 頼まれたこと／やったこと・決めたこと（拾い直し: <IDの先頭8文字>）」。
 - 日記の「ログ」節に「- HH:MM …」の行が帯の時間帯（始まりの5分前〜終わりの15分後）にある、または ID の先頭8文字がある行の時間帯が帯と重なるものは、記録済みとして除く（ID が日記にあるだけでは、同じ会話の別の帯を隠さない）。
   拾い直して書く行の末尾に「（拾い直し: <IDの先頭8文字>）」と付けると、次の実行で確実に記録済みになる。
@@ -148,7 +148,7 @@ def sessions_of_day(day, project=None, home_dir=None, host=None, user_rules=None
                 'start_minute': start_at.hour * 60 + start_at.minute,
                 'end_minute': (end_at.hour * 60 + end_at.minute) if end_at.date() == start_at.date() else 24 * 60 + 14,
                 'category': category,
-                'private': category == usage_categories.PRIVATE,  # 出力の前に除く
+                'private': usage_categories.is_user_excluded_run(run, private_words),  # 利用者が設定の「除外」に足した語に当たる帯だけ、出力の前に除く
                 'line_head': '%s〜%s（%s）' % (start_text, end_text, category),
                 'first_user_message': short(first.get('user_text') or first.get('title') or ''),
                 'turns': len(run['turns']),
@@ -204,7 +204,7 @@ def build(day, project=None, home_dir=None, host=None, vault=None, diary_dir=Non
     ranges = logged_ranges(lines)
     pending, logged, private = [], 0, 0
     for session in sessions:
-        if session['private']:  # 私的な帯は出さない（要約も日記も書かない）
+        if session['private']:  # 利用者が設定の「除外」に足した語に当たる帯は出さない（要約も日記も書かない）
             private += 1
             continue
         if report['diary_checked'] and is_logged(session, ranges):

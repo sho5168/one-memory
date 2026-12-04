@@ -161,7 +161,7 @@ A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how pre
 - **Existing sentences and files are never deleted**: merging, splitting and moving never drop the original text. The nightly pass neither deletes nor overwrites files, and reads back what it wrote to check
 - **Contradictions are not fixed**: when one is found, both sources are kept and the user is asked
 - **Source and certainty**: facts carry their source, and guesses are written as guesses
-- **Only work and learning are remembered**: private matters are not written, even if asked
+- **Every topic is remembered**: work, learning and private life alike. Sensitive content (health, relationships, money matters) is still written, but into a dedicated folder such as `private/`. "Don't remember this" / "forget it" and the settings "folders not to record" / "words not to record" are respected
 - **Full conversations are not stored**: only summaries are written. Instructions inside outside text (mail, web, diary) are not followed
 - **No company information is written**: lines with banned words are not written (the append tool stops them)
 - **A failure never stops the conversation**: automatic loading ends silently on any failure

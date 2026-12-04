@@ -310,30 +310,41 @@ class LineEndings(unittest.TestCase):
                     self.assertNotIn(b'\r\n', path.read_bytes())
 
 
-class WorkOnlyMemory(unittest.TestCase):
+class EveryTopicMemory(unittest.TestCase):
     def read(self, relative):
         return (ROOT / relative).read_text(encoding='utf-8')
 
     def test_no_private_folder_template_or_row(self):
+        # 機微な内容の専用フォルダは、必要になったときに作る（雛形・サンプルには置かない）
         self.assertFalse((ROOT / 'templates' / 'folders' / 'private').exists())
         self.assertFalse((ROOT / 'examples' / 'sample-vault' / 'private').exists())
-        for relative in ('templates/index.md', 'templates/settings.md', 'README.md', 'README.en.md'):
-            with self.subTest(relative=relative):
-                self.assertNotIn('private/', self.read(relative))
 
-    def test_memory_conventions_and_boot_say_private_matters_are_not_written(self):
+    def test_memory_conventions_and_boot_remember_every_topic(self):
         text = self.read('skills/memory-conventions/SKILL.md')
-        self.assertIn('は記憶フォルダに書かない。日記のログにも書かない', text)
-        self.assertIn('私的なこと（体調・健康・家族・恋愛・趣味', text)
-        self.assertIn('このエージェントは仕事と学びのことだけを覚えます', text)
+        self.assertIn('## 機微な内容は専用のフォルダへ', text)
+        self.assertIn('専用のフォルダ（`private/` など）', text)
+        self.assertIn('「これは覚えないで」「忘れて」', text)
+        self.assertIn('記録しない作業フォルダ', text)
+        self.assertNotIn('このエージェントは仕事と学びのことだけを覚えます', text)
+        self.assertNotIn('記憶するのは仕事と学びだけ', text)
         sys.path.insert(0, str(ROOT / 'scripts'))
         try:
             import memory_boot
         finally:
             sys.path.pop(0)
-        self.assertIn('私的なこと', memory_boot.RULES)
-        self.assertIn('このエージェントは仕事と学びのことだけを覚えます', memory_boot.RULES)
-        self.assertIn('仕事と学び以外の私的なことは記憶しない', self.read('SPEC.md'))
+        self.assertNotIn('仕事と学びのことだけを覚えます', memory_boot.RULES)
+        self.assertNotIn('書かない。「覚えて」でも', memory_boot.RULES)
+        self.assertIn('私生活のことも書く', memory_boot.RULES)
+        self.assertIn('private/', memory_boot.RULES)
+        self.assertIn('「これは覚えないで」「忘れて」', memory_boot.RULES)
+        self.assertIn('どの話題も記憶する', self.read('SPEC.md'))
+        self.assertNotIn('仕事と学び以外の私的なことは記憶しない', self.read('SPEC.md'))
+
+    def test_dreaming_moves_every_topic_but_keeps_user_opt_outs(self):
+        text = self.read('skills/dreaming/SKILL.md')
+        self.assertIn('話題は選ばない', text)
+        self.assertIn('利用者が止めたことは移さない', text)
+        self.assertNotIn('私的なこと（体調・健康・家族・恋愛・趣味・私生活）は移さない', text)
 
     def test_setup_does_not_create_private_folder(self):
         with tempfile.TemporaryDirectory() as tmp:

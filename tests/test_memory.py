@@ -396,9 +396,21 @@ class DiaryBackfill(unittest.TestCase):
         _, report = self.run_backfill()
         by_id = {s['session_id']: s for s in report['sessions']}
         self.assertEqual(by_id['gggg7777']['line_head'], '09:00〜09:05（投資）')
-        self.assertNotIn('hhhh8888', by_id)  # 私的な帯は出さない
+        # 内蔵の私生活の語（睡眠）では除かない。分類名が「プライベート」になるだけ
+        self.assertIn('hhhh8888', by_id)
+        self.assertEqual(by_id['hhhh8888']['category'], 'プライベート')
+        self.assertEqual(report['private_skipped'], 0)
+
+    def test_user_set_exclude_word_still_skips_the_session(self):
+        (self.vault / 'settings.md').write_text('# 設定\n\n## ログの分類（log-categories）\n\n- 除外: 転職活動\n', encoding='utf-8')
+        self.conversation('jjjj0001', [(14, 0, '転職活動の準備をしたい')])
+        self.conversation('kkkk0002', [(15, 0, '睡眠の記録を整理して')])
+        _, report = self.run_backfill()
+        by_id = {s['session_id']: s for s in report['sessions']}
+        self.assertNotIn('jjjj0001', by_id)
+        self.assertIn('kkkk0002', by_id)
         self.assertEqual(report['private_skipped'], 1)
-        self.assertNotIn('睡眠', json.dumps(report, ensure_ascii=False))
+        self.assertNotIn('転職活動', json.dumps(report, ensure_ascii=False))
 
     def test_new_format_line_marks_the_conversation_as_logged(self):
         self.conversation('iiii9999', [(10, 0, 'バグを直して')])

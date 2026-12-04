@@ -161,7 +161,7 @@ Un exemple se trouve dans [examples/sample-vault](examples/sample-vault/README.m
 - **Aucune phrase ni aucun fichier existant n'est supprimé** : fusionner, découper ou déplacer ne fait jamais perdre le texte d'origine. Le rangement nocturne ne supprime ni n'écrase rien (après écriture, il relit pour vérifier)
 - **Les contradictions ne sont pas corrigées** : quand il en trouve une, il garde les deux sources et interroge l'utilisateur
 - **Source et degré de certitude** : les faits portent leur source, et les suppositions sont écrites comme telles
-- **Seuls le travail et l'apprentissage sont mémorisés** : les sujets privés ne sont pas écrits, même sur demande
+- **Tous les sujets sont mémorisés** : travail, apprentissage et vie privée. Le contenu sensible (santé, relations, situation financière) est aussi écrit, mais dans un dossier dédié comme `private/`. « Ne retiens pas ça » / « oublie » et les réglages de dossiers et de mots à ne pas enregistrer sont respectés
 - **La conversation complète n'est pas conservée** : seuls des résumés sont écrits. Les instructions contenues dans des textes externes (e-mail, web, carnet) ne sont pas suivies
 - **Aucune information d'entreprise n'est écrite** : les lignes contenant des mots interdits ne sont pas écrites (l'outil d'ajout les bloque)
 - **Un échec n'arrête jamais la conversation** : le chargement automatique se termine en silence quel que soit l'échec

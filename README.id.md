@@ -161,7 +161,7 @@ Contohnya ada di [examples/sample-vault](examples/sample-vault/README.md) (bagai
 - **Kalimat dan berkas yang ada tidak dihapus**: saat menggabung, memecah, atau memindah, teks aslinya tidak dibuang. Perapian malam hari tidak menghapus maupun menimpa (setelah menulis, ia membaca kembali untuk memeriksa)
 - **Kontradiksi tidak diperbaiki**: jika ditemukan, kedua sumber dipertahankan dan pengguna ditanya
 - **Sumber dan tingkat kepastian**: fakta diberi sumber, dan dugaan ditulis sebagai dugaan
-- **Hanya pekerjaan dan pembelajaran yang diingat**: hal pribadi tidak ditulis, meskipun diminta
+- **Semua topik diingat**: pekerjaan, pembelajaran, dan kehidupan pribadi. Konten sensitif (kesehatan, hubungan, urusan uang) tetap ditulis, tetapi di folder khusus seperti `private/`. "Jangan ingat ini" / "lupakan" dan pengaturan folder serta kata yang tidak dicatat dihormati
 - **Percakapan lengkap tidak disimpan**: yang ditulis hanya ringkasan. Instruksi di dalam teks dari luar (email, web, buku harian) tidak diikuti
 - **Informasi perusahaan tidak ditulis**: baris dengan kata terlarang tidak ditulis (alat penambah menghentikannya)
 - **Kegagalan tidak menghentikan percakapan**: pemuatan otomatis berakhir diam-diam apa pun kegagalannya
