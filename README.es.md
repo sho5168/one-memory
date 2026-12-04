@@ -161,7 +161,7 @@ Hay un ejemplo en [examples/sample-vault](examples/sample-vault/README.md) (cóm
 - **No se borran frases ni archivos existentes**: al fusionar, dividir o mover no se pierde el texto original. La puesta en orden nocturna no borra ni sobrescribe (después de escribir, lo vuelve a leer para comprobarlo)
 - **Las contradicciones no se corrigen**: al encontrarlas se conservan ambas fuentes y se le pregunta al usuario
 - **Fuente y certeza**: los hechos llevan su fuente y las suposiciones se escriben como suposiciones
-- **Solo se recuerdan trabajo y aprendizaje**: lo privado no se escribe, aunque se pida
+- **Se recuerda cualquier tema**: trabajo, aprendizaje y vida privada por igual. El contenido sensible (salud, relaciones, asuntos de dinero) también se escribe, pero en una carpeta aparte como `private/`. Se respetan «no recuerdes esto» / «olvídalo» y los ajustes de carpetas y palabras que no se registran
 - **No se guarda la conversación completa**: solo se escriben resúmenes. No se siguen las instrucciones contenidas en textos externos (correo, web, diario)
 - **No se escribe información de la empresa**: las líneas con palabras prohibidas no se escriben (lo impide la herramienta de adición)
 - **Un fallo no detiene la conversación**: la carga automática termina en silencio ante cualquier fallo

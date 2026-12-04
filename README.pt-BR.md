@@ -161,7 +161,7 @@ Há um exemplo em [examples/sample-vault](examples/sample-vault/README.md) (como
 - **Frases e arquivos existentes não são apagados**: ao unir, dividir ou mover, o texto original não se perde. A arrumação noturna não apaga nem sobrescreve (depois de escrever, ela relê para conferir)
 - **Contradições não são corrigidas**: ao encontrar uma, as duas fontes são mantidas e o usuário é consultado
 - **Fonte e certeza**: os fatos levam a sua fonte e as suposições são escritas como suposições
-- **Só se memorizam trabalho e aprendizado**: assuntos privados não são escritos, mesmo que peçam
+- **Qualquer assunto é memorizado**: trabalho, aprendizado e vida pessoal. O conteúdo sensível (saúde, relacionamentos, questões de dinheiro) também é escrito, mas em uma pasta dedicada como `private/`. "Não lembre disso" / "esqueça" e as configurações de pastas e palavras que não se registram são respeitadas
 - **A conversa completa não é guardada**: só se escrevem resumos. Instruções dentro de textos externos (e-mail, web, diário) não são seguidas
 - **Não se escrevem informações da empresa**: linhas com palavras proibidas não são escritas (a ferramenta de acréscimo as barra)
 - **Uma falha não interrompe a conversa**: o carregamento automático termina em silêncio diante de qualquer falha
