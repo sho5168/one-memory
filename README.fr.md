@@ -35,6 +35,7 @@ Le dossier de mémoire est un simple dossier contenant des fichiers Markdown. Au
 | `memory-conventions` | La règle unique sur où écrire, comment écrire et dans quel ordre lire |
 | `memory-index` | Crée et met à jour l'index du dossier de mémoire |
 | `dreaming` | Le rangement nocturne (rattrapage, déplacement des enseignements, nettoyage, notes de revue, refonte de l'index) |
+| `dream` | Ranger la mémoire propre de Claude Code (auto memory) via le memory-dreaming inclus. Distinct du `dreaming` du dossier de mémoire |
 
 ## Relation avec personal-work-agent (imbriquée)
 
@@ -43,6 +44,21 @@ Le dossier de mémoire est un simple dossier contenant des fichiers Markdown. Au
 - **Imbrication à deux niveaux** : personal-work-agent ⊃ one-memory. personal-work-agent inclut tel quel la partie mémoire de one-memory (avec `dreaming` et les scripts partagés). N'installez qu'un des deux (deux `dreaming` de même nom se retrouveraient côte à côte)
 - **La source de vérité est one-memory.** `dreaming` et les scripts partagés se corrigent dans one-memory ; personal-work-agent ne les modifie pas et les copie avec `tools/sync_one_memory.py`
 - Les fonctions propres au plugin extérieur s'ajoutent par quelques points d'extension (`scripts/memory_extension.py` ; le contrat est dans `docs/extension.md`)
+
+## Ranger la mémoire propre de Claude (memory-dreaming inclus)
+
+Ce plugin inclut [memory-dreaming](https://github.com/sho5168/memory-dreaming), qui range la mémoire propre de Claude Code (auto memory : `MEMORY.md` et les fichiers de sujets sous `~/.claude/projects/`). C'est distinct du rangement du dossier de mémoire (`dreaming`).
+
+- La skill `dream` : vérifier, planifier, approuver, appliquer. Par défaut, elle propose et attend votre approbation
+- Au début de la session, elle fait une vérification en lecture seule et ne prévient que s'il y a quelque chose à voir. À la fin de la session, elle enregistre seulement l'heure
+- Elle fait toujours une sauvegarde avant de modifier quoi que ce soit. Elle ne supprime jamais de fichier : elle les déplace dans `archive/`
+- Pour désactiver les hooks, écrivez `{"hooks": false}` dans `~/.claude/memory-dreaming/settings.json`. La source de référence est memory-dreaming, copié ici avec `tools/sync_memory_dreaming.py`
+
+Si vous aviez installé memory-dreaming seul, désinstallez-le (même avec les deux installés, les hooks ne signalent pas deux fois dans la même session, mais une seule copie suffit).
+
+```
+claude plugin uninstall memory-dreaming@memory-dreaming
+```
 
 ## Commencer tout de suite
 

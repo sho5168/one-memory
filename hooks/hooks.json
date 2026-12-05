@@ -1,5 +1,5 @@
 {
-  "description": "セッション開始で、記憶フォルダの要点と書く規則と出力形式の規則を入れる。初回設定が済んでいなければ、設定を始めるか利用者に尋ねる文脈を入れる。依頼ごとに、関係しそうな記憶を最大3行だけ先回りで渡す（Claude Code 用。どの失敗でも会話を止めない）。",
+  "description": "セッション開始で、記憶フォルダの要点と書く規則と出力形式の規則を入れる。初回設定が済んでいなければ、設定を始めるか利用者に尋ねる文脈を入れる。依頼ごとに、関係しそうな記憶を最大3行だけ先回りで渡す。あわせて、同梱の memory-dreaming が Claude Code 自身のメモリを読み取り専用で点検し、気になる点があるときだけ案内する（セッション終了では時刻を記録するだけ。止めるときは ~/.claude/memory-dreaming/settings.json に {\"hooks\": false}）（Claude Code 用。どの失敗でも会話を止めない）。",
   "hooks": {
     "SessionStart": [
       {
@@ -11,6 +11,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_hook.py\" session-start 2>/dev/null || py -3 -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_hook.py\" session-start 2>/dev/null || python -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_hook.py\" session-start 2>/dev/null || true",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -19,6 +29,17 @@
           {
             "type": "command",
             "command": "python3 -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_recall.py\" --host claude-code 2>/dev/null || py -3 -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_recall.py\" --host claude-code 2>/dev/null || python -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_recall.py\" --host claude-code 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_hook.py\" session-end 2>/dev/null || py -3 -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_hook.py\" session-end 2>/dev/null || python -X utf8 \"${CLAUDE_PLUGIN_ROOT}/scripts/memory_hook.py\" session-end 2>/dev/null || true",
             "timeout": 5
           }
         ]

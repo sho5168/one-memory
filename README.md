@@ -35,6 +35,7 @@ The memory folder is an ordinary folder of Markdown files. No special app is nee
 | `memory-conventions` | The single set of rules for where to write, how to write, and in what order to read |
 | `memory-index` | Builds and updates the memory folder's index |
 | `dreaming` | The nightly pass (backfill, moving lessons, cleanup, review notes, rebuilding the index) |
+| `dream` | Tidying Claude Code's own memory (auto memory), via the bundled memory-dreaming. Separate from the memory folder's `dreaming` |
 
 ## Relationship with personal-work-agent (nested)
 
@@ -43,6 +44,21 @@ The memory folder is an ordinary folder of Markdown files. No special app is nee
 - **Two levels of nesting**: personal-work-agent ⊃ one-memory. personal-work-agent bundles one-memory's memory part (including `dreaming` and the shared scripts) verbatim. Install only one of the two (two `dreaming` skills with the same name would sit side by side)
 - **The source of truth is one-memory.** `dreaming` and the shared scripts are fixed in one-memory; personal-work-agent does not edit them and copies them with `tools/sync_one_memory.py`
 - Features only the outer plugin has are added through a small set of extension points (`scripts/memory_extension.py`; the contract is in `docs/extension.md`)
+
+## Tidying Claude's own memory (memory-dreaming included)
+
+This plugin bundles [memory-dreaming](https://github.com/sho5168/memory-dreaming), which tidies Claude Code's own memory (auto memory: `MEMORY.md` and topic files under `~/.claude/projects/`). It is separate from tidying the memory folder (`dreaming`).
+
+- The `dream` skill: check, plan, approval, apply. By default it proposes and waits for your approval
+- At session start it runs a read-only check and speaks up only when something needs attention. At session end it only records the time
+- It always takes a backup before changing anything. It never deletes files; it moves them to `archive/`
+- To turn the hooks off, put `{"hooks": false}` in `~/.claude/memory-dreaming/settings.json`. The source of truth is memory-dreaming, and it is copied here with `tools/sync_memory_dreaming.py`
+
+If you had the standalone memory-dreaming installed, uninstall it (the hooks do not nudge twice in the same session even if both are installed, but one copy is enough).
+
+```
+claude plugin uninstall memory-dreaming@memory-dreaming
+```
 
 ## Getting started
 

@@ -35,6 +35,7 @@ Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist 
 | `memory-conventions` | Die einzige Regel dafür, wo und wie geschrieben und in welcher Reihenfolge gelesen wird |
 | `memory-index` | Erstellt und aktualisiert das Inhaltsverzeichnis des Gedächtnisordners |
 | `dreaming` | Die nächtliche Aufräumarbeit (Nachholen, Erkenntnisse verschieben, Bereinigen, Prüfnotizen, Index neu erstellen) |
+| `dream` | Claude Codes eigenes Gedächtnis (Auto Memory) aufräumen, über das enthaltene memory-dreaming. Getrennt vom `dreaming` des Gedächtnisordners |
 
 ## Verhältnis zu personal-work-agent (verschachtelt)
 
@@ -43,6 +44,21 @@ Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist 
 - **Zwei Ebenen der Verschachtelung**: personal-work-agent ⊃ one-memory. personal-work-agent bringt den Gedächtnisteil von one-memory (mit `dreaming` und den gemeinsamen Skripten) unverändert mit. Installieren Sie nur eines der beiden (sonst stünden zwei gleichnamige `dreaming` nebeneinander)
 - **Maßgebliche Quelle ist one-memory.** `dreaming` und die gemeinsamen Skripte werden in one-memory korrigiert; personal-work-agent ändert sie nicht und übernimmt sie mit `tools/sync_one_memory.py`
 - Funktionen, die nur das äußere Plugin hat, kommen über wenige Erweiterungspunkte hinzu (`scripts/memory_extension.py`; der Vertrag steht in `docs/extension.md`)
+
+## Claudes eigenes Gedächtnis aufräumen (memory-dreaming enthalten)
+
+Dieses Plugin enthält [memory-dreaming](https://github.com/sho5168/memory-dreaming), das Claude Codes eigenes Gedächtnis aufräumt (Auto Memory: `MEMORY.md` und Themendateien unter `~/.claude/projects/`). Das ist etwas anderes als das Aufräumen des Gedächtnisordners (`dreaming`).
+
+- Der Skill `dream`: prüfen, planen, genehmigen, anwenden. Standardmäßig schlägt er vor und wartet auf Ihre Genehmigung
+- Beim Sitzungsstart macht er eine schreibgeschützte Prüfung und meldet sich nur, wenn etwas auffällt. Beim Sitzungsende speichert er nur die Uhrzeit
+- Vor jeder Änderung legt er immer eine Sicherung an. Er löscht keine Dateien, sondern verschiebt sie nach `archive/`
+- Zum Abschalten der Hooks schreiben Sie `{"hooks": false}` in `~/.claude/memory-dreaming/settings.json`. Die Quelle der Wahrheit ist memory-dreaming; es wird mit `tools/sync_memory_dreaming.py` hierher kopiert
+
+Falls Sie das eigenständige memory-dreaming installiert hatten, deinstallieren Sie es (auch mit beiden installiert weisen die Hooks in derselben Sitzung nicht doppelt hin, aber eine Kopie genügt).
+
+```
+claude plugin uninstall memory-dreaming@memory-dreaming
+```
 
 ## Gleich loslegen
 

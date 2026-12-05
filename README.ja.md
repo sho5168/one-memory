@@ -33,6 +33,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 | `memory-conventions` | どこに・どう書き・どの順に読むかの唯一の決まり |
 | `memory-index` | 記憶フォルダの目次を作る・更新する |
 | `dreaming` | 夜間の整理（拾い直し・学びの移し替え・掃除・確認メモ・目次の作り直し） |
+| `dream` | Claude Code 自身のメモリ（auto memory）の整理（同梱の memory-dreaming）。記憶フォルダの `dreaming` とは別 |
 
 ## personal-work-agent との関係（入れ子）
 
@@ -41,6 +42,21 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 - **入れ子は2段**：personal-work-agent ⊃ one-memory。personal-work-agent は one-memory の記憶の部分（`dreaming` と共有のスクリプトを含む）をそのまま同梱している。2つのうち、どちらか1つだけ入れる（同じ名前の `dreaming` が2つ並ぶため）
 - **正本は one-memory**。`dreaming` も共有のスクリプトも one-memory で直し、personal-work-agent 側では直さず `tools/sync_one_memory.py` で写す
 - 外側だけの機能は、小さな差し込み口（`scripts/memory_extension.py`。契約は `docs/extension.md`）から足す
+
+## Claude のメモリ整理（memory-dreaming を同梱）
+
+Claude Code 自身のメモリ（auto memory。`~/.claude/projects/` の `MEMORY.md` とトピックファイル）を整える [memory-dreaming](https://github.com/sho5168/memory-dreaming) を同梱している。記憶フォルダの整理（`dreaming`）とは別もの。
+
+- スキル `dream`：点検 → 計画 → 承認 → 適用。既定は、提案して承認を待つ
+- セッション開始に読み取り専用の点検をして、気になる点があるときだけ案内する。セッション終了は時刻を記録するだけ
+- 変更の前に必ず控えを取る。ファイルは消さず、`archive/` へ移す
+- 止めるときは `~/.claude/memory-dreaming/settings.json` に `{"hooks": false}`。正本は memory-dreaming で、ここへは `tools/sync_memory_dreaming.py` で写す
+
+以前に単体の memory-dreaming を入れていたら、外す（入れたままでも、フックは同じセッションで二重には案内しないが、1つあれば足りる）。
+
+```
+claude plugin uninstall memory-dreaming@memory-dreaming
+```
 
 ## すぐ使い始める
 
