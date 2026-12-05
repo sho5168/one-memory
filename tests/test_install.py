@@ -180,7 +180,7 @@ class StartCommand(unittest.TestCase):
 
 class ReadmeAndDocs(unittest.TestCase):
     def test_readme_quickstart_comes_first(self):
-        text = (ROOT / 'README.md').read_text(encoding='utf-8')
+        text = (ROOT / 'README.ja.md').read_text(encoding='utf-8')
         self.assertLess(text.index('## すぐ使い始める'), text.index('## 設定'))
         for phrase in ('/plugin marketplace add', '/plugin install', '設定を始める', 'install.sh', 'install.ps1', 'doctor.py',
                        'claude plugin uninstall', 'docs/cloud.md', 'codex plugin add', 'agy plugin install', 'gemini extensions install'):
@@ -189,7 +189,7 @@ class ReadmeAndDocs(unittest.TestCase):
         self.assertLess(text.index('/plugin marketplace add'), text.index('curl -fsSL'))
 
     def test_readme_state_section_and_memory_folder_section(self):
-        text = (ROOT / 'README.md').read_text(encoding='utf-8')
+        text = (ROOT / 'README.ja.md').read_text(encoding='utf-8')
         state = text[text.index('### 状態'):]
         for phrase in ('自動テスト', '実機'):
             self.assertIn(phrase, state)
@@ -198,14 +198,14 @@ class ReadmeAndDocs(unittest.TestCase):
         self.assertIn('personal-work-agent', text)  # 出自の1行
 
     def test_english_readme_mirrors_the_install_commands(self):
-        ja = (ROOT / 'README.md').read_text(encoding='utf-8')
-        en = (ROOT / 'README.en.md').read_text(encoding='utf-8')
+        ja = (ROOT / 'README.ja.md').read_text(encoding='utf-8')
+        en = (ROOT / 'README.md').read_text(encoding='utf-8')
         for command in ('/plugin marketplace add sho5168/one-memory', 'codex plugin add one-memory@one-memory',
                         'agy plugin install https://github.com/sho5168/one-memory', 'gemini extensions install'):
             self.assertIn(command, ja)
             self.assertIn(command, en)
-        self.assertIn('[日本語](README.md) | [English](README.en.md)', ja)
-        self.assertIn('[日本語](README.md) | [English](README.en.md)', en)
+        self.assertIn('[English](README.md) | [日本語](README.ja.md)', ja)
+        self.assertIn('[English](README.md) | [日本語](README.ja.md)', en)
 
     def test_cloud_doc_has_examples(self):
         text = (ROOT / 'docs' / 'cloud.md').read_text(encoding='utf-8')

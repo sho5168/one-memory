@@ -1,6 +1,6 @@
 """README の多言語版が、日本語版（正本）と同じ骨組みかを点検する（標準ライブラリだけ）。
 
-日本語版 README.md を更新して他の言語を直し忘れたとき、ここで落ちて気づける。
+日本語版 README.ja.md を更新して他の言語を直し忘れたとき、ここで落ちて気づける。
 見るのは骨組みだけ（言語切り替えの行・見出しの階層・コードブロックの命令・リンク先・表の行数・数字）。
 文章の中身が合っているかは見ない。
 
@@ -12,9 +12,9 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = 'README.md'
+SOURCE = 'README.ja.md'
 TRANSLATIONS = (
-    'README.en.md', 'README.zh-CN.md', 'README.zh-TW.md', 'README.ko.md', 'README.es.md',
+    'README.md', 'README.zh-CN.md', 'README.zh-TW.md', 'README.ko.md', 'README.es.md',
     'README.pt-BR.md', 'README.fr.md', 'README.de.md', 'README.vi.md', 'README.id.md', 'README.hi.md',
 )
 ALL = (SOURCE,) + TRANSLATIONS
@@ -27,10 +27,10 @@ def read(name):
 
 
 def lines_outside_fences(text):
-    """コードブロックの外の行。言語切り替えの行と、翻訳版だけにある「正本はREADME.md」の注記は除く。"""
+    """コードブロックの外の行。言語切り替えの行と、翻訳版だけにある「正本はREADME.ja.md」の注記は除く。"""
     inside = False
     for line in text.splitlines():
-        if line.startswith('[日本語]') or (line.startswith('>') and '(README.md)' in line):
+        if line.startswith('[English](README.md)') or (line.startswith('>') and '(README.ja.md)' in line):
             continue
         if line.lstrip().startswith('```'):
             inside = not inside

@@ -3,9 +3,9 @@
 [![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[日本語](README.md) | [English](README.en.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
+[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
 
-> Catatan terjemahan: versi bahasa Jepang, [README.md](README.md), adalah naskah aslinya. Dokumen ini adalah terjemahan dan bisa sedikit tertinggal. Isi skill dan catatan di dalam folder memori sendiri ditulis dalam bahasa Jepang.
+> Catatan terjemahan: versi bahasa Jepang, [README.ja.md](README.ja.md), adalah naskah aslinya. Dokumen ini adalah terjemahan dan bisa sedikit tertinggal. Isi skill dan catatan di dalam folder memori sendiri ditulis dalam bahasa Jepang.
 
 **Plugin yang mengubah percakapan menjadi memori dan menumbuhkannya sepanjang malam.** Ia mengingat keputusan, preferensi, dan cara kerja di folder milik Anda sendiri, memungut pada malam hari apa yang lupa dicatat, lalu merapikannya dengan "dreaming" (bermimpi) agar menjadi bekal untuk percakapan berikutnya.
 

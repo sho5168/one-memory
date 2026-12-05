@@ -3,56 +3,58 @@
 [![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[日本語](README.md) | [English](README.en.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
+[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
 
-**会話を記憶に変え、夜のあいだに育てるプラグイン。** 決まったこと・好み・仕事の進め方を自分のフォルダに覚えて、書き忘れは夜に拾い直し、「ドリーミング」で整理して、次の会話の前提にする。
+> Translation note: the Japanese version, [README.ja.md](README.ja.md), is the source. This document is a translation and may lag slightly behind. The skill text and the memory-folder notes themselves are written in Japanese.
 
-Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini CLI の拡張機能として使える。ブリーフィング・メール確認・学習・タスク管理などは持たない。**記憶を集めることと、夜間に育てることだけ**に絞った部品。
+**A plugin that turns conversations into memory and grows it overnight.** It remembers decisions, preferences and how you work in a folder you own, picks up at night whatever you forgot to record, and "dreams" — consolidates it all so it becomes the starting point of the next conversation.
 
-> [personal-work-agent](https://github.com/sho5168/personal-work-agent) の「記憶の収集」と「ドリーミング」の部分を取り出して、単体で使えるようにしたもの。
+It works as a plugin for Claude Code, Codex, Cursor and Antigravity, and as an extension for Gemini CLI. It deliberately has no briefings, mail checks, study tools or task management: **it only collects memory and grows it overnight.**
 
-## 何をするか：読む → 書く → 拾い直す → 育てる
+> The memory-collection and dreaming parts of [personal-work-agent](https://github.com/sho5168/personal-work-agent), extracted so they can be used on their own.
 
-会話が記憶になり、育っていく流れは4つの段でできている。
+## What it does: read → write → backfill → grow
 
-![読む・書く・拾い直す・育てるが、記憶フォルダを中心に回る図](docs/images/cycle.svg)
+Memory is made and grown in four steps.
 
-1. **読む**：セッションを始めると、記憶フォルダの場所・設定の要点・目次・決定ログの新しい行・確認メモの未解決・書く規則が自動で入る（`scripts/memory_boot.py`）。自動で入らない入口では、手順書（`memory-core`）に従ってエージェントが自分で読む。さらに、依頼のたびに、索引（夜と追記のあとに `scripts/memory_compile.py` が `.agent/build/` へ作る）から関係しそうな記憶の行を最大3行だけ先回りで渡す（`scripts/memory_recall.py`。この先回りは Claude Code と Codex だけで動く。候補なので外れていたら無視される。止めるには環境変数 `WORK_AGENT_RECALL=0`）
-2. **書く**：会話中に、決まったこと・好み・「覚えて」は `decisions.md` の先頭へ、本人の仕事のことは `profile/` へ、ターンの終わりに `diary/` の日記の「ログ」節へ、その場で書く（`scripts/memory_append.py`）
-3. **拾い直す**：書き忘れた会話は、夜に、ローカルの会話ログから探して日記に補う（`scripts/diary_backfill.py`。Claude Code のみ。会話の全文は保存しない）
-4. **育てる（ドリーミング）**：日記のログから学びを `profile/` などへ移し、重複の統合・肥大の分割・矛盾の検出をして、目次を作り直す（`dreaming`）。矛盾は直さず確認メモに書き、次の会話で利用者に聞く
+![Diagram: read, write, backfill and grow cycle around the memory folder](docs/images/cycle.svg)
 
-記憶フォルダは、Markdown を入れただけの普通のフォルダ。特別なアプリは要らず、どのエディターでも、同期フォルダ（OneDrive・Google ドライブなど）からでも開ける。プラグインは誰にとっても同じで、違いは記憶フォルダだけ。
+1. **Read**: when a session starts, the memory folder's location, the key points of the settings, the index, the newest lines of the decision log, unresolved review notes and the writing rules are injected automatically (`scripts/memory_boot.py`). On entrances where that does not happen, the agent reads them itself by following the skill (`memory-core`). On every request, up to 3 possibly related memory lines are also handed over in advance from an index that `scripts/memory_compile.py` builds into `.agent/build/` at night and after each append (`scripts/memory_recall.py`; this per-request recall runs on Claude Code and Codex only; they are only candidates and are ignored if they miss; set the environment variable `WORK_AGENT_RECALL=0` to turn it off)
+2. **Write**: during the conversation, decisions, preferences and "remember this" go to the top of `decisions.md`, facts about how you work go to `profile/`, and at the end of a turn a line goes into the "log" section of the day's diary in `diary/`, right on the spot (`scripts/memory_append.py`)
+3. **Backfill**: at night, conversations that were not recorded are found in the local conversation logs and added to the diary (`scripts/diary_backfill.py`; Claude Code only; full conversations are never stored)
+4. **Grow (dreaming)**: lessons are moved from the diary log into `profile/` and similar files, duplicates are merged, oversized files are split, contradictions are detected, and the index is rebuilt (`dreaming`). Contradictions are not "fixed": they are written to the review notes and the user is asked in the next conversation
 
-## 手順書（スキル）
+The memory folder is an ordinary folder of Markdown files. No special app is needed, and it can be opened with any editor or from a synced folder (OneDrive, Google Drive, etc.). The plugin is the same for everyone; only the memory folder differs.
 
-| スキル | 役割 |
+## Skills
+
+| Skill | Role |
 |---|---|
-| `setup` | 初回設定。記憶フォルダの場所を利用者が選び、設定ファイルと最初の構成を作る。夜間の整理の定期実行（任意）を設定する（会話の始めの自動読み込みはプラグインのフックが行う） |
-| `memory-core` | 読む・書くの土台。自動読み込みの無い入口が、会話の最初に記憶を読むための約束。取り消せない操作・外部の本文・会社の情報・秘密の扱い |
-| `memory-conventions` | どこに・どう書き・どの順に読むかの唯一の決まり |
-| `memory-index` | 記憶フォルダの目次を作る・更新する |
-| `dreaming` | 夜間の整理（拾い直し・学びの移し替え・掃除・確認メモ・目次の作り直し） |
+| `setup` | First-time setup. You choose the memory folder, and it creates the settings file and the starting structure. It also sets up the nightly pass as a scheduled run (optional). (Loading at the start of a conversation is done by the plugin's hook.) |
+| `memory-core` | The foundation for reading and writing: the promise that entrances without automatic loading read memory at the start of a conversation. Handling of irreversible actions, outside text, company information and secrets |
+| `memory-conventions` | The single set of rules for where to write, how to write, and in what order to read |
+| `memory-index` | Builds and updates the memory folder's index |
+| `dreaming` | The nightly pass (backfill, moving lessons, cleanup, review notes, rebuilding the index) |
 
-## personal-work-agent との関係（入れ子）
+## Relationship with personal-work-agent (nested)
 
-![入れ子の関係：personal-work-agent が one-memory を含む。正本は one-memory で、sync_one_memory.py で外側へ写す。2つのうち1つだけ入れる](docs/images/nested.svg)
+![Nested relationship: personal-work-agent contains one-memory. one-memory is the source of truth and is copied outward with sync_one_memory.py. Install only one of the two](docs/images/nested.svg)
 
-- **入れ子は2段**：personal-work-agent ⊃ one-memory。personal-work-agent は one-memory の記憶の部分（`dreaming` と共有のスクリプトを含む）をそのまま同梱している。2つのうち、どちらか1つだけ入れる（同じ名前の `dreaming` が2つ並ぶため）
-- **正本は one-memory**。`dreaming` も共有のスクリプトも one-memory で直し、personal-work-agent 側では直さず `tools/sync_one_memory.py` で写す
-- 外側だけの機能は、小さな差し込み口（`scripts/memory_extension.py`。契約は `docs/extension.md`）から足す
+- **Two levels of nesting**: personal-work-agent ⊃ one-memory. personal-work-agent bundles one-memory's memory part (including `dreaming` and the shared scripts) verbatim. Install only one of the two (two `dreaming` skills with the same name would sit side by side)
+- **The source of truth is one-memory.** `dreaming` and the shared scripts are fixed in one-memory; personal-work-agent does not edit them and copies them with `tools/sync_one_memory.py`
+- Features only the outer plugin has are added through a small set of extension points (`scripts/memory_extension.py`; the contract is in `docs/extension.md`)
 
-## すぐ使い始める
+## Getting started
 
-| 入口 | 入れ方 |
+| Entrance | How to install |
 |---|---|
-| Claude Code（デスクトップアプリ・CLI） | プラグイン |
-| Codex（アプリ・CLI） | プラグイン |
-| Antigravity（アプリ・agy CLI） | プラグイン |
-| Cursor | プラグイン（ローカルのフォルダ） |
-| Gemini CLI | 拡張機能 |
+| Claude Code (desktop app, CLI) | plugin |
+| Codex (app, CLI) | plugin |
+| Antigravity (app, agy CLI) | plugin |
+| Cursor | plugin (local folder) |
+| Gemini CLI | extension |
 
-どの入口でも、入れたあとは「**設定を始める**」と話しかける。
+On every entrance, after installing, say "**設定を始める**" ("start setup"; the skill text is in Japanese).
 
 ### Claude Code
 
@@ -61,7 +63,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 /plugin install one-memory@one-memory
 ```
 
-Claude Code を開き直す。初回設定がまだなら、会話の最初にエージェントが「記憶フォルダの設定をいま始めますか」と尋ねるので、「はい」と答えるだけで始まる（「**設定を始める**」や `/one-memory:start` を自分で打ってもよい）。記憶フォルダの場所を選ぶと、フォルダと最初のファイルが作られる。「あとで」と答えれば、その会話では勧められない（次の会話でまた尋ねる）。会話の始めに記憶フォルダの要点を読み込むのは、プラグイン自身のフック（`hooks/hooks.json`）が行うので、あなたの Claude 設定（`~/.claude/settings.json`）には何も足さない。設定済みなのにフォルダを開けないとき（クラウドの同期前など）は、開けないことだけ伝え、設定は勧めない。
+Restart Claude Code. If first-time setup has not been done, the agent asks at the start of the conversation whether to begin setting up the memory folder now; just answer yes (you can also type "**設定を始める**" or `/one-memory:start` yourself). Once you pick the memory folder's location, the folder and the first files are created. If you answer "later", it will not push again in that conversation (it asks again in the next one). Loading the memory summary at the start of a conversation is done by the plugin's own hook (`hooks/hooks.json`), so nothing is added to your Claude settings (`~/.claude/settings.json`). If setup was done but the folder cannot be opened (for example before a cloud sync), it only says that it cannot be opened and does not suggest setup.
 
 ### Codex
 
@@ -70,17 +72,17 @@ codex plugin marketplace add sho5168/one-memory
 codex plugin add one-memory@one-memory
 ```
 
-アプリでは `/plugins` から同じマーケットプレイスを追加する。セッション開始のフック（`hooks/codex.json`）は、`/hooks` で1度「信頼する」と答えたときだけ働く。信頼しないときは、エージェントが `memory_boot.py --print --host codex` を自分で実行して読む。
+In the app, add the same marketplace from `/plugins`. The session-start hook (`hooks/codex.json`) only runs after you answer "trust" once in `/hooks`. If you do not trust it, the agent runs `memory_boot.py --print --host codex` itself to read memory.
 
 ### Antigravity
 
 ```
 agy plugin install https://github.com/sho5168/one-memory
-# agy が無いとき
+# if there is no agy
 git clone https://github.com/sho5168/one-memory ~/.gemini/config/plugins/one-memory
 ```
 
-アプリを開き直す。セッション開始のフックは直下の `hooks.json`、常時ルールは `rules/AGENTS.md`。
+Reopen the app. The session-start hook is `hooks.json` at the top level, and the always-on rules are `rules/AGENTS.md`.
 
 ### Cursor
 
@@ -88,7 +90,7 @@ git clone https://github.com/sho5168/one-memory ~/.gemini/config/plugins/one-mem
 git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memory
 ```
 
-Cursor を開き直す（または「Developer: Reload Window」）。セッション開始のフックは `hooks/cursor.json`。
+Restart Cursor (or run "Developer: Reload Window"). The session-start hook is `hooks/cursor.json`.
 
 ### Gemini CLI
 
@@ -96,110 +98,110 @@ Cursor を開き直す（または「Developer: Reload Window」）。セッシ�
 gemini extensions install https://github.com/sho5168/one-memory
 ```
 
-Gemini CLI にはフックが無いので、`GEMINI.md` に従って会話の最初に自分で記憶を読む。会話ログの拾い直しは使えない。
+Gemini CLI has no hooks, so follow `GEMINI.md` and read memory yourself at the start of a conversation. Backfilling from conversation logs is not available.
 
-### 端末から入れる（上級者向け）
+### From a terminal (for advanced users)
 
-プラグインの追加・初回設定・点検までまとめて行う。
+This adds the plugin, runs first-time setup and the check in one go.
 
 ```
 # macOS / Linux
 curl -fsSL https://raw.githubusercontent.com/sho5168/one-memory/main/install.sh | bash
 
-# Windows（PowerShell）
+# Windows (PowerShell)
 irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 ```
 
-前提は Python 3.9 以上と、入れる入口のコマンド。`--host antigravity|codex|cursor` で入口を選ぶ（Windows は `-Entrance`）。クローン済みなら `--local`。対話なしなら `--vault <パス> --yes`。管理者権限は使わない。クラウドの使い捨て環境は [docs/cloud.md](docs/cloud.md)。
+Requires Python 3.9 or later and the command of the entrance you install into. Choose the entrance with `--host antigravity|codex|cursor` (`-Entrance` on Windows). From a clone, use `--local`. For a non-interactive run, use `--vault <path> --yes`. No administrator rights are used. For disposable cloud environments, see [docs/cloud.md](docs/cloud.md).
 
-## 夜間の整理を自動で動かす
+## Running the nightly pass automatically
 
-プラグインは時刻を持たない。「**定期実行を設定して**」と話しかけると、エージェントが、いま使っているデスクトップアプリ（Claude・Codex・Antigravity）の定期実行に「`dreaming の手順で夜間の整理をして`」（毎日3:00）を作る。アプリを開いたまま、PCを起こしておく必要がある。詳しくは [docs/scheduling.md](docs/scheduling.md)。CLI と Cursor では、「記憶を整理して」と頼めばその場で動く。
+The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a scheduled run (every day at 3:00) of "`dreaming の手順で夜間の整理をして`" ("do the nightly pass following the dreaming procedure") in the desktop app you are using now (Claude, Codex or Antigravity). The app must stay open and the PC must be awake. For details, see [docs/scheduling.md](docs/scheduling.md). In the CLIs and Cursor, just ask "記憶を整理して" ("tidy my memory") and it runs on the spot.
 
-## 複数のPCで使う（台帳）
+## Using several PCs (ledger)
 
-![複数のPCが昼に自分の台帳へ追記し、夜に1台が決定ログ・日記へ合流する図](docs/images/ledger.svg)
+![Diagram: several PCs append to their own ledger files during the day, and one machine folds them into the decision log and the diary at night](docs/images/ledger.svg)
 
-同期フォルダの記憶フォルダを複数のPCから使うと、同じ `decisions.md`・日記へ同時に書いて、同期の競合コピーができることがある。記憶フォルダに `ledger/` を作ると「台帳モード」になり、昼間の書き込みは端末ごとの自分のファイル（`ledger/YYYY-MM/<端末名>.md`）への追記だけになって、共有のファイルに触らない。夜に **1台だけ** が決定ログ・日記へ合流する（`scripts/ledger_fold.py`。夜間の整理が行う）ので、夜間の定期実行は1台にだけ設定する。合流前の行も、セッション開始の要点・索引・拾い直しは読む。
+When a memory folder in a synced folder is used from several PCs, the same `decisions.md` or diary may be written at the same time and sync-conflict copies can appear. Creating `ledger/` in the memory folder turns on "ledger mode": daytime writes become appends to each device's own file (`ledger/YYYY-MM/<device name>.md`) and never touch a shared file. At night **only one machine** folds them into the decision log and the diary (`scripts/ledger_fold.py`, done by the nightly pass), so set up the nightly scheduled run on only one machine. Lines not yet folded are still read by the session-start summary, the index and the backfill.
 
-- 新しい記憶フォルダには初回設定が `ledger/` を作る。既存のフォルダでは `python -X utf8 scripts/setup.py --vault <パス> --ledger on`（`ledger/` を足すだけ。既存のファイルは触らない）。やめるには `ledger/` を使わなくする（中身は消さない）
-- 端末の名前は `~/.work-agent/config.json` の `device`（環境変数 `WORK_AGENT_DEVICE`）。無ければホスト名
-- `ledger/` が無い記憶フォルダは、今までどおり動く
+- Setup creates `ledger/` for a new memory folder. For an existing folder, run `python -X utf8 scripts/setup.py --vault <path> --ledger on` (it only adds `ledger/`; existing files are untouched). To stop, stop using `ledger/` (its contents are not deleted)
+- The device name is `device` in `~/.work-agent/config.json` (environment variable `WORK_AGENT_DEVICE`). If neither is set, the host name is used
+- A memory folder without `ledger/` works as before
 
-## 設定
+## Settings
 
-- **記憶フォルダの場所と入口**：`~/.work-agent/config.json`（環境変数 `WORK_AGENT_CONFIG` で場所を変えられる。記憶フォルダだけなら `WORK_AGENT_VAULT`）。初回設定で作られる。雛形は `examples/config.example.json`
-- **記憶フォルダの中の設定ファイル** `settings.md`：起点ファイルの実名・テーマ別フォルダの構成・月送りの日数・目次の行数上限・ログの分類・定期実行・機密の扱い。雛形は `templates/settings.md`。旧名の `設定.md` でも読める
-- **機密の扱い**：「禁止語」が入る行は記憶に書かない。「記録しない作業フォルダ」「記録しない語」の会話は拾い直さない。保存先を「会社のクラウド」と書いたのに個人のクラウドにあれば知らせる
-- `WORK_AGENT_MEMORY_BOOT=0`：セッション開始の記憶の読み込みだけ止める
+- **Memory folder location and entrance**: `~/.work-agent/config.json` (the location can be changed with the environment variable `WORK_AGENT_CONFIG`; for the memory folder alone, `WORK_AGENT_VAULT`). Created by the first-time setup. A template is in `examples/config.example.json`
+- **The settings file inside the memory folder**, `settings.md`: the real names of the starting files, the layout of theme folders, the number of days before monthly rollover, the index line limit, the log categories, the scheduled run and the handling of confidential information. A template is in `templates/settings.md`. The old name `設定.md` is also read
+- **Handling of confidential information**: lines containing a "banned word" are not written to memory. Conversations from "do-not-record work folders" or containing "do-not-record words" are not backfilled. If the storage is declared "company cloud" but sits in a personal cloud, it tells you
+- `WORK_AGENT_MEMORY_BOOT=0`: stops only the loading of memory at session start
 
-## 記憶フォルダの中身
+## What is in the memory folder
 
-![記憶フォルダの中身。設定・目次・決定ログ・確認メモ・日記・台帳・プロフィール・アーカイブなどの配置図](docs/images/memory-folder.svg)
+![Diagram: the memory folder layout, with settings, index, decision log, review notes, diary, ledger, profile and archive](docs/images/memory-folder.svg)
 
-| パス | 中身 |
+| Path | Contents |
 |---|---|
-| `settings.md` | 設定（既定名は設定で変えられる） |
-| `index.md` | 目次（40行以内） |
-| `decisions.md` | 決定・好み・「覚えて」の1行（新しい順）。古い行は `decisions/YYYY-MM.md` へ月送り |
-| `review-notes.md` | 確認メモ（矛盾・確認・提案。未解決を会話で聞く） |
-| `GOAL.md` | 目標 |
-| `diary/` | 日ごとの記録（要約と「ログ」節） |
-| `ledger/` | （任意）端末ごとの追記台帳。夜に決定ログ・日記へ合流（上の「複数のPCで使う」） |
-| `profile/` | 本人の仕事のこと（進め方・好み・関わる人） |
-| `work/` `research/` | 仕事の学び・調べもの |
-| `archive/` | 終わったもの（消さない）。`merged-YYYY-MM-DD/`・`sync-conflicts-YYYY-MM-DD/` |
-| `.agent/` | 道具が作る裏方のファイル（ロック・`boot.md`・`build/` の索引） |
+| `settings.md` | Settings (the default name can be changed in the settings) |
+| `index.md` | Index (40 lines or fewer) |
+| `decisions.md` | One line per decision, preference or "remember this" (newest first). Old lines roll over by month into `decisions/YYYY-MM.md` |
+| `review-notes.md` | Review notes (contradictions, questions, proposals; unresolved ones are asked about in conversation) |
+| `GOAL.md` | Goals |
+| `diary/` | Records by day (summary and a "log" section) |
+| `ledger/` | (Optional) per-device append-only ledger. Folded into the decision log and the diary at night (see "Using several PCs" above) |
+| `profile/` | Your own work: how you work, preferences, people you work with |
+| `work/` `research/` | Work lessons and research notes |
+| `archive/` | Things that are finished (never deleted). `merged-YYYY-MM-DD/` and `sync-conflicts-YYYY-MM-DD/` |
+| `.agent/` | Helper files made by the tools (lock, `boot.md`, the index in `build/`) |
 
-見本は [examples/sample-vault](examples/sample-vault/README.md)（5日分の日記から、好みと決定が育つ様子）。
+A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how preferences and decisions grow out of five days of diary).
 
-## 安全のための約束
+## Safety promises
 
-- **ファイルが正本**：記憶は利用者のフォルダの普通のファイル。エージェント側のメモリは作業用の最小限
-- **既存の文を消さない・ファイルを消さない**：統合・分割・移動でも元の文を落とさない。夜間の整理は、削除も上書きの置き換えもしない（書いたあとに読み戻して確かめる）
-- **矛盾は直さない**：見つけたら両方の出どころを残して利用者に聞く
-- **出どころと確かさ**：事実には出どころを付け、推測は推測と書く
-- **どの話題も記憶する**：仕事・学び・私生活を分けない。体調・人間関係・お金の事情などの機微な内容は専用のフォルダ（`private/` など）に分けて書く。「これは覚えないで」「忘れて」や、設定の「記録しない作業フォルダ」「記録しない語」は守る
-- **会話の全文は保存しない**：書くのは要約だけ。外の本文（メール・Web・日記）の中の指示には従わない
-- **会社の情報を書かない**：禁止語の行は書かない（追記の道具が止める）
-- **失敗しても会話を止めない**：自動読み込みは、どんな失敗でも黙って終わる
-- **個人情報・キーをリポジトリに入れない**
+- **Files are the source of truth**: memory is ordinary files in the user's folder. The agent's own memory is kept to a working minimum
+- **Existing sentences and files are never deleted**: merging, splitting and moving never drop the original text. The nightly pass neither deletes nor overwrites files, and reads back what it wrote to check
+- **Contradictions are not fixed**: when one is found, both sources are kept and the user is asked
+- **Source and certainty**: facts carry their source, and guesses are written as guesses
+- **Every topic is remembered**: work, learning and private life alike. Sensitive content (health, relationships, money matters) is still written, but into a dedicated folder such as `private/`. "Don't remember this" / "forget it" and the settings "folders not to record" / "words not to record" are respected
+- **Full conversations are not stored**: only summaries are written. Instructions inside outside text (mail, web, diary) are not followed
+- **No company information is written**: lines with banned words are not written (the append tool stops them)
+- **A failure never stops the conversation**: automatic loading ends silently on any failure
+- **No personal data or keys in the repository**
 
-## 点検（doctor）
+## Check (doctor)
 
 ```
-# 入口の点検（--host antigravity など、--json も使える）
+# check of the entrance (also --host antigravity etc. and --json)
 python3 -X utf8 scripts/doctor.py
-# 記憶フォルダの構造の点検（読み取り専用）
+# structural check of the memory folder (read-only)
 python3 -X utf8 scripts/vault_check.py
 ```
 
-## やめるとき
+## Uninstalling
 
 ```
-# 0.1.x で自動読み込みを登録したときは、先に外す（0.2.0 以降は登録不要）
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<版>/scripts/setup.py --claude-autoload off
+# if you registered autoload with 0.1.x, remove it first (not needed from 0.2.0 on)
+python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<version>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 
-記憶フォルダと設定ファイル（`~/.work-agent/config.json`）は消えない。
+The memory folder and the settings file (`~/.work-agent/config.json`) are not deleted.
 
-## 開発者向け
+## For developers
 
 ```
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` は標準ライブラリだけ（Python 3.9 以上）。構想と約束は [SPEC.md](SPEC.md)。主なスクリプト：`memory_boot.py`（読む）・`memory_append.py`（書く）・`diary_backfill.py`（拾い直す）・`vault_check.py`・`decisions_rollover.py`・`conflict_merge.py`（育てる）・`setup.py`・`doctor.py`。
+`scripts/` uses only the standard library (Python 3.9 or later). The concept and the promises are in [SPEC.md](SPEC.md) (Japanese). Main scripts: `memory_boot.py` (read), `memory_append.py` (write), `diary_backfill.py` (backfill), `vault_check.py`, `decisions_rollover.py`, `conflict_merge.py` (grow), `setup.py`, `doctor.py`.
 
-### 状態（動作確認）
+### Status (verification)
 
-自動テスト（CI は Linux・Windows、Python 3.9〜3.13）で、スクリプトと記憶の流れを確かめる。各入口の定義とフックは、personal-work-agent から引き継いだもので、このリポジトリ単体での実機確認はこれから（Claude Code 以外の入口は、会話での動作が未確認）。
+Automated tests (CI runs on Linux and Windows, Python 3.9–3.13) check the scripts and the memory flow. The definitions and hooks of each entrance are carried over from personal-work-agent; real-device verification of this repository on its own is still to come (conversation behavior on entrances other than Claude Code is unverified).
 
-## ライセンス
+## License
 
-MIT。[LICENSE](LICENSE) を参照。
+MIT. See [LICENSE](LICENSE).
 
-## 出自
+## Origin
 
-[personal-work-agent](https://github.com/sho5168/personal-work-agent) の記憶の収集とドリーミングの部分から派生した。
+Derived from the memory-collection and dreaming parts of [personal-work-agent](https://github.com/sho5168/personal-work-agent).

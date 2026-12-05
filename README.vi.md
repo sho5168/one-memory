@@ -3,9 +3,9 @@
 [![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[日本語](README.md) | [English](README.en.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
+[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
 
-> Ghi chú dịch thuật: bản tiếng Nhật, [README.md](README.md), là bản gốc. Tài liệu này là bản dịch và có thể cập nhật chậm hơn một chút. Nội dung các skill và các ghi chú bên trong thư mục bộ nhớ được viết bằng tiếng Nhật.
+> Ghi chú dịch thuật: bản tiếng Nhật, [README.ja.md](README.ja.md), là bản gốc. Tài liệu này là bản dịch và có thể cập nhật chậm hơn một chút. Nội dung các skill và các ghi chú bên trong thư mục bộ nhớ được viết bằng tiếng Nhật.
 
 **Plugin biến các cuộc trò chuyện thành bộ nhớ và nuôi lớn nó trong đêm.** Nó ghi nhớ các quyết định, sở thích và cách làm việc vào một thư mục của riêng bạn, ban đêm nhặt lại những gì quên ghi, rồi sắp xếp bằng "dreaming" (mơ) để làm tiền đề cho cuộc trò chuyện kế tiếp.
 
