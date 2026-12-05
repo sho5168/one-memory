@@ -3,9 +3,9 @@
 [![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[日本語](README.md) | [English](README.en.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
+[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
 
-> 번역 안내: 일본어판 [README.md](README.md)가 원본입니다. 이 문서는 그 번역이며, 갱신이 조금 늦을 수 있습니다. 스킬 본문과 기억 폴더 안의 메모 자체는 일본어로 쓰여 있습니다.
+> 번역 안내: 일본어판 [README.ja.md](README.ja.md)가 원본입니다. 이 문서는 그 번역이며, 갱신이 조금 늦을 수 있습니다. 스킬 본문과 기억 폴더 안의 메모 자체는 일본어로 쓰여 있습니다.
 
 **대화를 기억으로 바꾸고, 밤사이에 키우는 플러그인.** 결정한 것·취향·일하는 방식을 자기 폴더에 기억하고, 적지 못한 내용은 밤에 다시 주워 담고, '드리밍(dreaming)'으로 정리해서 다음 대화의 전제로 삼습니다.
 

@@ -38,7 +38,7 @@
 | 環境の差を吸収する層 | `scripts/work_config.py`・`work_host.py`・`file_lock.py`・`storage_roots.py`、`hooks/` | 実行環境（Claude Code・Antigravity・Codex・Cursor）、OS、保存先の違いをここに閉じ込め、ほかのスクリプトと手順書を環境から切り離す |
 | 定義ファイル | `.claude-plugin/`（正）・`.antigravity-plugin/`・`.codex-plugin/`・`.cursor-plugin/`・`gemini-extension.json` と `GEMINI.md`・`rules/AGENTS.md`・`hooks.json`・`hooks/`（Claude Code 用のフックは `hooks/hooks.json`。0.2.0 から本体のプラグインに置く。以前の `setup.py --claude-autoload` で登録した古い読み込みは、`boot_launcher.py` がプラグインのフックを見つけると黙るので二重にならない。外すには `--claude-autoload off`） | 入口ごとに入れるための名札と文脈ファイル。手順書は入口で分けない。名前と版はそろえる |
 
-使い方の説明は `README.md`（日本語）と `README.en.md`（英語）。定期実行の作り方は `docs/scheduling.md`。
+使い方の説明は `README.ja.md`（日本語）と `README.md`（英語）。定期実行の作り方は `docs/scheduling.md`。
 
 **入れ子は2段**: personal-work-agent ⊃ one-memory。one-memory の記憶の部分（`scripts/*.py` の全部・`skills/` の `memory-core`・`memory-conventions`・`memory-index`・`setup`・`dreaming`（夜間の整理の手順書と `references/`）・雛形 `templates/`）は、外側のプラグイン（personal-work-agent）が、そのまま写して同梱する。**正本は one-memory** で、`dreaming` と共有のスクリプトも one-memory で直す。外側は直さずに `tools/sync_one_memory.py` で写す。2つのうち1つだけ入れる（同じ名前の `dreaming` が2つ並ぶため）。
 外側のプラグインが自分だけの機能（コネクタ・タスク・分類の追加など）を足したいときは、one-memory へ入れず、外側の `scripts/memory_extension.py` から、小さく汎用の差し込み口だけを使う（契約は `docs/extension.md`）。one-memory 自身が持つ差し込み口は、`scripts/memory_hooks.py` が読む11の名前（一覧と契約は `docs/extension.md`）。特定のプラグインの名前や動きは書かない。

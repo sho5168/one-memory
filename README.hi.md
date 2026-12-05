@@ -3,9 +3,9 @@
 [![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[日本語](README.md) | [English](README.en.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
+[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
 
-> अनुवाद संबंधी सूचना: जापानी संस्करण, [README.md](README.md), मूल पाठ है। यह दस्तावेज़ उसका अनुवाद है और थोड़ा पीछे रह सकता है। स्किल का पाठ और मेमोरी फ़ोल्डर के भीतर के नोट स्वयं जापानी में लिखे हैं।
+> अनुवाद संबंधी सूचना: जापानी संस्करण, [README.ja.md](README.ja.md), मूल पाठ है। यह दस्तावेज़ उसका अनुवाद है और थोड़ा पीछे रह सकता है। स्किल का पाठ और मेमोरी फ़ोल्डर के भीतर के नोट स्वयं जापानी में लिखे हैं।
 
 **एक प्लगइन जो बातचीत को स्मृति में बदलता है और रात भर उसे बढ़ाता है।** यह फ़ैसले, पसंद और काम करने के तरीके को आपके अपने फ़ोल्डर में याद रखता है, जो लिखना रह गया उसे रात में फिर से बटोरता है, और "ड्रीमिंग" (सपना देखना) से सब कुछ व्यवस्थित करता है, ताकि वह अगली बातचीत का आधार बने।
 

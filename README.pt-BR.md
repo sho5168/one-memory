@@ -3,9 +3,9 @@
 [![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[日本語](README.md) | [English](README.en.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
+[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
 
-> Nota de tradução: a versão em japonês, [README.md](README.md), é o original. Este documento é uma tradução e pode estar um pouco defasado. O texto das skills e as anotações dentro da pasta de memória estão escritos em japonês.
+> Nota de tradução: a versão em japonês, [README.ja.md](README.ja.md), é o original. Este documento é uma tradução e pode estar um pouco defasado. O texto das skills e as anotações dentro da pasta de memória estão escritos em japonês.
 
 **Um plugin que transforma conversas em memória e a faz crescer durante a noite.** Ele guarda decisões, preferências e o seu jeito de trabalhar em uma pasta sua, recolhe à noite o que ficou sem registro e arruma tudo com o "dreaming" (sonhar), para servir de ponto de partida da próxima conversa.
 

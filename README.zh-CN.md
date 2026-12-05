@@ -3,9 +3,9 @@
 [![tests](https://github.com/sho5168/one-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/sho5168/one-memory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[日本語](README.md) | [English](README.en.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
+[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
 
-> 翻译说明：日语版 [README.md](README.md) 为原文。本文档是其译文，更新可能略有滞后。技能（skill）的正文和记忆文件夹里的笔记本身是用日语写的。
+> 翻译说明：日语版 [README.ja.md](README.ja.md) 为原文。本文档是其译文，更新可能略有滞后。技能（skill）的正文和记忆文件夹里的笔记本身是用日语写的。
 
 **把对话变成记忆，并在夜间让它成长的插件。** 把决定、偏好和工作方式记在你自己的文件夹里，夜里补记漏写的内容，再通过“做梦（dreaming）”加以整理，作为下一次对话的前提。
 

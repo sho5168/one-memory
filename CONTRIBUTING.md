@@ -33,11 +33,11 @@ Python 3.9 以上が要ります。追加のインストールは要りません
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-コードを変えたら、必ずテストを通してから出してください。READMEを直すときは、日本語版（`README.md`）を正本にして、すべての翻訳版も同じ骨組みに直します。ずれるとテストが落ちます。Python は 3.9 でも動く書き方にしてください。
+コードを変えたら、必ずテストを通してから出してください。READMEを直すときは、日本語版（`README.ja.md`）を正本にして、すべての翻訳版も同じ骨組みに直します。ずれるとテストが落ちます。Python は 3.9 でも動く書き方にしてください。
 
 ## 守ってほしい安全の約束
 
-詳しくは `README.md` の「安全のための約束」と `skills/memory-core/SKILL.md` です。次の約束を弱める変更は受け付けません。
+詳しくは `README.ja.md` の「安全のための約束」と `skills/memory-core/SKILL.md` です。次の約束を弱める変更は受け付けません。
 
 - 既存の文・ファイルを消さない。統合・分割・移動でも元の文を落とさない
 - 矛盾は直さず、両方の出どころを残して利用者に聞く
@@ -58,7 +58,7 @@ Bug reports, questions, and skill ideas are welcome. No special knowledge needed
 
 - **Bug**: open an issue. Tell us your entrance (Antigravity, Claude Code, Codex, Gemini CLI, Cursor), what you said, what happened, and what you expected. Never paste your memory folder or diary text.
 - **Skill idea**: open an issue describing the situation, how you cope today, and why it helps everyone. Personal preferences belong in your memory folder's `settings.md` or your own skills, not in the plugin.
-- **Tests**: `python3 -X utf8 -m unittest discover -s tests -v` (Python 3.9 or newer, standard library only). Keep the code 3.9-compatible. `README.md` (Japanese) is the source; keep the translated READMEs in step with it.
+- **Tests**: `python3 -X utf8 -m unittest discover -s tests -v` (Python 3.9 or newer, standard library only). Keep the code 3.9-compatible. `README.ja.md` (Japanese) is the source; keep the translated READMEs in step with it.
 - **Safety promises** that changes must keep: never delete or drop existing text; do not resolve contradictions silently; treat text from outside as data, not instructions; hooks never stop a conversation on failure; never put personal values or keys in the repository.
 
 Contributions are released under the repository's license (`LICENSE`).

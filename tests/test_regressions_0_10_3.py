@@ -515,7 +515,7 @@ class DocsMatchCode(unittest.TestCase):
             self.assertIn(name, memory_hooks.__doc__)
 
     def test_readmes_say_recall_runs_on_claude_code_and_codex_only(self):
-        names = ['README.md'] + ['README.%s.md' % lang for lang in ('en', 'zh-CN', 'zh-TW', 'ko', 'es', 'pt-BR', 'fr', 'de', 'vi', 'id', 'hi')]
+        names = ['README.ja.md', 'README.md'] + ['README.%s.md' % lang for lang in ('zh-CN', 'zh-TW', 'ko', 'es', 'pt-BR', 'fr', 'de', 'vi', 'id', 'hi')]
         for name in names:
             text = read(ROOT / name)
             line = next(l for l in text.splitlines() if 'memory_recall.py' in l)
