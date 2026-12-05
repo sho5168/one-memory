@@ -63,7 +63,7 @@ class Manifests(unittest.TestCase):
         self.assertTrue((ROOT / market['plugins'][0]['source']['path']).is_dir())
 
     def test_manifest_icons_point_to_existing_files(self):
-        targets = (('.claude-plugin/plugin.json', ('icon',)), ('.cursor-plugin/plugin.json', ('logo',)),
+        targets = (('.cursor-plugin/plugin.json', ('logo',)),
                    ('.antigravity-plugin/plugin.json', ('logo',)),
                    ('.codex-plugin/plugin.json', ('interface', 'logo')), ('.codex-plugin/plugin.json', ('interface', 'composerIcon')))
         for relative, keys in targets:
@@ -74,6 +74,7 @@ class Manifests(unittest.TestCase):
                 self.assertTrue(value.startswith('./'))
                 self.assertTrue((ROOT / value).is_file())
         self.assertTrue((ROOT / 'assets/icon.svg').is_file())
+        self.assertNotIn('icon', load('.claude-plugin/plugin.json'))
 
     def test_skill_front_matter(self):
         paths = sorted(ROOT.glob('skills/*/SKILL.md'))
@@ -89,6 +90,8 @@ class Manifests(unittest.TestCase):
                         fields[key.strip()] = value.strip().strip('"\'')
                 self.assertEqual(fields.get('name'), path.parent.name)
                 self.assertTrue(0 < len(fields.get('description', '')) <= 1024)
+                self.assertNotIn('<', fields['description'])
+                self.assertNotIn('>', fields['description'])
 
 
 class HookFiles(unittest.TestCase):
