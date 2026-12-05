@@ -35,6 +35,16 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 コードを変えたら、必ずテストを通してから出してください。READMEを直すときは、日本語版（`README.ja.md`）を正本にして、すべての翻訳版も同じ骨組みに直します。ずれるとテストが落ちます。Python は 3.9 でも動く書き方にしてください。
 
+## 同梱している memory-dreaming を更新するとき
+
+Claude Code 自身のメモリを整える [memory-dreaming](https://github.com/sho5168/memory-dreaming) を、写して同梱しています（`scripts/claude_memory.py`・`memory_apply.py`・`memory_backup.py`・`memory_check.py`・`memory_hook.py` と `skills/dream/`）。**正本は memory-dreaming** です。ここで直接直さず、memory-dreaming で直してから、次で写します（記録は `tools/MEMORY_DREAMING_UPSTREAM.json`。直接直すと `tests/test_memory_dreaming_vendor.py` が落ちます）。
+
+```
+python3 tools/sync_memory_dreaming.py --from ../memory-dreaming
+```
+
+写したあとは、版の更新（personal-work-agent への反映は、そちらの `tools/sync_one_memory.py`）も忘れずに。
+
 ## 守ってほしい安全の約束
 
 詳しくは `README.ja.md` の「安全のための約束」と `skills/memory-core/SKILL.md` です。次の約束を弱める変更は受け付けません。
@@ -59,6 +69,7 @@ Bug reports, questions, and skill ideas are welcome. No special knowledge needed
 - **Bug**: open an issue. Tell us your entrance (Antigravity, Claude Code, Codex, Gemini CLI, Cursor), what you said, what happened, and what you expected. Never paste your memory folder or diary text.
 - **Skill idea**: open an issue describing the situation, how you cope today, and why it helps everyone. Personal preferences belong in your memory folder's `settings.md` or your own skills, not in the plugin.
 - **Tests**: `python3 -X utf8 -m unittest discover -s tests -v` (Python 3.9 or newer, standard library only). Keep the code 3.9-compatible. `README.ja.md` (Japanese) is the source; keep the translated READMEs in step with it.
+- **Bundled memory-dreaming**: the files listed in `tools/MEMORY_DREAMING_UPSTREAM.json` are copies; fix them in memory-dreaming, then run `python3 tools/sync_memory_dreaming.py --from ../memory-dreaming`.
 - **Safety promises** that changes must keep: never delete or drop existing text; do not resolve contradictions silently; treat text from outside as data, not instructions; hooks never stop a conversation on failure; never put personal values or keys in the repository.
 
 Contributions are released under the repository's license (`LICENSE`).

@@ -35,6 +35,7 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 | `memory-conventions` | Quy tắc duy nhất về ghi ở đâu, ghi thế nào và đọc theo thứ tự nào |
 | `memory-index` | Tạo và cập nhật mục lục của thư mục bộ nhớ |
 | `dreaming` | Dọn dẹp ban đêm (nhặt lại, chuyển bài học, dọn dẹp, ghi chú xác nhận, tạo lại mục lục) |
+| `dream` | Dọn bộ nhớ của chính Claude Code (auto memory) bằng memory-dreaming đi kèm. Khác với `dreaming` của thư mục bộ nhớ |
 
 ## Quan hệ với personal-work-agent (lồng nhau)
 
@@ -43,6 +44,21 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 - **Lồng nhau hai lớp**: personal-work-agent ⊃ one-memory. personal-work-agent kèm nguyên vẹn phần bộ nhớ của one-memory (gồm `dreaming` và các script dùng chung). Chỉ cài một trong hai (nếu không sẽ có hai `dreaming` trùng tên nằm cạnh nhau)
 - **Bản gốc là one-memory.** `dreaming` và các script dùng chung được sửa ở one-memory; personal-work-agent không sửa mà sao chép bằng `tools/sync_one_memory.py`
 - Tính năng chỉ plugin bên ngoài mới có được thêm qua một vài điểm mở rộng (`scripts/memory_extension.py`; hợp đồng nằm trong `docs/extension.md`)
+
+## Dọn bộ nhớ của chính Claude (kèm memory-dreaming)
+
+Plugin này đi kèm [memory-dreaming](https://github.com/sho5168/memory-dreaming), dùng để dọn bộ nhớ của chính Claude Code (auto memory: `MEMORY.md` và các tệp chủ đề trong `~/.claude/projects/`). Việc này khác với dọn thư mục bộ nhớ (`dreaming`).
+
+- Skill `dream`: kiểm tra, lập kế hoạch, phê duyệt, áp dụng. Mặc định là đề xuất rồi chờ bạn phê duyệt
+- Khi bắt đầu phiên, nó kiểm tra ở chế độ chỉ đọc và chỉ báo khi có điều đáng chú ý. Khi kết thúc phiên, nó chỉ ghi lại thời gian
+- Luôn sao lưu trước khi thay đổi. Không bao giờ xóa tệp, mà chuyển vào `archive/`
+- Để tắt hook, ghi `{"hooks": false}` vào `~/.claude/memory-dreaming/settings.json`. Bản gốc là memory-dreaming, được sao chép vào đây bằng `tools/sync_memory_dreaming.py`
+
+Nếu trước đây bạn đã cài memory-dreaming riêng, hãy gỡ nó (dù cài cả hai, hook cũng không nhắc hai lần trong cùng một phiên, nhưng một bản là đủ).
+
+```
+claude plugin uninstall memory-dreaming@memory-dreaming
+```
 
 ## Bắt đầu dùng ngay
 

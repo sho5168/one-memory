@@ -35,6 +35,7 @@ Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu apl
 | `memory-conventions` | Satu-satunya aturan tentang menulis di mana, menulis bagaimana, dan membaca dalam urutan apa |
 | `memory-index` | Membuat dan memperbarui daftar isi folder memori |
 | `dreaming` | Perapian malam hari (pungut ulang, memindahkan pelajaran, bersih-bersih, catatan konfirmasi, membuat ulang daftar isi) |
+| `dream` | Merapikan memori Claude Code sendiri (auto memory) lewat memory-dreaming yang disertakan. Berbeda dari `dreaming` untuk folder memori |
 
 ## Hubungan dengan personal-work-agent (bersarang)
 
@@ -43,6 +44,21 @@ Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu apl
 - **Bersarang dua tingkat**: personal-work-agent ⊃ one-memory. personal-work-agent menyertakan bagian memori one-memory apa adanya (termasuk `dreaming` dan skrip bersama). Pasang hanya salah satu dari keduanya (jika tidak, ada dua `dreaming` bernama sama berdampingan)
 - **Sumber utama adalah one-memory.** `dreaming` dan skrip bersama diperbaiki di one-memory; personal-work-agent tidak mengubahnya dan menyalinnya dengan `tools/sync_one_memory.py`
 - Fitur yang hanya dimiliki plugin luar ditambahkan lewat beberapa titik ekstensi (`scripts/memory_extension.py`; kontraknya ada di `docs/extension.md`)
+
+## Merapikan memori Claude sendiri (termasuk memory-dreaming)
+
+Plugin ini menyertakan [memory-dreaming](https://github.com/sho5168/memory-dreaming), yang merapikan memori Claude Code sendiri (auto memory: `MEMORY.md` dan berkas topik di bawah `~/.claude/projects/`). Ini berbeda dari merapikan folder memori (`dreaming`).
+
+- Skill `dream`: periksa, rencanakan, setujui, terapkan. Secara bawaan ia mengusulkan lalu menunggu persetujuan Anda
+- Saat sesi dimulai ia melakukan pemeriksaan baca-saja dan hanya memberi tahu bila ada yang perlu diperhatikan. Saat sesi berakhir ia hanya mencatat waktu
+- Selalu membuat cadangan sebelum mengubah apa pun. Tidak pernah menghapus berkas, melainkan memindahkannya ke `archive/`
+- Untuk mematikan hook, tulis `{"hooks": false}` di `~/.claude/memory-dreaming/settings.json`. Sumber aslinya adalah memory-dreaming, disalin ke sini dengan `tools/sync_memory_dreaming.py`
+
+Jika sebelumnya Anda memasang memory-dreaming tersendiri, hapus pemasangannya (meski keduanya terpasang, hook tidak memberi tahu dua kali dalam sesi yang sama, tetapi satu salinan sudah cukup).
+
+```
+claude plugin uninstall memory-dreaming@memory-dreaming
+```
 
 ## Langsung mulai memakai
 

@@ -1,0 +1,295 @@
+"""承認された計画（plan JSON）をメモリフォルダへ適用する（標準ライブラリだけ）。
+
+既定は dry-run（unified diff を出すだけ。何も書かない）。`--apply` のときだけ、控えを取ってから書く。
+ファイルは消さない（archive_file は <メモリ>/archive/YYYY-MM-DD/ へ移す）。
+
+plan の形:
+{
+  "memory_dir": "...",                # 省略時は --memory-dir
+  "project": "...",                   # 控えの名前（省略時は memory_dir の親フォルダ名）
+  "base_hashes": {"MEMORY.md": "<sha256>", "new.md": null},   # 計画を作ったときの状態。触るファイルは全部必要。無いファイルは null
+  "ops": [
+    {"op": "write_file", "path": "a.md", "content": "全文"},          # target: "user_claude_md" で利用者の CLAUDE.md
+    {"op": "update_index", "content": "MEMORY.md の全文"},
+    {"op": "archive_file", "path": "old.md", "reason": "古い"}
+  ]
+}
+base_hashes は `memory_apply.py snapshot` で取る。利用者の CLAUDE.md（target: "user_claude_md"）も触るなら、
+`--with-claude-md` を付ける（キー "CLAUDE.md (user)" に sha256。無ければ null）。
+
+    python scripts/memory_apply.py snapshot --memory-dir DIR [--with-claude-md]
+    python scripts/memory_apply.py plan.json            # dry-run
+    python scripts/memory_apply.py plan.json --apply
+"""
+import argparse
+import difflib
+import hashlib
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import claude_memory as cm  # noqa: E402
+import memory_backup  # noqa: E402
+
+CLAUDE_MD_KEY = 'CLAUDE.md (user)'
+
+
+class PlanError(Exception):
+    pass
+
+
+def sha256_file(path):
+    path = Path(path)
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def snapshot(memory_dir, with_claude_md=False):
+    """{相対パス: sha256}（archive/ も含む。MEMORY.md も）。with_claude_md なら利用者の CLAUDE.md も（無ければ null）。"""
+    memory_dir = Path(memory_dir)
+    out = {p.relative_to(memory_dir).as_posix(): sha256_file(p) for p in sorted(cm.all_files(memory_dir))}
+    if with_claude_md:
+        out[CLAUDE_MD_KEY] = sha256_file(cm.user_claude_md())
+    return out
+
+
+def check_inside(memory_dir, path):
+    """path（メモリフォルダの下）に、シンボリックリンクが無く、実体もメモリフォルダの中にあること。"""
+    memory_dir = Path(memory_dir)
+    path = Path(path)
+    try:
+        rel = path.relative_to(memory_dir)
+    except ValueError:
+        raise PlanError('メモリフォルダの外: %s' % path)
+    cur = memory_dir
+    for part in rel.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            raise PlanError('シンボリックリンクは扱わない: %s' % rel.as_posix())
+    try:
+        path.resolve().relative_to(memory_dir.resolve())
+    except ValueError:
+        raise PlanError('メモリフォルダの外を指している: %s' % rel.as_posix())
+
+
+def safe_relative(memory_dir, rel):
+    if not isinstance(rel, str) or not rel or '\\' in rel or rel.startswith('/') or ':' in rel:
+        raise PlanError('不正なパス: %r' % (rel,))
+    parts = rel.split('/')
+    if any(p in ('', '.', '..') for p in parts):
+        raise PlanError('不正なパス: %r' % (rel,))
+    if parts[0].casefold() == cm.ARCHIVE_DIR:
+        raise PlanError('archive/ へは直接書けない: %s' % rel)
+    if not rel.endswith('.md'):
+        raise PlanError('Markdown（.md）だけ扱う: %s' % rel)
+    if rel.casefold() == cm.INDEX_NAME.casefold():
+        raise PlanError('MEMORY.md は update_index で書く（write_file / archive_file では触れない）')
+    path = Path(memory_dir).joinpath(*parts)
+    check_inside(memory_dir, path)
+    return path
+
+
+def read_text_or_empty(path, label=None):
+    """UTF-8 として読めなければ PlanError（置き換え読みはしない）。"""
+    path = Path(path)
+    if not path.is_file():
+        return ''
+    try:
+        return path.read_bytes().decode('utf-8')
+    except UnicodeDecodeError:
+        raise PlanError('UTF-8 として読めないので触らない: %s' % (label or path.name))
+
+
+def build_changes(plan, memory_dir, today):
+    """計画を検証して、[{'kind','key','path','old','new', ...}] にする。何も書かない。"""
+    memory_dir = Path(memory_dir)
+    changes, seen, dests = [], set(), set()
+    ops = plan.get('ops')
+    if not isinstance(ops, list) or not ops:
+        raise PlanError('ops が空')
+    for op in ops:
+        kind = op.get('op') if isinstance(op, dict) else None
+        if kind in ('write_file', 'update_index'):
+            if not isinstance(op.get('content'), str):
+                raise PlanError('content（全文）が必要: %s' % kind)
+            if kind == 'update_index':
+                key, path = cm.INDEX_NAME, memory_dir / cm.INDEX_NAME
+            elif op.get('target') == 'user_claude_md':
+                key, path = CLAUDE_MD_KEY, cm.user_claude_md()
+            else:
+                key, path = op.get('path'), safe_relative(memory_dir, op.get('path'))
+            if str(key).casefold() in seen:
+                raise PlanError('同じファイルを2回触っている: %s' % key)
+            seen.add(str(key).casefold())
+            if kind == 'update_index':
+                check_inside(memory_dir, path)
+            changes.append({'kind': kind, 'key': key, 'path': path,
+                            'old': read_text_or_empty(path, key), 'new': op['content'], 'existed': path.is_file()})
+        elif kind == 'archive_file':
+            rel = op.get('path')
+            if isinstance(rel, str) and rel.casefold() == cm.INDEX_NAME.casefold():
+                raise PlanError('MEMORY.md は移せない')
+            path = safe_relative(memory_dir, rel)
+            if not path.is_file():
+                raise PlanError('移すファイルが無い: %s' % rel)
+            if rel.casefold() in seen:
+                raise PlanError('同じファイルを2回触っている: %s' % rel)
+            seen.add(rel.casefold())
+            reason = str(op.get('reason') or '').replace('\n', ' ').replace('-->', '')
+            dest = memory_dir / cm.ARCHIVE_DIR / today / rel
+            n = 1
+            check_inside(memory_dir, dest.parent)
+            while dest.exists() or str(dest).casefold() in dests:
+                n += 1
+                dest = dest.with_name('%s-%d%s' % (path.stem, n, path.suffix))
+            dests.add(str(dest).casefold())
+            old = read_text_or_empty(path, rel)
+            mark = '<!-- archived by memory-dreaming on %s%s -->\n' % (today, ': ' + reason if reason else '')
+            changes.append({'kind': kind, 'key': rel, 'path': path, 'dest': dest,
+                            'old': old, 'new': mark + old, 'existed': True})
+        else:
+            raise PlanError('知らない op: %r' % (kind,))
+    return changes
+
+
+def render_diff(changes, memory_dir):
+    memory_dir = Path(memory_dir)
+    out = []
+    for c in changes:
+        if c['kind'] == 'archive_file':
+            out.append('# archive: %s -> %s' % (c['key'], Path(c['dest']).relative_to(memory_dir).as_posix()))
+            continue
+        label = c['key']
+        diff = list(difflib.unified_diff(
+            c['old'].splitlines(True), c['new'].splitlines(True),
+            fromfile='a/' + label if c['existed'] else '/dev/null', tofile='b/' + label, n=2))
+        out.append(''.join(diff) if diff else '# no change: %s\n' % label)
+    return '\n'.join(out)
+
+
+def check_hashes(plan, changes, memory_dir):
+    """計画を作ったあとに、触るファイルが変わっていないか。違うものの一覧を返す。"""
+    base = plan.get('base_hashes')
+    if not isinstance(base, dict):
+        raise PlanError('base_hashes が必要（memory_apply.py snapshot で取る）')
+    changed = []
+    for c in changes:
+        key = c['key']
+        if key not in base:
+            raise PlanError('base_hashes に無い: %s' % key)
+        if base[key] != sha256_file(c['path']):
+            changed.append(key)
+    return changed
+
+
+def apply_changes(changes, today=None):
+    for c in changes:
+        path = Path(c['path'])
+        if c['kind'] == 'archive_file':
+            dest = Path(c['dest'])
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            write_atomic(dest, c['new'])
+            path.unlink()
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            write_atomic(path, c['new'])
+
+
+def write_atomic(path, text):
+    """同じフォルダの一時ファイル（名前は毎回別）へ書いて置き換える。失敗したら一時ファイルを消す。"""
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + '.', suffix='.dream-tmp', dir=str(path.parent))
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(text.replace('\r\n', '\n').encode('utf-8'))
+        if path.is_file():
+            shutil.copymode(str(path), tmp)
+        elif os.name != 'nt':
+            os.chmod(tmp, 0o644)
+        os.replace(tmp, str(path))
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def run(plan, memory_dir=None, apply=False, idle_minutes=cm.RECENT_MINUTES, now=None, keep=memory_backup.DEFAULT_KEEP):
+    """{'status': 'dry-run'|'applied'|'refused', 'diff', 'reason', 'backup'}。"""
+    now = time.time() if now is None else now
+    if not isinstance(plan, dict):
+        raise PlanError('計画（JSON のオブジェクト）が必要')
+    raw = memory_dir or plan.get('memory_dir')
+    if isinstance(raw, Path):
+        raw = str(raw)
+    if not isinstance(raw, str) or not raw.strip():
+        raise PlanError('メモリフォルダが見つからない')
+    memory_dir = Path(raw)
+    if not memory_dir.is_dir():
+        raise PlanError('メモリフォルダが見つからない')
+    project = plan.get('project') or memory_dir.resolve().parent.name
+    try:
+        memory_backup.validate_project(project)
+    except memory_backup.ProjectNameError as e:
+        raise PlanError(str(e))
+    today = datetime.fromtimestamp(now).strftime('%Y-%m-%d')
+    changes = build_changes(plan, memory_dir, today)
+    result = {'status': 'dry-run', 'diff': render_diff(changes, memory_dir), 'reason': None, 'backup': None}
+    if not apply:
+        return result
+    changed = check_hashes(plan, changes, memory_dir)
+    if changed:
+        result.update(status='refused', reason='計画のあとにファイルが変わった（計画を作り直す）: ' + ', '.join(changed))
+        return result
+    busy = cm.recently_modified(cm.all_files(memory_dir), minutes=idle_minutes, now=now)
+    busy += cm.recently_modified([c['path'] for c in changes if c['key'] == CLAUDE_MD_KEY], minutes=idle_minutes, now=now)
+    if busy:
+        result.update(status='refused', reason='直近 %d 分以内に更新されたファイルがある（セッション中の可能性）: %s' % (
+            idle_minutes, ', '.join(sorted(Path(b).name for b in busy))))
+        return result
+    extra = [c['path'] for c in changes if c['key'] == CLAUDE_MD_KEY]
+    result['backup'] = str(memory_backup.backup(memory_dir, project, extra, keep=keep, now=now))
+    apply_changes(changes, today)
+    result['status'] = 'applied'
+    return result
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='承認された計画を適用する（既定は dry-run）')
+    ap.add_argument('plan', help='plan.json のパス、または snapshot')
+    ap.add_argument('--memory-dir')
+    ap.add_argument('--apply', action='store_true', help='控えを取ってから書く')
+    ap.add_argument('--with-claude-md', action='store_true', help='snapshot に利用者の CLAUDE.md も入れる')
+    ap.add_argument('--idle-minutes', type=int, default=cm.RECENT_MINUTES)
+    args = ap.parse_args(argv)
+    if args.plan == 'snapshot':
+        if not args.memory_dir:
+            print('--memory-dir が必要', file=sys.stderr)
+            return 2
+        print(json.dumps(snapshot(args.memory_dir, args.with_claude_md), ensure_ascii=False, indent=2))
+        return 0
+    try:
+        plan = json.loads(Path(args.plan).read_text(encoding='utf-8'))
+        result = run(plan, args.memory_dir, args.apply, args.idle_minutes)
+    except (OSError, ValueError, PlanError) as e:
+        print('計画を読めない・不正: %s' % e, file=sys.stderr)
+        return 2
+    print(result['diff'])
+    if result['status'] == 'refused':
+        print('適用しなかった: %s' % result['reason'], file=sys.stderr)
+        return 2
+    if result['status'] == 'applied':
+        print('適用した。控え: %s' % result['backup'])
+    else:
+        print('dry-run（何も書いていない）。適用は --apply')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

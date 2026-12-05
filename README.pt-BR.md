@@ -35,6 +35,7 @@ A pasta de memória é uma pasta comum com arquivos Markdown. Não é preciso ne
 | `memory-conventions` | A regra única sobre onde e como escrever e em que ordem ler |
 | `memory-index` | Cria e atualiza o índice da pasta de memória |
 | `dreaming` | A arrumação noturna (recolher, mover lições, limpeza, notas de revisão, refazer o índice) |
+| `dream` | Organizar a memória do próprio Claude Code (auto memory) com o memory-dreaming incluído. Diferente do `dreaming` da pasta de memória |
 
 ## Relação com o personal-work-agent (aninhada)
 
@@ -43,6 +44,21 @@ A pasta de memória é uma pasta comum com arquivos Markdown. Não é preciso ne
 - **Aninhamento de dois níveis**: personal-work-agent ⊃ one-memory. O personal-work-agent inclui, sem alterações, a parte de memória do one-memory (com `dreaming` e os scripts compartilhados). Instale somente um dos dois (ficariam dois `dreaming` com o mesmo nome)
 - **A fonte de verdade é o one-memory.** `dreaming` e os scripts compartilhados são corrigidos no one-memory; o personal-work-agent não os edita e os copia com `tools/sync_one_memory.py`
 - Recursos que só o plugin externo tem entram por poucos pontos de extensão (`scripts/memory_extension.py`; o contrato está em `docs/extension.md`)
+
+## Organizar a memória do próprio Claude (inclui memory-dreaming)
+
+Este plugin inclui o [memory-dreaming](https://github.com/sho5168/memory-dreaming), que organiza a memória do próprio Claude Code (auto memory: `MEMORY.md` e os arquivos de tópicos em `~/.claude/projects/`). É diferente de organizar a pasta de memória (`dreaming`).
+
+- A skill `dream`: verificar, planejar, aprovar, aplicar. Por padrão, ela propõe e espera a sua aprovação
+- No início da sessão faz uma verificação somente leitura e avisa apenas se algo merecer atenção. No fim da sessão só registra o horário
+- Sempre faz um backup antes de mudar algo. Nunca apaga arquivos: move para `archive/`
+- Para desligar os hooks, escreva `{"hooks": false}` em `~/.claude/memory-dreaming/settings.json`. A fonte da verdade é o memory-dreaming, copiado para cá com `tools/sync_memory_dreaming.py`
+
+Se você tinha o memory-dreaming avulso instalado, desinstale (mesmo com os dois instalados, os hooks não avisam duas vezes na mesma sessão, mas uma cópia basta).
+
+```
+claude plugin uninstall memory-dreaming@memory-dreaming
+```
 
 ## Comece a usar já
 
