@@ -182,7 +182,7 @@ def run_full_text(run):
     """帯の、除外の語を照合する全文: 帯のすべての応答回の依頼文（切らない）・題・作業フォルダ名。"""
     parts = []
     for turn in run['turns']:
-        parts.append(turn.get('user_text') or '')
+        parts.append(turn.get('user_text_full') or turn.get('user_text') or '')
         parts.append(turn.get('title') or '')
         parts.append(folder_name(turn.get('cwd')))
     return '\n'.join(parts)

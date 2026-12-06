@@ -515,7 +515,7 @@ def digest_text(scanned, reader, banned):
         line = '- %s: %s' % (src.rel, heading or '（見出しなし）')
         if bullets:
             line += ' — ' + ' / '.join(bullets)
-        line = memory_boot.clip(line, DIGEST_LINE)
+        line = memory_boot.masked_clip(line, DIGEST_LINE, banned)   # ファイル名も含め、禁止語は切る前に伏せる
         if size + len(line) + 1 > DIGEST_CAP:
             total = len(shown) + (len(theme) - number)   # 読めないファイルは、読まなかった分では数えない
             shown.append('- …ほか %d ファイル' % (total - len(shown)))

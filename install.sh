@@ -92,7 +92,7 @@ fi
 
 PY=""
 for candidate in python3 python; do
-  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -I -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
     PY="$candidate"
     break
   fi
@@ -152,7 +152,7 @@ if [ "$HOST" = "antigravity" ]; then
       git clone "$URL" "$PLUGIN_DIR" || die "git clone が失敗した。GitHub への接続を確かめる"
     fi
   fi
-  VERSION="$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8-sig")).get("version", ""))' "$PLUGIN_DIR/.antigravity-plugin/plugin.json" 2>/dev/null || true)"
+  VERSION="$("$PY" -I -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8-sig")).get("version", ""))' "$PLUGIN_DIR/.antigravity-plugin/plugin.json" 2>/dev/null || true)"
 elif [ "$HOST" = "cursor" ]; then
   say "▶ Cursor にプラグインを入れる（ローカルのフォルダに置く）"
   PLUGIN_DIR="$HOME/.cursor/plugins/local/$PLUGIN"
@@ -175,7 +175,7 @@ elif [ "$HOST" = "cursor" ]; then
   else
     git clone "$URL" "$PLUGIN_DIR" || die "git clone が失敗した。GitHub への接続を確かめる"
   fi
-  VERSION="$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8-sig")).get("version", ""))' "$PLUGIN_DIR/.cursor-plugin/plugin.json" 2>/dev/null || true)"
+  VERSION="$("$PY" -I -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8-sig")).get("version", ""))' "$PLUGIN_DIR/.cursor-plugin/plugin.json" 2>/dev/null || true)"
 elif [ "$HOST" = "codex" ]; then
   say "▶ Codex にプラグインを入れる"
   SOURCE="$REPO"
@@ -209,7 +209,7 @@ fi
 
 # 入っているかは claude plugin list --json で確かめる
 installed_info() {
-  claude plugin list --json 2>/dev/null | "$PY" -c '
+  claude plugin list --json 2>/dev/null | "$PY" -I -c '
 import json, sys
 try:
     data = json.load(sys.stdin)
@@ -268,7 +268,7 @@ if [ "$DOCTOR" = 1 ]; then
 fi
 
 # --- 結果 ---
-VAULT_TEXT="$("$PY" -X utf8 -c '
+VAULT_TEXT="$("$PY" -X utf8 -I -c '
 import sys
 sys.path.insert(0, sys.argv[1])
 import work_config

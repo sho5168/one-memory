@@ -296,7 +296,7 @@ class Installers(unittest.TestCase):
         for line in text.splitlines():
             if re.search(r'2>\$null|\*>\s*\$null', line) and not line.lstrip().startswith('#'):
                 self.assertIn('Invoke-Native', line, line)
-        for needle in ('plugin list --json', 'plugin marketplace update $Plugin *>', 'Py -c $code'):
+        for needle in ('plugin list --json', 'plugin marketplace update $Plugin *>', 'Py -I -c $code'):
             self.assertRegex(text, r'Invoke-Native \{[^\n]*' + re.escape(needle))
 
     def test_install_sh_drops_only_broken_links(self):

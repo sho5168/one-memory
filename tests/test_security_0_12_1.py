@@ -2,6 +2,7 @@
 仮の記憶フォルダだけを使う（実際の ~/.claude や記憶フォルダには触れない）。シンボリックリンクの試験は、作れない環境では飛ばす。"""
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -266,6 +267,33 @@ class DiaryBackfillExclusion(Base):
         self.assertNotIn('病院', dumped)
         self.assertEqual([s['session_id'] for s in report['sessions']], ['s1'])   # s1 の最初の帯だけ残る
         self.assertGreaterEqual(report['private_skipped'], 3)
+
+    def test_words_after_char_500_in_real_claude_log_are_excluded(self):
+        """work_host が依頼文を500字で切っても、除外語・記録しない語は全文で照合する（0.14.1）。"""
+        import tempfile
+        config = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, str(config), True)
+        project = config / 'projects' / 'dummy-proj'
+        project.mkdir(parents=True)
+        base = datetime(2026, 12, 5, 9, 0)
+        lines = []
+        for n, (sid, text) in enumerate([('sa', 'あ' * 520 + '記録外ワード'), ('sb', 'い' * 520 + '病院'), ('sc', 'う' * 520 + '普通')]):
+            stamp = base.replace(hour=9 + n).astimezone().isoformat()
+            lines.append(json.dumps({'type': 'user', 'sessionId': sid, 'uuid': 'u' + sid, 'timestamp': stamp,
+                                     'cwd': '/home/x/proj', 'message': {'role': 'user', 'content': text}}, ensure_ascii=False))
+            lines.append(json.dumps({'type': 'assistant', 'sessionId': sid, 'uuid': 'a' + sid, 'timestamp': stamp,
+                                     'cwd': '/home/x/proj', 'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': 'ok'}]}}, ensure_ascii=False))
+        (project / 'dummy.jsonl').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+        self.settings('# 設定\n\n## ログの分類（log-categories）\n\n- 除外: 病院\n\n'
+                      '## 機密の扱い（confidentiality）\n\n- 記録しない語：記録外ワード\n')
+        with mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': str(config)}):
+            report = diary_backfill.build(date(2026, 12, 5), vault=str(self.vault), host='claude-code')
+        self.assertTrue(report['ok'], report)
+        self.assertEqual([s['session_id'] for s in report['sessions']], ['sc'])   # 対照の sc だけ残る
+        self.assertGreaterEqual(report['private_skipped'], 1)
+        dumped = json.dumps(report, ensure_ascii=False)
+        self.assertNotIn('病院', dumped)
+        self.assertNotIn('記録外ワード', dumped)
 
     def test_banned_word_is_masked_in_first_message_and_project(self):
         report = self.run_with([turn('s1', 0, 'DummySecretClient の見積もりを書く', cwd='/home/x/DummySecretClient')], self.SETTINGS)
