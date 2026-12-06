@@ -132,12 +132,12 @@ def check_boot():
     """記憶フォルダの .agent/boot.md（フックの無い入口 claude.ai・スマホが最初に読む）の有無と古さ。"""
     mode, vault, _ = vault_dir()
     if mode == 'connector':
-        return item('boot', 'boot.md（スマホ・claude.ai の入口）', True, 'コネクタ経由のため、ここでは確認しない', required=False)
+        return item('boot', 'boot.md（スマホ・ブラウザ版の入口）', True, 'コネクタ経由のため、ここでは確認しない', required=False)
     if mode == 'none' or not vault.is_dir():
-        return item('boot', 'boot.md（スマホ・claude.ai の入口）', True, '記憶フォルダが開けないため確認しない', required=False)
+        return item('boot', 'boot.md（スマホ・ブラウザ版の入口）', True, '記憶フォルダが開けないため確認しない', required=False)
     import memory_boot
     state, note = memory_boot.boot_status(vault)
-    label = 'boot.md（スマホ・claude.ai の入口）'
+    label = 'boot.md（スマホ・ブラウザ版の入口）'
     if state == 'missing':
         return item('boot', label, False, '無い', 'python -X utf8 scripts/memory_boot.py --write-file で作る（または「記憶を整理して」と頼む）', required=False)
     if state == 'stale':

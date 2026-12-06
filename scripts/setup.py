@@ -350,7 +350,7 @@ def has_content(vault):
 
 
 def preference_line(folder_name):
-    """claude.ai・スマホの「好み設定」に貼る一行（フックが働かない入口が、会話の最初に boot.md を読むための入口）。"""
+    """スマホの「好み設定」に貼る一行（フックが働かない入口が、会話の最初に boot.md を読むための入口）。"""
     return '最初に記憶フォルダ %s の .agent/boot.md を読み、その規則に従う。' % (folder_name or 'agent-memory')
 
 
@@ -371,7 +371,7 @@ def make_boot_file(vault, out):
 
 def print_preference(out, folder_name):
     out('')
-    out('スマホ・claude.ai でも使うには、Claude の「好み設定」（設定 > 一般 > 好み）に、次の一行を貼ってください:')
+    out('スマホ・ブラウザ版の Claude でも使うには、Claude の「好み設定」（設定 > 一般 > 好み）に、次の一行を貼ってください:')
     out('  ' + preference_line(folder_name))
 
 
