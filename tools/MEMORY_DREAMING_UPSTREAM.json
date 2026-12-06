@@ -1,5 +1,5 @@
 {
-  "commit": "f2f96c27ff29679a5716d461f93771cc0277c728",
+  "commit": "a5d721b402e51c65d3c4e89a176efc87a4798cb4",
   "files": {
     "scripts/claude_memory.py": "665bf2f3ef01085cd35c96e10e0f671bfcf19a49624cafaeab61a8046158048b",
     "scripts/memory_apply.py": "0a9dded70356019e64ad7b475cd7b9c6104f39d2901dea1a31775ee7a6a1339a",
