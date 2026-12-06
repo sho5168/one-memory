@@ -23,6 +23,11 @@
 - review_open: 確認メモの「— 未解決」の行の数（矛盾・確認・提案・その他）
 - frontmatter_missing: テーマ別のファイル（README・目次・決定ログ・確認メモ・目標・日記・台帳・アーカイブを除く）のうち、冒頭の枠（種類と関係）が無いもののパス（最大 FRONTMATTER_LIMIT 件）。
   夜間の整理が、本文を変えずに冒頭へ足す対象（ストレージが書き換えられないときは README の表の列で代える）。frontmatter_unknown_type は、種類が既定・設定の種類に無いもの（path・type）
+- cards_missing: 要約カード（原本の横の「<原本の名前>.md」）の無い、md 以外の原本 [{path, size}]（テーマ別のフォルダの下。pdf・画像・表計算・Google の .gdoc/.gsheet/.gslides など。vault_frontmatter.ORIGINAL_EXTENSIONS）。
+  夜間の整理が、原本を読んでカードを書く対象。禁止語・設定の「記録しない作業フォルダ」「記録しない語」に当たる原本は入れない。最大 CARDS_LIMIT 件
+- cards_too_large: カードの無い原本のうち、上限（設定の「要約カードを作る原本の上限（MB）」。既定 20）を超えるもの [{path, size}]。cards_missing には入れない。カードは作らず、確認メモに「確認」として挙げる
+- cards_stale: 原本の更新日時がカードより新しいカード [{path（カード）, original}]。本文を消さずに更新する対象
+- cards_orphan: 原本が無くなったカード（種類が source か「<名前>.<拡張子>.md」）[{path, original}]。消さず、確認メモに「確認」として挙げる。枠の file が http(s) のリンクのものは入れない
 - summary: 上の件数
 
 隠しファイル・隠しフォルダ（. で始まる）は見ない。ファイル名は設定ファイルの実名（vault_names）に従う。
@@ -53,6 +58,7 @@ DATED_FILE = re.compile(r'^\d{4}-\d{2}-\d{2}\.md$')
 MONTH_DIR = re.compile(r'^\d{4}-\d{2}$')
 COPY_SUFFIX = re.compile(r'(?:\s*\(\d+\)|\s*[-_ ]?copy(?:\s*\d+)?|\s*のコピー(?:\s*\(?\d+\)?)?|\s*-\s*コピー)\s*$', re.I)
 FRONTMATTER_LIMIT = 100
+CARDS_LIMIT = 100
 COPY_PREFIX = re.compile(r'^(?:copy of |コピー\s*[~～]\s*)', re.I)
 
 
@@ -227,6 +233,52 @@ def find_banned(root, names, words, today, limit=60):
     return hits, lines
 
 
+def _card_lists(root, names, today, settings):
+    """要約カードの点検 (missing, too_large, stale, orphan, 件数)。読み取りだけ。"""
+    extensions = frozenset(vault_frontmatter.ORIGINAL_EXTENSIONS)
+    limit = int(vault_settings.card_limit_mb(root) * 1024 * 1024)
+    banned, words, dirs = settings['banned'], settings['exclude_words'], settings['exclude_dirs']
+
+    def skipped(rel):
+        if banned and vault_settings.find_words(rel, banned):
+            return True
+        if words and vault_settings.find_words(rel, words):
+            return True
+        return any(d and d in part for d in dirs for part in rel.split('/')[:-1])
+    missing, large, stale, orphan = [], [], [], []
+    for rel, path, stat in memory_compile.scan_originals(root, names, extensions):
+        if skipped(rel):
+            continue
+        card = path + '.md'
+        try:
+            card_stat = os.stat(card)
+        except OSError:
+            card_stat = None
+        if card_stat is None:
+            (large if stat.st_size > limit else missing).append({'path': rel, 'size': stat.st_size})
+        elif stat.st_mtime_ns > card_stat.st_mtime_ns:
+            stale.append({'path': rel + '.md', 'original': rel})
+    for src in memory_compile.scan_sources(root, names, today)['theme']:
+        text = memory_compile.read(src.path)
+        if text is None:
+            continue
+        info = vault_frontmatter.read_meta(text, src.rel)
+        by_name = vault_frontmatter.card_original(src.rel)
+        if info['type'] != 'source' and not by_name:
+            continue
+        value = info.get('file') or ''
+        if value.lower().startswith(('http://', 'https://')):
+            continue
+        original = value.replace('\\', '/') if value and vault_names.is_safe_name(value.replace('\\', '/')) else by_name
+        if not original:
+            continue
+        folder = Path(src.path).parent
+        if not (folder / original).exists():
+            orphan.append({'path': src.rel, 'original': (Path(src.rel).parent / original).as_posix()})
+    counts = {'cards_missing': len(missing), 'cards_too_large': len(large), 'cards_stale': len(stale), 'cards_orphan': len(orphan)}
+    return missing[:CARDS_LIMIT], large[:CARDS_LIMIT], stale[:CARDS_LIMIT], orphan[:CARDS_LIMIT], counts
+
+
 def count_lines(text):
     return len(text.split('\n')) - (1 if text.endswith('\n') else 0) if text else 0
 
@@ -359,6 +411,13 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     report['frontmatter_missing'] = missing_fm[:FRONTMATTER_LIMIT]
     report['frontmatter_unknown_type'] = unknown_fm[:FRONTMATTER_LIMIT]
 
+    cards = ([], [], [], [], {'cards_missing': 0, 'cards_too_large': 0, 'cards_stale': 0, 'cards_orphan': 0})
+    try:
+        cards = _card_lists(root, names, today, confidential)
+    except Exception as error:   # 点検の追加項目。読めなくても、ほかの点検は続ける
+        report['notes'].append('要約カードを点検できませんでした: %s' % error)
+    report['cards_missing'], report['cards_too_large'], report['cards_stale'], report['cards_orphan'] = cards[:4]
+
     review = {'total': 0, '矛盾': 0, '確認': 0, '提案': 0, 'その他': 0}
     review_path = root / names['review']
     if review_path.is_file():
@@ -385,6 +444,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
         'frontmatter_missing': len(missing_fm),
         'frontmatter_unknown_type': len(unknown_fm),
     }
+    report['summary'].update(cards[4])
     report['decisions_exists'] = decisions_exists
     return report
 

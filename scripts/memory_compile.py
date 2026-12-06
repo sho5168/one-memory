@@ -51,7 +51,7 @@ DIGEST_LINE = 150
 DIARY_DAYS = 30
 MAX_ATOMS = 20000       # 索引の行数の上限（超えたら更新の古いテーマ別ファイルの行から落とす）
 CACHE_NAME = 'cache.json'
-CACHE_VERSION = 4      # 4: テーマ別ファイルの項目に g（題名・本文のリンク）を足した。3: f（冒頭の枠から読んだ種類・関係）
+CACHE_VERSION = 5      # 5: f に file・kind（要約カード）を足した。4: テーマ別ファイルの項目に g（題名・本文のリンク）を足した。3: f（冒頭の枠から読んだ種類・関係）
 # 更新時刻が粗いファイルシステム・同期ツールでは、同じ大きさの書き換えで更新時刻が変わらないことがある（git の racy 問題と同じ）。
 # 読んだ時点で更新時刻が「今」に近かったファイルは、中身の短い指紋（h）も控え、次に使うときは指紋で確かめる（古いファイルは指紋なし＝今まで通り開かない）。
 RACY_NS = 2 * 10 ** 9
@@ -157,13 +157,9 @@ def _by_parts(item):
     return item[0].split('/')
 
 
-def scan_sources(vault, names, today):
-    """原本のファイルを1回の走査で列挙する。{decisions, theme, diary, ledger}（それぞれ Source のリスト。theme・ledger はパス順、diary は名前順）。"""
+def theme_layout(vault, names):
+    """テーマ別のフォルダの置き場: (最上位のフォルダ名の一覧, 全階層で外す名前, 外すパス)。"""
     vault = str(vault)
-    result = {'decisions': [], 'theme': [], 'diary': [], 'ledger': []}
-    stat = _stat(os.path.join(vault, names['decisions']))
-    if stat is not None and S_ISREG(stat.st_mode) and vault_names.safe_inside(vault, names['decisions']) is not None:
-        result['decisions'].append(Source(names['decisions'].replace('\\', '/'), os.path.join(vault, names['decisions']), 'decisions', None, stat))
     # テーマ別ではないフォルダ。1段の名前は、トップで外し（archive は、どの階層でも外す）、2段以上の名前（例: Notes/Archive）は、そのパスのところで外す
     # decisions_rollover の月別ファイル（決定ログ名のフォルダ）は、置換済みの決定を含むので索引にしない（原本は決定ログ）
     month_dir = Path(names['decisions'].replace('\\', '/')).with_suffix('').as_posix()
@@ -179,6 +175,55 @@ def scan_sources(vault, names, today):
             tops = sorted(e.name for e in handle if not e.name.startswith('.') and e.name not in skip and _is_dir(e, root_real))
     except OSError:
         tops = []
+    return tops, prune, prune_rels
+
+
+def scan_originals(vault, names, extensions):
+    """テーマ別のフォルダの下の、md 以外の原本（拡張子が extensions の中）を (rel, path, stat) で返す（順はパス順）。
+    隠しファイル・隠しフォルダ、アーカイブ・日記・台帳などテーマ別でないフォルダは、テーマ別ファイルの走査と同じに外す。トップ直下のファイルは見ない。"""
+    vault = str(vault)
+    tops, prune, prune_rels = theme_layout(vault, names)
+    root_real = Path(vault).resolve()
+    found = []
+    for top in tops:
+        top_real = Path(os.path.join(vault, top)).resolve()
+        pending = [(os.path.join(vault, top), top + '/', top_real, frozenset([root_real, top_real]))]
+        while pending:
+            folder, rel_folder, folder_real, chain = pending.pop()
+            try:
+                with os.scandir(folder) as handle:
+                    children = list(handle)
+            except OSError:
+                continue
+            for child in children:
+                name = child.name
+                if name.startswith('.'):
+                    continue
+                try:
+                    real = vault_names.child_real(root_real, folder_real, child.path, name)
+                    if real is None:
+                        continue
+                    if child.is_dir():
+                        if real not in chain and name not in prune and (rel_folder + name) not in prune_rels:
+                            pending.append((child.path, rel_folder + name + '/', real, chain | {real}))
+                        continue
+                    ext = name.rsplit('.', 1)[-1].lower() if '.' in name else ''
+                    if ext in extensions and child.is_file():
+                        found.append((rel_folder + name, child.path, child.stat()))
+                except OSError:
+                    continue
+    found.sort(key=_by_parts)
+    return found
+
+
+def scan_sources(vault, names, today):
+    """原本のファイルを1回の走査で列挙する。{decisions, theme, diary, ledger}（それぞれ Source のリスト。theme・ledger はパス順、diary は名前順）。"""
+    vault = str(vault)
+    result = {'decisions': [], 'theme': [], 'diary': [], 'ledger': []}
+    stat = _stat(os.path.join(vault, names['decisions']))
+    if stat is not None and S_ISREG(stat.st_mode) and vault_names.safe_inside(vault, names['decisions']) is not None:
+        result['decisions'].append(Source(names['decisions'].replace('\\', '/'), os.path.join(vault, names['decisions']), 'decisions', None, stat))
+    tops, prune, prune_rels = theme_layout(vault, names)
     theme = []
     for top in tops:
         theme.extend(_scan_md(os.path.join(vault, top), top + '/', prune, True, prune_rels, vault))
@@ -302,7 +347,7 @@ def parse_source(src, banned):
         return None
     meta = None
     if src.kind == 'theme':   # 冒頭の枠（種類・関係）は、行にも要約にも入れない
-        meta = vault_frontmatter.read_meta(text, src.rel, banned)
+        meta = vault_frontmatter.read_meta(text, src.rel, banned, src.path)
         text = vault_frontmatter.split_front_matter(text)[1]
         title, targets, names = vault_graph.extract_links(text)   # 題名・本文のリンク（graph.json の材料）
         links = [clean(title), targets, names]
@@ -500,7 +545,7 @@ def collect_meta(vault, scanned, reader, used):
         info = entry.get('f') if entry else None
         if not isinstance(info, dict):
             continue
-        item = dict((k, info.get(k)) for k in ('type', 'inferred', 'status', 'aliases', 'related'))
+        item = dict((k, info.get(k)) for k in ('type', 'inferred', 'status', 'aliases', 'related', 'file', 'kind'))
         if not info.get('inferred') and info.get('type') not in known:
             item['unknown_type'] = True
         result[src.rel] = item

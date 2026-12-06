@@ -159,7 +159,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 ## 設定
 
 - **記憶フォルダの場所と入口**：`~/.work-agent/config.json`（環境変数 `WORK_AGENT_CONFIG` で場所を変えられる。記憶フォルダだけなら `WORK_AGENT_VAULT`）。初回設定で作られる。雛形は `examples/config.example.json`
-- **記憶フォルダの中の設定ファイル** `settings.md`：起点ファイルの実名・テーマ別フォルダの構成・月送りの日数・目次の行数上限・ログの分類・記憶の種類・定期実行・機密の扱い。雛形は `templates/settings.md`。旧名の `設定.md` でも読める
+- **記憶フォルダの中の設定ファイル** `settings.md`：起点ファイルの実名・テーマ別フォルダの構成・月送りの日数・目次の行数上限・要約カードを作る原本の上限・ログの分類・記憶の種類・定期実行・機密の扱い。雛形は `templates/settings.md`。旧名の `設定.md` でも読める
 - **機密の扱い**：「禁止語」が入る行は記憶に書かない。「記録しない作業フォルダ」「記録しない語」の会話は拾い直さない。保存先を「会社のクラウド」と書いたのに個人のクラウドにあれば知らせる
 - `WORK_AGENT_MEMORY_BOOT=0`：セッション開始の記憶の読み込みだけ止める
 
