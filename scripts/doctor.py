@@ -128,6 +128,38 @@ def check_vault():
     return item('vault', '記憶フォルダが開ける', True, str(vault))
 
 
+def check_boot():
+    """記憶フォルダの .agent/boot.md（フックの無い入口 claude.ai・スマホが最初に読む）の有無と古さ。"""
+    mode, vault, _ = vault_dir()
+    if mode == 'connector':
+        return item('boot', 'boot.md（スマホ・claude.ai の入口）', True, 'コネクタ経由のため、ここでは確認しない', required=False)
+    if mode == 'none' or not vault.is_dir():
+        return item('boot', 'boot.md（スマホ・claude.ai の入口）', True, '記憶フォルダが開けないため確認しない', required=False)
+    import memory_boot
+    state, note = memory_boot.boot_status(vault)
+    label = 'boot.md（スマホ・claude.ai の入口）'
+    if state == 'missing':
+        return item('boot', label, False, '無い', 'python -X utf8 scripts/memory_boot.py --write-file で作る（または「記憶を整理して」と頼む）', required=False)
+    if state == 'stale':
+        return item('boot', label, False, '古い（%s）' % note, 'python -X utf8 scripts/memory_boot.py --write-file で作り直す', required=False)
+    return item('boot', label, True, '手書き版（上書きしない）' if state == 'manual' else '', required=False)
+
+
+def check_skill_descriptions():
+    """SKILL.md の説明文に XML タグ風の記述（山かっこ）があると、claude.ai の検証が通らない。"""
+    bad = []
+    for path in sorted((ROOT / 'skills').glob('*/SKILL.md')):
+        try:
+            head = path.read_text(encoding='utf-8-sig').split('\n---', 2)[0]
+        except OSError:
+            continue
+        line = next((l for l in head.splitlines() if l.startswith('description:')), '')
+        if '<' in line or '>' in line:
+            bad.append(path.parent.name)
+    return item('skill_xml', 'スキルの説明文に山かっこが無い（claude.ai の検証）', not bad, ', '.join(bad),
+                'SKILL.md の description から < > を外す（例: 「<名前>」→「名前」）', required=False)
+
+
 def check_starters():
     mode, vault, _ = vault_dir()
     if mode == 'connector':
@@ -403,6 +435,8 @@ def _run_checks(host='claude-code'):
             check_config(),
             check_vault(),
             check_starters(),
+            check_boot(),
+            check_skill_descriptions(),
             check_storage(),
             check_optional('agy', 'agy コマンド（任意。無くてもアプリだけで使える）'),
         ]
@@ -413,6 +447,8 @@ def _run_checks(host='claude-code'):
             check_config(),
             check_vault(),
             check_starters(),
+            check_boot(),
+            check_skill_descriptions(),
             check_storage(),
         ]
     if host == 'codex':
@@ -424,6 +460,8 @@ def _run_checks(host='claude-code'):
             check_config(),
             check_vault(),
             check_starters(),
+            check_boot(),
+            check_skill_descriptions(),
             check_storage(),
         ]
     claude = shutil.which('claude')
@@ -434,6 +472,8 @@ def _run_checks(host='claude-code'):
         check_config(),
         check_vault(),
         check_starters(),
+        check_boot(),
+        check_skill_descriptions(),
         check_storage(),
         check_hooks(),
         check_autoload(),

@@ -379,6 +379,10 @@ def join_context(memory, base, cap=TOTAL_CAP, wrap=False):
 
 BOOT_FILE = Path('.agent') / 'boot.md'
 SETTINGS_SIG = re.compile(r'設定の指紋: ([0-9a-f]+)')
+AUTO_MARK = '自動で作られるファイルです'   # 自動生成の印（1行目）。印の無い boot.md は手書き・他のアプリの更新とみなし、上書きしない
+SUGGESTED_FILE = 'boot.suggested.md'      # 手書き版があるとき、新しい版を置く提案ファイル（利用者が見比べて取り込む）
+STALE_DAYS = 7
+STAMP = re.compile(r'生成: (\d{4}-\d{2}-\d{2})')
 BOOT_HEADER = ('<!-- 自動で作られるファイルです（生成: %s。設定の指紋: %s）。直接は直さない。Python やセッション開始のフックが使えない入口で、'
                '会話の最初に1回読むための、記憶フォルダの要点です。決定ログなどを書き足すと作り直されます -->\n')
 
@@ -399,6 +403,38 @@ def boot_file_text(vault, today=None, host=None, now=None):
     return BOOT_HEADER % (stamp, settings_signature(vault)) + join_context(memory, output_format.INSTRUCTION, TOTAL_CAP) + '\n'
 
 
+def _write_suggestion(vault, text):
+    """boot.md が手書きのとき、新しい版を .agent/boot.suggested.md に置く（中身が同じなら書かない）。boot.md は書かないので None を返す。"""
+    path = vault_names.agent_path(vault, SUGGESTED_FILE)
+    if path is None:
+        return None
+    if path.is_file():
+        old = path.read_bytes().decode('utf-8', 'replace').lstrip('﻿').replace('\r\n', '\n')
+        if old.split('\n', 1)[1:] == text.split('\n', 1)[1:]:
+            return None
+    vault_tools.write_doc(path, text)
+    return None
+
+
+def boot_status(vault, today=None):
+    """boot.md の状態（doctor 用）。(状態, 説明)。状態: missing / manual（手書き。上書きしない）/ stale（古い）/ ok。"""
+    path = vault_names.agent_path(vault, 'boot.md')
+    if path is None or not path.is_file():
+        return 'missing', ''
+    head = (read_text(path, 2000) or '').split('\n', 1)[0]
+    if AUTO_MARK not in head:
+        return 'manual', ''
+    found = STAMP.search(head)
+    if found:
+        try:
+            age = ((today or vault_tools.today_local()) - date.fromisoformat(found.group(1))).days
+        except ValueError:
+            return 'ok', ''
+        if age >= STALE_DAYS:
+            return 'stale', '%d日前' % age
+    return 'ok', ''
+
+
 def write_boot_file(vault, today=None, host=None):
     """記憶フォルダの .agent/boot.md を作り直す。中身（生成日時の行を除く）が同じなら書かない。書いたときは Path、書かなかった・失敗したときは None。
     どんな失敗でも例外を出さない（追記や整理を止めない）。"""
@@ -412,6 +448,9 @@ def write_boot_file(vault, today=None, host=None):
             return None
         if path.is_file():
             old = path.read_bytes().decode('utf-8', 'replace').lstrip('\ufeff').replace('\r\n', '\n')
+            if AUTO_MARK not in old.split('\n', 1)[0]:
+                # \u624b\u66f8\u304d\u30fb\u4ed6\u306e\u30a2\u30d7\u30ea\uff08Muse \u306a\u3069\uff09\u304c\u76f4\u3057\u305f\u7248\u3002\u4e0a\u66f8\u304d\u305b\u305a\u3001\u65b0\u3057\u3044\u7248\u3092\u63d0\u6848\u30d5\u30a1\u30a4\u30eb\u3078\u7f6e\u304f
+                return _write_suggestion(vault, text)
             old_sig = SETTINGS_SIG.search(old.split('\n', 1)[0])
             if old_sig and old_sig.group(1) == settings_signature(vault) and old.split('\n', 1)[1:] == text.split('\n', 1)[1:]:
                 return None

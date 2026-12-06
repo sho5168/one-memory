@@ -128,6 +128,16 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 前提は Python 3.9 以上と、入れる入口のコマンド。`--host antigravity|codex|cursor` で入口を選ぶ（Windows は `-Entrance`）。クローン済みなら `--local`。対話なしなら `--vault <パス> --yes`。管理者権限は使わない。クラウドの使い捨て環境は [docs/cloud.md](docs/cloud.md)。
 
+**スマホ・claude.ai で使う**
+
+フックが使えない入口（claude.ai・スマホ）でも、最初から記憶フォルダを使えます。
+
+- 初回設定の直後に、記憶フォルダの `.agent/boot.md`（記憶の要点と書く規則）が自動で作られます。夜間の整理は更新だけ。手書き・他のアプリが直した `boot.md` は上書きせず、新しい版を `.agent/boot.suggested.md` に置きます
+- 初回設定の最後に、Claude の「好み設定」に貼る一行が表示されます: `最初に記憶フォルダ agent-memory の .agent/boot.md を読み、その規則に従う。`（フォルダ名は実際の名前に）
+- 入口スキル `memory-bootstrap` が、記憶・覚えての話題で「最初に `.agent/boot.md` を読む」だけを案内します
+- モバイルは読み中心＋追記です。既存のファイルは直さず、新しいファイルか端末ごとの台帳に書きます
+- 点検（`doctor.py`）が、`boot.md` の有無と古さ、スキルの説明文の山かっこ（claude.ai の検証エラーの原因）を調べます
+
 ## 夜間の整理を自動で動かす
 
 プラグインは時刻を持たない。「**定期実行を設定して**」と話しかけると、エージェントが、いま使っているデスクトップアプリ（Claude・Codex・Antigravity）の定期実行に「`dreaming の手順で夜間の整理をして`」（毎日3:00）を作る。アプリを開いたまま、PCを起こしておく必要がある。詳しくは [docs/scheduling.md](docs/scheduling.md)。CLI と Cursor では、「記憶を整理して」と頼めばその場で動く。

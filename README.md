@@ -130,6 +130,16 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 Requires Python 3.9 or later and the command of the entrance you install into. Choose the entrance with `--host antigravity|codex|cursor` (`-Entrance` on Windows). From a clone, use `--local`. For a non-interactive run, use `--vault <path> --yes`. No administrator rights are used. For disposable cloud environments, see [docs/cloud.md](docs/cloud.md).
 
+**Using it on phone and claude.ai**
+
+Even where hooks do not run (claude.ai, phone), the memory folder works from the start.
+
+- Right after first setup, `.agent/boot.md` (the key points and writing rules) is created automatically. The nightly pass only updates it. A `boot.md` that was written by hand or edited by another app is never overwritten; the new version goes to `.agent/boot.suggested.md`
+- At the end of first setup, one line to paste into Claude's preferences is shown: `First read .agent/boot.md in the memory folder agent-memory and follow its rules.` (use your real folder name; Japanese text works the same)
+- The entry skill `memory-bootstrap` only says "read `.agent/boot.md` first" when memory or remembering comes up
+- Mobile is read-mostly plus append: existing files are not edited; write new files or the per-device ledger
+- The check (`doctor.py`) looks for `boot.md` and its age, and for angle brackets in skill descriptions (which fail claude.ai validation)
+
 ## Running the nightly pass automatically
 
 The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a scheduled run (every day at 3:00) of "`dreaming の手順で夜間の整理をして`" ("do the nightly pass following the dreaming procedure") in the desktop app you are using now (Claude, Codex or Antigravity). The app must stay open and the PC must be awake. For details, see [docs/scheduling.md](docs/scheduling.md). In the CLIs and Cursor, just ask "記憶を整理して" ("tidy my memory") and it runs on the spot.
