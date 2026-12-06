@@ -159,7 +159,7 @@ When a memory folder in a synced folder is used from several PCs, the same `deci
 ## Settings
 
 - **Memory folder location and entrance**: `~/.work-agent/config.json` (the location can be changed with the environment variable `WORK_AGENT_CONFIG`; for the memory folder alone, `WORK_AGENT_VAULT`). Created by the first-time setup. A template is in `examples/config.example.json`
-- **The settings file inside the memory folder**, `settings.md`: the real names of the starting files, the layout of theme folders, the number of days before monthly rollover, the index line limit, the log categories, the scheduled run and the handling of confidential information. A template is in `templates/settings.md`. The old name `設定.md` is also read
+- **The settings file inside the memory folder**, `settings.md`: the real names of the starting files, the layout of theme folders, the number of days before monthly rollover, the index line limit, the log categories, extra memory types, the scheduled run and the handling of confidential information. A template is in `templates/settings.md`. The old name `設定.md` is also read
 - **Handling of confidential information**: lines containing a "banned word" are not written to memory. Conversations from "do-not-record work folders" or containing "do-not-record words" are not backfilled. If the storage is declared "company cloud" but sits in a personal cloud, it tells you
 - `WORK_AGENT_MEMORY_BOOT=0`: stops only the loading of memory at session start
 

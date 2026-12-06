@@ -21,6 +21,8 @@
   合流前の決定は、decisions_no_field・decisions_rollover_due の数にも入る。台帳のフォルダは、README・肥大・コピーの点検の対象にしない（月フォルダは README に書かなくてよい）
 - index_lines: 目次の行数と、上限（--index-limit、既定40）を超えているか
 - review_open: 確認メモの「— 未解決」の行の数（矛盾・確認・提案・その他）
+- frontmatter_missing: テーマ別のファイル（README・目次・決定ログ・確認メモ・目標・日記・台帳・アーカイブを除く）のうち、冒頭の枠（種類と関係）が無いもののパス（最大 FRONTMATTER_LIMIT 件）。
+  夜間の整理が、本文を変えずに冒頭へ足す対象（ストレージが書き換えられないときは README の表の列で代える）。frontmatter_unknown_type は、種類が既定・設定の種類に無いもの（path・type）
 - summary: 上の件数
 
 隠しファイル・隠しフォルダ（. で始まる）は見ない。ファイル名は設定ファイルの実名（vault_names）に従う。
@@ -36,7 +38,9 @@ from pathlib import Path
 
 import conflict_merge
 import ledger
+import memory_compile
 import memory_hooks
+import vault_frontmatter
 import vault_names
 import vault_settings
 import vault_tools
@@ -48,6 +52,7 @@ PLACEHOLDER = re.compile(r'YYYY|MM-DD')
 DATED_FILE = re.compile(r'^\d{4}-\d{2}-\d{2}\.md$')
 MONTH_DIR = re.compile(r'^\d{4}-\d{2}$')
 COPY_SUFFIX = re.compile(r'(?:\s*\(\d+\)|\s*[-_ ]?copy(?:\s*\d+)?|\s*のコピー(?:\s*\(?\d+\)?)?|\s*-\s*コピー)\s*$', re.I)
+FRONTMATTER_LIMIT = 100
 COPY_PREFIX = re.compile(r'^(?:copy of |コピー\s*[~～]\s*)', re.I)
 
 
@@ -326,6 +331,23 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
         report['index_lines'] = {'path': names['index'], 'lines': None, 'limit': index_limit, 'over': False}
         report['notes'].append('目次（%s）がありません' % names['index'])
 
+    missing_fm, unknown_fm = [], []
+    try:
+        known = vault_frontmatter.known_types(root)
+        for src in memory_compile.scan_sources(root, names, today)['theme']:
+            text = memory_compile.read(src.path)
+            if text is None:
+                continue
+            info = vault_frontmatter.read_meta(text, src.rel)
+            if not info['present']:
+                missing_fm.append(src.rel)
+            elif not info['inferred'] and info['type'] not in known:
+                unknown_fm.append({'path': src.rel, 'type': info['type']})
+    except Exception as error:   # 点検の追加項目。読めなくても、ほかの点検は続ける
+        report['notes'].append('冒頭の枠（種類と関係）を点検できませんでした: %s' % error)
+    report['frontmatter_missing'] = missing_fm[:FRONTMATTER_LIMIT]
+    report['frontmatter_unknown_type'] = unknown_fm[:FRONTMATTER_LIMIT]
+
     review = {'total': 0, '矛盾': 0, '確認': 0, '提案': 0, 'その他': 0}
     review_path = root / names['review']
     if review_path.is_file():
@@ -349,6 +371,8 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
         'decisions_rollover_due': due,
         'index_over': bool(report['index_lines']['over']),
         'review_open': review['total'],
+        'frontmatter_missing': len(missing_fm),
+        'frontmatter_unknown_type': len(unknown_fm),
     }
     report['decisions_exists'] = decisions_exists
     return report
