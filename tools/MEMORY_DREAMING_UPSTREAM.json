@@ -1,13 +1,13 @@
 {
-  "commit": "a5d721b402e51c65d3c4e89a176efc87a4798cb4",
+  "commit": "227ca0d8a67e6e06e83d59548c0e35a4acfeea88",
   "files": {
     "scripts/claude_memory.py": "665bf2f3ef01085cd35c96e10e0f671bfcf19a49624cafaeab61a8046158048b",
-    "scripts/memory_apply.py": "0a9dded70356019e64ad7b475cd7b9c6104f39d2901dea1a31775ee7a6a1339a",
+    "scripts/memory_apply.py": "22b5858781db399de25bf6cbdd003cd5d6cdbed432ab6fb671064eb6ee8b26b5",
     "scripts/memory_backup.py": "edcbf36d7ceb75fced67bfbb4d8136528ed5fbb824ccebb3074bec190d0fb6da",
     "scripts/memory_check.py": "9ace2b1c5a6f625c7f66416ac9ae9206d21e59ff2a3c7d638fda3cc890f9de2d",
     "scripts/memory_hook.py": "972a8ad1b7846933d350075b2a7ff2bacf24a1fd1e31491b91cfa575a2cf1045",
-    "skills/dream/SKILL.md": "9dfcdb4408f975d5f40c928e16732e304b69c1b10063aacf569ba9c9b69ec23a"
+    "skills/dream/SKILL.md": "7cd3e01ba6ba5a6ef4a96406681c6138cbc05c93f9c0396016b64b2b7d503f50"
   },
   "source": "sho5168/memory-dreaming",
-  "version": "1.2.1"
+  "version": "1.2.2"
 }
