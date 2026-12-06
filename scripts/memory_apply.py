@@ -22,6 +22,7 @@ base_hashes は `memory_apply.py snapshot` で取る。利用者の CLAUDE.md（
     python scripts/memory_apply.py plan.json --apply
 """
 import argparse
+import contextlib
 import difflib
 import hashlib
 import json
@@ -38,6 +39,7 @@ import claude_memory as cm  # noqa: E402
 import memory_backup  # noqa: E402
 
 CLAUDE_MD_KEY = 'CLAUDE.md (user)'
+LOCK_STALE_SECONDS = 600
 
 
 class PlanError(Exception):
@@ -121,6 +123,8 @@ def build_changes(plan, memory_dir, today):
                 key, path = cm.INDEX_NAME, memory_dir / cm.INDEX_NAME
             elif op.get('target') == 'user_claude_md':
                 key, path = CLAUDE_MD_KEY, cm.user_claude_md()
+                if path.is_symlink():
+                    raise PlanError('シンボリックリンクは扱わない: CLAUDE.md')
             else:
                 key, path = op.get('path'), safe_relative(memory_dir, op.get('path'))
             if str(key).casefold() in seen:
@@ -159,7 +163,7 @@ def build_changes(plan, memory_dir, today):
 
 def render_diff(changes, memory_dir):
     memory_dir = Path(memory_dir)
-    out = []
+    out = ['# memory_dir: %s' % memory_dir.resolve()]
     for c in changes:
         if c['kind'] == 'archive_file':
             out.append('# archive: %s -> %s' % (c['key'], Path(c['dest']).relative_to(memory_dir).as_posix()))
@@ -210,7 +214,7 @@ def write_atomic(path, text):
         if path.is_file():
             shutil.copymode(str(path), tmp)
         elif os.name != 'nt':
-            os.chmod(tmp, 0o644)
+            os.chmod(tmp, 0o600)
         os.replace(tmp, str(path))
     except BaseException:
         try:
@@ -218,6 +222,40 @@ def write_atomic(path, text):
         except OSError:
             pass
         raise
+
+
+@contextlib.contextmanager
+def apply_lock(lock_path, now=None, stale=LOCK_STALE_SECONDS):
+    """ロックファイル（O_EXCL で作る）。すでにあれば PlanError。古い（stale 秒より前の）ものは取り除いて取り直す。"""
+    lock_path = Path(lock_path)
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    now = time.time() if now is None else now
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+    for attempt in (0, 1):
+        try:
+            fd = os.open(str(lock_path), flags, 0o600)
+            break
+        except FileExistsError:
+            try:
+                age = now - lock_path.stat().st_mtime
+            except OSError:
+                age = 0
+            if attempt == 0 and age > stale:
+                try:
+                    lock_path.unlink()
+                except OSError:
+                    pass
+                continue
+            raise PlanError('別の適用が進行中（ロック: %s）。終わってからやり直す' % lock_path)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('%d\n' % os.getpid())
+        yield
+    finally:
+        try:
+            lock_path.unlink()
+        except OSError:
+            pass
 
 
 def run(plan, memory_dir=None, apply=False, idle_minutes=cm.RECENT_MINUTES, now=None, keep=memory_backup.DEFAULT_KEEP):
@@ -233,6 +271,9 @@ def run(plan, memory_dir=None, apply=False, idle_minutes=cm.RECENT_MINUTES, now=
     memory_dir = Path(raw)
     if not memory_dir.is_dir():
         raise PlanError('メモリフォルダが見つからない')
+    problem = cm.memory_dir_problem(memory_dir)
+    if problem:
+        raise PlanError(problem)
     project = plan.get('project') or memory_dir.resolve().parent.name
     try:
         memory_backup.validate_project(project)
@@ -243,20 +284,22 @@ def run(plan, memory_dir=None, apply=False, idle_minutes=cm.RECENT_MINUTES, now=
     result = {'status': 'dry-run', 'diff': render_diff(changes, memory_dir), 'reason': None, 'backup': None}
     if not apply:
         return result
-    changed = check_hashes(plan, changes, memory_dir)
-    if changed:
-        result.update(status='refused', reason='計画のあとにファイルが変わった（計画を作り直す）: ' + ', '.join(changed))
-        return result
-    busy = cm.recently_modified(cm.all_files(memory_dir), minutes=idle_minutes, now=now)
-    busy += cm.recently_modified([c['path'] for c in changes if c['key'] == CLAUDE_MD_KEY], minutes=idle_minutes, now=now)
-    if busy:
-        result.update(status='refused', reason='直近 %d 分以内に更新されたファイルがある（セッション中の可能性）: %s' % (
-            idle_minutes, ', '.join(sorted(Path(b).name for b in busy))))
-        return result
-    extra = [c['path'] for c in changes if c['key'] == CLAUDE_MD_KEY]
-    result['backup'] = str(memory_backup.backup(memory_dir, project, extra, keep=keep, now=now))
-    apply_changes(changes, today)
-    result['status'] = 'applied'
+    lock_path = cm.config_dir() / 'memory-dreaming' / 'apply.lock'
+    with apply_lock(lock_path):
+        changed = check_hashes(plan, changes, memory_dir)
+        if changed:
+            result.update(status='refused', reason='計画のあとにファイルが変わった（計画を作り直す）: ' + ', '.join(changed))
+            return result
+        busy = cm.recently_modified(cm.all_files(memory_dir), minutes=idle_minutes, now=now)
+        busy += cm.recently_modified([c['path'] for c in changes if c['key'] == CLAUDE_MD_KEY], minutes=idle_minutes, now=now)
+        if busy:
+            result.update(status='refused', reason='直近 %d 分以内に更新されたファイルがある（セッション中の可能性）: %s' % (
+                idle_minutes, ', '.join(sorted(Path(b).name for b in busy))))
+            return result
+        extra = [c['path'] for c in changes if c['key'] == CLAUDE_MD_KEY]
+        result['backup'] = str(memory_backup.backup(memory_dir, project, extra, keep=keep, now=now))
+        apply_changes(changes, today)
+        result['status'] = 'applied'
     return result
 
 

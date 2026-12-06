@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import vault_names
+import vault_settings
 
 GAP_MINUTES = 15            # 同じ会話で、これ未満のすき間なら同じ帯にする
 MIN_BLOCK_MINUTES = 5       # 帯の最短
@@ -177,9 +178,20 @@ def run_clues(run):
     return [' '.join([label, folder_name(cwd)]), first.get('title') or '']
 
 
+def run_full_text(run):
+    """帯の、除外の語を照合する全文: 帯のすべての応答回の依頼文（切らない）・題・作業フォルダ名。"""
+    parts = []
+    for turn in run['turns']:
+        parts.append(turn.get('user_text') or '')
+        parts.append(turn.get('title') or '')
+        parts.append(folder_name(turn.get('cwd')))
+    return '\n'.join(parts)
+
+
 def is_user_excluded_run(run, private_words=None):
-    """帯が、利用者が設定の「除外」「プライベート」に足した語に当たるか（当たれば記録から除く。内蔵の語では除かない）。"""
-    return bool(private_words) and is_private(run_clues(run), private_words, builtin=False)
+    """帯が、利用者が設定の「除外」「プライベート」に足した語に当たるか（当たれば記録から除く。内蔵の語では除かない）。
+    最初の応答回・先頭の数十字だけでなく、帯のすべての応答回の依頼文の全文・題で見る（全角・半角のゆれも同じ語として扱う）。"""
+    return bool(private_words) and bool(vault_settings.find_words(run_full_text(run), private_words))
 
 
 def classify_run(run, user_rules=None, private_words=None):

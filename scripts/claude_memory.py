@@ -74,6 +74,30 @@ def projects():
     return found
 
 
+def memory_dir_problem(path):
+    """path が Claude Code のメモリフォルダ（projects() が返すもの）でなければ、理由の短い文。よければ None。
+
+    シンボリックリンクのフォルダは、指定されたものも、projects() 側のものも認めない。実体（resolve）で突き合わせる。
+    """
+    path = Path(path)
+    if path.is_symlink():
+        return 'メモリフォルダがシンボリックリンク: %s' % path
+    try:
+        target = path.resolve()
+    except (OSError, RuntimeError):
+        return 'メモリフォルダを解決できない: %s' % path
+    for p in projects():
+        cand = Path(p['memory_dir'])
+        if cand.is_symlink():
+            continue
+        try:
+            if cand.resolve() == target:
+                return None
+        except (OSError, RuntimeError):
+            continue
+    return 'Claude Code のメモリフォルダではない（projects/<名前>/memory か autoMemoryDirectory だけ）: %s' % path
+
+
 def resolve_project(name):
     for p in projects():
         if p['name'] == name:

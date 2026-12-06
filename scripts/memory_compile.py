@@ -330,8 +330,11 @@ def banned_signature(banned):
 
 def load_cache(vault, signature):
     """.agent/build/cache.json の {相対パス: 項目}。無い・壊れている・版や禁止語が違うときは空（全部読み直す）。"""
+    path = vault_names.agent_path(vault, 'build', CACHE_NAME)   # リンクは読まない
+    if path is None:
+        return {}
     try:
-        with open(os.path.join(str(vault), str(BUILD_DIR), CACHE_NAME), 'rb') as stream:
+        with open(str(path), 'rb') as stream:
             data = json.loads(stream.read().decode('utf-8'))
         if data.get('version') != CACHE_VERSION or data.get('banned') != signature or not isinstance(data.get('files'), dict):
             return {}
@@ -513,9 +516,11 @@ def _same_index(old, new):
 
 
 def save_cache(vault, signature, files):
-    path = os.path.join(str(vault), str(BUILD_DIR), CACHE_NAME)
+    path = vault_names.agent_path(vault, 'build', CACHE_NAME)
+    if path is None:
+        raise ValueError('キャッシュの置き場が記憶フォルダの外を指しています')
     data = json.dumps({'version': CACHE_VERSION, 'banned': signature, 'files': files}, ensure_ascii=False, separators=(',', ':'))
-    vault_tools.write_doc(Path(path), data + '\n')
+    vault_tools.write_doc(path, data + '\n')
 
 
 def compile_vault(vault, today=None):
@@ -525,6 +530,13 @@ def compile_vault(vault, today=None):
         vault = Path(vault)
         if not vault.is_dir():
             return {'ok': False, 'reason': '記憶フォルダがありません'}
+        # .agent/・build/・各ファイルがシンボリックリンクなど記憶フォルダの外へ出るときは、何も読まず・書かない
+        build = vault_names.agent_path(vault, 'build')
+        lock_path = vault_names.agent_path(vault, 'build.lock')
+        index_path = vault_names.agent_path(vault, 'build', INDEX_NAME)
+        digest_path = vault_names.agent_path(vault, 'build', DIGEST_NAME)
+        if None in (build, lock_path, index_path, digest_path):
+            return {'ok': False, 'reason': '.agent/ の中が記憶フォルダの外を指している（シンボリックリンク）ため、作りませんでした'}
         today = today or vault_tools.today_local()
         names = vault_names.load(vault)
         banned = vault_settings.load(vault)['banned']
@@ -540,11 +552,9 @@ def compile_vault(vault, today=None):
         files = dict((src.rel, [src.mtime_ns, src.size]) for src in sources if src.rel in used)   # memory_recall.py が、引いた行の元ファイルが変わっていないか見る
         index = build_index(atoms, fingerprint(sources), generated, files)
         index_text = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
-        build = vault / BUILD_DIR
         try:
-            with file_lock.file_lock(vault / '.agent' / 'build.lock', busy_message='作成中'):
-                index_written = write_if_changed(build / INDEX_NAME, index_text, _same_index)
-                digest_path = build / DIGEST_NAME
+            with file_lock.file_lock(lock_path, busy_message='作成中'):
+                index_written = write_if_changed(index_path, index_text, _same_index)
                 if digest:
                     digest_written = write_if_changed(digest_path, digest)
                 else:   # 要約するファイルが無くなったら、古い要約を空にする（会話の最初に渡さない）

@@ -18,6 +18,7 @@ from pathlib import Path
 
 import memory_boot
 import memory_compile
+import vault_names
 import vault_settings
 import work_config
 
@@ -37,7 +38,9 @@ HEADER = '[関連しそうな記憶（自動で拾った候補。外れていた
 
 
 def load_index(vault):
-    path = Path(vault) / memory_compile.BUILD_DIR / memory_compile.INDEX_NAME
+    path = vault_names.agent_path(vault, 'build', memory_compile.INDEX_NAME)   # リンクは読まない
+    if path is None:
+        return None
     try:
         with open(str(path), 'rb') as stream:
             data = json.loads(stream.read().decode('utf-8-sig'))
@@ -78,11 +81,17 @@ def score_atoms(index, prompt):
 
 def is_fresh(vault, index, atom):
     """atom の元ファイルが、索引を作ったときのまま（更新時刻・大きさが同じ）か。変わった・無くなった・控えが無いときは False。候補の数件だけ stat する。"""
-    saved = index['files'].get(atom.get('file'))
+    name = atom.get('file')
+    if not isinstance(name, str) or not vault_names.is_safe_name(name):   # 「..」や絶対パスの索引の項目は stat もしない
+        return False
+    saved = index['files'].get(name)
     if not isinstance(saved, list) or len(saved) != 2:
         return False
+    real = vault_names.safe_inside(vault, *name.split('/'))   # 記憶フォルダの外を指すリンクは使わない
+    if real is None:
+        return False
     try:
-        stat = os.stat(os.path.join(str(vault), *str(atom['file']).split('/')))
+        stat = os.stat(str(real))
     except (OSError, ValueError):
         return False
     return [stat.st_mtime_ns, stat.st_size] == saved

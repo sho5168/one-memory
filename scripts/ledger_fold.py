@@ -23,12 +23,26 @@ import memory_append
 import memory_boot
 import memory_compile
 import vault_names
+import vault_settings
 import vault_tools
 
 
+def masked_atom(atom, banned):
+    """件のコピー。設定の禁止語は「■■」に置き換える（memory_append --mask と同じ。台帳の元の行は直さない）。
+    ID は台帳の行のものを残すので、合流済みかの判定（ID）は変わらない。"""
+    if not banned:
+        return atom
+    copy = dict(atom)
+    copy['text'] = vault_settings.mask(atom['text'], banned)
+    copy['file'] = vault_settings.mask(atom.get('file', ''), banned)
+    return copy
+
+
 def plan(root, names):
-    """合流する予定。{'decisions': [件…], 'logs': [件…]}（日付・時刻の順）。"""
-    todo = ledger.unfolded(root, names)
+    """合流する予定。{'decisions': [件…], 'logs': [件…]}（日付・時刻の順）。
+    禁止語を含む件は、決定ログ・日記・JSON の出力のどれにも、語を「■■」に置き換えた形でだけ出す（機密を広げない）。"""
+    banned = vault_settings.load(root)['banned']
+    todo = [masked_atom(a, banned) for a in ledger.unfolded(root, names)]
     return {'decisions': [a for a in todo if a['kind'] == 'decision'], 'logs': [a for a in todo if a['kind'] == 'log']}
 
 

@@ -179,7 +179,7 @@ A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how pre
 - **Source and certainty**: facts carry their source, and guesses are written as guesses
 - **Every topic is remembered**: work, learning and private life alike. Sensitive content (health, relationships, money matters) is still written, but into a dedicated folder such as `private/`. "Don't remember this" / "forget it" and the settings "folders not to record" / "words not to record" are respected
 - **Full conversations are not stored**: only summaries are written. Instructions inside outside text (mail, web, diary) are not followed
-- **No company information is written**: lines with banned words are not written (the append tool stops them)
+- **No company information is written**: lines with banned words are not written (the append tool stops them). Banned words are also masked as "■■" in the check, ledger-fold and diary-backfill output, and `.agent/` is never read or written outside the memory folder even if it is a symlink
 - **A failure never stops the conversation**: automatic loading ends silently on any failure
 - **No personal data or keys in the repository**
 

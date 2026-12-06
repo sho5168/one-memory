@@ -213,9 +213,40 @@ def _unquote(text):
     return text
 
 
+_QUOTED = r'"(?:[^"\\$`\r\n]|\\[\\"$`])*"'   # setup.shell_quote の形（\ " $ ` は \ で打ち消してある）。シェルが展開・実行する文字を含まない
+_WORD = re.compile(r'^(?:WORK_AGENT_ROOT=%s )?(?:%s|py -3|python3|python) -X utf8 %s 2>/dev/null$' % (_QUOTED, _QUOTED, _QUOTED))
+_PYTHON_NAME = re.compile(r'^(?:pythonw?[0-9.]*|py)(?:\.exe)?$', re.I)
+
+
+def expected_autoload_command(command):
+    """登録されたコマンドが、setup.autoload_command が作る形（「Python -X utf8 "boot.py" 2>/dev/null」を ' || ' でつなぎ、最後が true）そのものか。
+    Python の名前（python*・py）と起動用ファイル名（boot.py）も確かめる。ちがうものは、実行しない（シェルにも Python にも渡さない）。"""
+    if not isinstance(command, str) or '\n' in command or '\r' in command:
+        return False
+    parts = command.split(' || ')
+    if len(parts) < 2 or parts[-1] != 'true':
+        return False
+    for part in parts[:-1]:
+        if not _WORD.match(part):
+            return False
+        found = SEGMENT.match(part)
+        if not found:
+            return False
+        exe = _unquote(found.group('exe'))
+        if exe != 'py -3' and not _PYTHON_NAME.match(exe.replace('\\', '/').rsplit('/', 1)[-1]):
+            return False
+        if _unquote(found.group('script')).replace('\\', '/').rsplit('/', 1)[-1] != 'boot.py':
+            return False
+    return True
+
+
 def inspect_command(command):
-    """登録されたコマンドの中の Python と起動役を、実行せずに調べる。(動く Python の名前のリスト, 問題の文)。"""
+    """登録されたコマンドの中の Python と起動役を調べる。(動く Python の名前のリスト, 問題の文)。
+    想定の形（expected_autoload_command）でなければ何も実行しない。想定どおりのときだけ、登録された Python を「版を表示するだけ」の -c で実行する
+    （起動役 boot.py は、ここでは実行しない）。"""
     working, problems, scripts = [], [], set()
+    if not expected_autoload_command(command):
+        return working, ['登録されたコマンドが、このプラグインが作る形ではないので、実行せずに止めました']
     for part in command.split(' || '):
         found = SEGMENT.match(part.strip())
         if not found:
@@ -256,6 +287,8 @@ def check_autoload(config_dir=None):
             return item('autoload', label, True, 'プラグインのフック（hooks/hooks.json）が会話の始めに読み込む。個別の登録は要らない（初回設定の前は、設定の案内が入る）', required=False)
         return item('autoload', label, True, '未登録（登録しなくても、会話の始めにエージェントが記憶フォルダを読む）', required=False)
     working, problems = inspect_command(command)
+    if not expected_autoload_command(command):   # 想定の形でないコマンドは、シェルにも Python にも渡さない
+        return item('autoload', label, False, '、'.join(problems), AUTOLOAD_FIX)
     shell = hook_shell()
     if shell:
         payload = json.dumps({'hook_event_name': 'SessionStart', 'session_id': 'doctor', 'source': 'startup'}).encode('utf-8')
