@@ -371,7 +371,7 @@ def make_boot_file(vault, out):
 
 def print_preference(out, folder_name):
     out('')
-    out('スマホでも使うには、Claude の「好み設定」（設定 > 一般 > 好み）に、次の一行を貼ってください:')
+    out('スマホ・ブラウザ版の Claude でも使うには、Claude の「好み設定」（設定 > 一般 > 好み）に、次の一行を貼ってください:')
     out('  ' + preference_line(folder_name))
 
 

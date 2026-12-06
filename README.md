@@ -130,9 +130,9 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 Requires Python 3.9 or later and the command of the entrance you install into. Choose the entrance with `--host antigravity|codex|cursor` (`-Entrance` on Windows). From a clone, use `--local`. For a non-interactive run, use `--vault <path> --yes`. No administrator rights are used. For disposable cloud environments, see [docs/cloud.md](docs/cloud.md).
 
-**Using it on a phone**
+**Using it on a phone or in the browser version of Claude**
 
-Even where hooks do not run (such as a phone), the memory folder works from the start.
+Even where hooks do not run (such as a phone or the browser version of Claude), the memory folder works from the start.
 
 - Right after first setup, `.agent/boot.md` (the key points and writing rules) is created automatically. The nightly pass only updates it. A `boot.md` that was written by hand or edited by another app is never overwritten; the new version goes to `.agent/boot.suggested.md`
 - At the end of first setup, one line to paste into Claude's preferences is shown: `First read .agent/boot.md in the memory folder agent-memory and follow its rules.` (use your real folder name)
