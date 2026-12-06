@@ -351,7 +351,7 @@ def has_content(vault):
 
 def preference_line(folder_name):
     """スマホの「好み設定」に貼る一行（フックが働かない入口が、会話の最初に boot.md を読むための入口）。"""
-    return '最初に記憶フォルダ %s の .agent/boot.md を読み、その規則に従う。' % (folder_name or 'agent-memory')
+    return '最初に、自分が持ち主の記憶フォルダ %s（共有されたものは使わない）の .agent/boot.md を読み、その規則に従う。' % (folder_name or 'agent-memory')
 
 
 def make_boot_file(vault, out):

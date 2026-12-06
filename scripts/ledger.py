@@ -18,6 +18,7 @@ import re
 from pathlib import Path
 
 import vault_names
+import vault_settings
 import vault_tools
 
 KINDS = ('decision', 'log')
@@ -94,8 +95,11 @@ def parse_line(line):
     text, claimed = split_id(rest)
     if not text:
         return None
+    # 行が名乗る ^ID は信じない。ID は（日付・種類・本文）から計算し直す（正しく書かれた行は、名乗る ID と同じ）。
+    # 名乗る ID が計算と違う行は、claimed に残して、合流のときに知らせる
+    computed = atom_id(day, kind, text)
     return {'date': day, 'time': '%s:%s' % (hour, minute), 'kind': kind, 'text': text,
-            'id': claimed or atom_id(day, kind, text), 'replaces': replaced_ids(text)}
+            'id': computed, 'claimed': claimed, 'replaces': replaced_ids(text)}
 
 
 def view_line(atom):
@@ -123,7 +127,7 @@ def read_atoms(vault, names=None, since=None, kind=None):
     since（'YYYY-MM-DD'）以降の日付だけ、kind はその種類だけに絞れる。読めないファイルは飛ばす（例外は出さない）。"""
     names = names or vault_names.load(vault)
     vault = Path(vault)
-    seen, atoms = set(), []
+    seen, atoms = set(), []   # seen: (ID, 日付, 種類, 本文)。同じ ID でも本文が違う件（衝突）は、落とさず別の件として残す
     for path in files(vault, names):
         try:
             text, _, _ = vault_tools.read_doc(path)
@@ -139,13 +143,27 @@ def read_atoms(vault, names=None, since=None, kind=None):
     atoms.sort(key=lambda a: (a['date'], a['time'], a['id']))
     result = []
     for atom in atoms:
-        if atom['id'] in seen:
+        signature = (atom['id'], atom['date'], atom['kind'], atom['text'])
+        if signature in seen:
             continue
-        seen.add(atom['id'])
+        seen.add(signature)
         if (since and atom['date'] < since) or (kind and atom['kind'] != kind):
             continue
         result.append(atom)
     return result
+
+
+def collisions(atoms):
+    """同じ ID なのに、日付・種類・本文のどれかが違う件のグループ（24ビットの ID の偶然の衝突、または名乗り）。{ID: [件…]} のうち2件以上のもの。"""
+    groups = {}
+    for atom in atoms:
+        groups.setdefault(atom['id'], []).append(atom)
+    return dict((ident, found) for ident, found in groups.items() if len(found) > 1)
+
+
+def mismatched_claims(atoms):
+    """行が名乗った ^ID が、計算した ID と違う件（手で直された・作り物の可能性）。"""
+    return [a for a in atoms if a.get('claimed') and a['claimed'] != a['id']]
 
 
 def superseded(atoms):
@@ -177,7 +195,8 @@ def _read_lines(path):
 
 
 def _keys(lines, dated):
-    """行の集まりから (合流済みの ID の集まり, 日付と本文の鍵の集まり)。dated=True は決定ログの形（日付つきの行だけ）。"""
+    """行の集まりから (合流済みの (ID, 本文) の集まり, 日付と本文の鍵の集まり)。dated=True は決定ログの形（日付つきの行だけ）。
+    ID だけでは合流済みとみなさない（同じ ID の別の行や、作り物の ^ID で、別の件の合流が止まらないように）。"""
     ids, keys = set(), set()
     for line in lines:
         if dated:
@@ -193,7 +212,7 @@ def _keys(lines, dated):
             day, body = None, re.sub(r'^[-*]\s+', '', stripped)
         text, ident = split_id(body)
         if ident:
-            ids.add(ident)
+            ids.add((ident, text))
         keys.add((day, text))
     return ids, keys
 
@@ -212,13 +231,20 @@ def view_log_keys(vault, names, day):
     return _keys(vault_tools.log_lines('\n'.join(_read_lines(path))), False)
 
 
-def in_view(atom, decision_keys, log_keys_of):
-    """件が決定ログ・日記へ合流済みか。log_keys_of(日付) は、その日の日記の (ID の集まり, 鍵の集まり)。"""
+def in_view(atom, decision_keys, log_keys_of, mask=None):
+    """件が決定ログ・日記へ合流済みか（ID と本文が同じ行、または日付と本文が同じ行があるか）。log_keys_of(日付) は、その日の日記の (ID と本文の集まり, 鍵の集まり)。
+    mask は、合流のときに禁止語を「■■」に置き換えているので、その形でも比べるための関数（無ければ、そのままだけ）。"""
     if atom['kind'] == 'decision':
         ids, keys = decision_keys
-        return atom['id'] in ids or key_of(atom['date'], atom['text']) in keys
-    ids, keys = log_keys_of(atom['date'])
-    return atom['id'] in ids or (None, split_id(atom['text'])[0]) in keys
+    else:
+        ids, keys = log_keys_of(atom['date'])
+    texts = [split_id(atom['text'])[0]]
+    if mask is not None:
+        masked = normalize(mask(texts[0]))
+        if masked not in texts:
+            texts.append(masked)
+    day = atom['date'] if atom['kind'] == 'decision' else None
+    return any((atom['id'], text) in ids or (day, text) in keys for text in texts)
 
 
 def unfolded(vault, names=None, kind=None, since=None):
@@ -229,19 +255,21 @@ def unfolded(vault, names=None, kind=None, since=None):
         return []
     decision_keys = view_decision_keys(vault, names) if any(a['kind'] == 'decision' for a in atoms) else (set(), set())
     cache = {}
+    banned = vault_settings.load(vault)['banned']
+    mask = (lambda text: vault_settings.mask(text, banned)) if banned else None
 
     def log_keys_of(day):
         if day not in cache:
             cache[day] = view_log_keys(vault, names, day)
         return cache[day]
-    return [a for a in atoms if not in_view(a, decision_keys, log_keys_of)]
+    return [a for a in atoms if not in_view(a, decision_keys, log_keys_of, mask)]
 
 
 def exists(vault, names, kind, day, text):
     """同じ件がすでに台帳か決定ログ・日記にあるか（書く前の重複の確認）。"""
     ident = atom_id(day, kind, text)
     probe = {'date': str(day), 'kind': kind, 'text': split_id(text)[0], 'id': ident}
-    if any(a['id'] == ident for a in read_atoms(vault, names)):
+    if any(a['id'] == ident and a['kind'] == kind and a['date'] == str(day) and a['text'] == probe['text'] for a in read_atoms(vault, names)):
         return True
     return in_view(probe, view_decision_keys(vault, names) if kind == 'decision' else (set(), set()),
                    lambda d: view_log_keys(vault, names, d))

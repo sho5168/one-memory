@@ -3,7 +3,7 @@
   "hooks": {
     "sessionStart": [
       {
-        "command": "python3 -X utf8 ./scripts/memory_boot.py --host cursor --format cursor 2>/dev/null || py -3 -X utf8 ./scripts/memory_boot.py --host cursor --format cursor 2>/dev/null || python -X utf8 ./scripts/memory_boot.py --host cursor --format cursor 2>/dev/null || echo {}",
+        "command": "python3 -X utf8 \"${CURSOR_PLUGIN_ROOT}/scripts/memory_boot.py\" --host cursor --format cursor 2>/dev/null || py -3 -X utf8 \"${CURSOR_PLUGIN_ROOT}/scripts/memory_boot.py\" --host cursor --format cursor 2>/dev/null || python -X utf8 \"${CURSOR_PLUGIN_ROOT}/scripts/memory_boot.py\" --host cursor --format cursor 2>/dev/null || echo {}",
         "timeout": 10
       }
     ]

@@ -5,6 +5,7 @@
 - 禁止語：記憶に書かない語（顧客名・プロジェクトコード・社外秘・Confidential など）。書こうとした行にあると、追記の道具が止める
 - 記録しない作業フォルダ：日記の拾い直しが読まない会話の作業フォルダ（名前の一部でよい）
 - 記録しない語：その語が出る会話は、日記の拾い直しで要約しない
+- 文脈に入れないフォルダ：記憶フォルダの直下からのフォルダ名（例: private、profile/health）。そのフォルダの中のファイルは、索引・要約・地図・先回りの記憶・会話の始めの文脈に入れない（ファイルは記憶フォルダに残る。書く・読む道具の働きは変えない）。既定は空
 
 値が「（例」で始まる行（雛形の例）・空の値は未設定として扱う（雛形のままなら何も起きない）。読み取り専用。
 """
@@ -22,9 +23,27 @@ def _split(value):
     return [w.strip() for w in _SPLIT.split(value or '') if w.strip()]
 
 
+def _folder(value):
+    """フォルダ名を比べる形（NFKC・小文字・「/」区切り・前後の「/」なし）。「.」「..」を含むもの・絶対パスは使わない（空にする）。"""
+    value = unicodedata.normalize('NFKC', value or '').strip().replace('\\', '/')
+    if value.startswith('/'):
+        return ''
+    value = value.strip('/').lower()
+    parts = value.split('/')
+    return '' if not value or any(p in ('', '.', '..') for p in parts) or re.match(r'^[a-z]:', value) else value
+
+
+def is_context_excluded(rel, folders):
+    """記憶フォルダからの相対パス rel が、「文脈に入れないフォルダ」のどれかの中（またはそのもの）か。folders は空なら常に偽。"""
+    if not folders:
+        return False
+    path = unicodedata.normalize('NFKC', rel or '').replace('\\', '/').strip('/').lower()
+    return any(path == f or path.startswith(f + '/') for f in folders)
+
+
 def parse(text):
-    """設定ファイルの本文から {'class': 'company'|'personal'|'', 'banned': [...], 'exclude_dirs': [...], 'exclude_words': [...]}。"""
-    result = {'class': '', 'banned': [], 'exclude_dirs': [], 'exclude_words': []}
+    """設定ファイルの本文から {'class': 'company'|'personal'|'', 'banned': [...], 'exclude_dirs': [...], 'exclude_words': [...], 'context_exclude': [...]}。"""
+    result = {'class': '', 'banned': [], 'exclude_dirs': [], 'exclude_words': [], 'context_exclude': []}
     inside = False
     for line in (text or '').splitlines():
         if line.startswith('## '):
@@ -50,6 +69,8 @@ def parse(text):
             result['exclude_dirs'] = _split(value)
         elif key == '記録しない語':
             result['exclude_words'] = _split(value)
+        elif key == '文脈に入れないフォルダ':
+            result['context_exclude'] = [f for f in (_folder(v) for v in _split(value)) if f]
     return result
 
 
@@ -140,6 +161,33 @@ def mask(text, words):
     if find_words(result, words):   # 念のため: まだ見つかるなら、見つかった語の全体を含むまとまりごと伏せる（残さない）
         return mask_all(result, words)
     return result
+
+
+def banned_signature(banned):
+    """禁止語の一覧の指紋（順は見ない）。作り物（索引・要約・地図）が、今の禁止語で作られたものかを見分ける。"""
+    import hashlib
+    return hashlib.sha1('\0'.join(sorted(banned or [])).encode('utf-8')).hexdigest()[:12]
+
+
+SIGNATURE_LINE = re.compile(r'^<!-- 禁止語の指紋: ([0-9a-f]+) -->\n?')
+
+
+def signature_line(banned):
+    """要約（digest.md）・地図（map.md）の先頭に置く指紋の行。禁止語が無ければ空（印は要らない）。"""
+    return '<!-- 禁止語の指紋: %s -->\n' % banned_signature(banned) if banned else ''
+
+
+def split_signature(text):
+    """(指紋 or None, 指紋の行を除いた本文)。"""
+    found = SIGNATURE_LINE.match(text or '')
+    return (found.group(1), text[found.end():]) if found else (None, text or '')
+
+
+def derived_is_current(text, banned):
+    """作り物（要約・地図）が、今の禁止語で作られたものか。禁止語が無ければ常に真。あるのに、指紋が無い・違うなら偽（作り直されるまで使わない）。"""
+    if not banned:
+        return True
+    return split_signature(text)[0] == banned_signature(banned)
 
 
 def mask_all(text, words):

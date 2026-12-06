@@ -23,8 +23,10 @@ MAX_ENTITIES = 3000
 MAX_EDGES = 6000
 MAX_LINKS_PER_FILE = 100
 MAP_CAP = 6000
+HEAD_LINES = 4              # map_text の先頭の見出しと説明の行数（データの囲みの外）
 MAP_RELATIONS = 3          # map.md の1項目に書く関係の数の上限
 TITLE_CAP = 80
+TITLE_READ_CAP = 400        # 題名を読む長さ（禁止語は、80字に切る前の題名で調べる。切れ目をまたぐ語を逃さないため）
 
 MD_LINK = re.compile(r'(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 WIKI_LINK = re.compile(r'\[\[([^\]\|#]+)(?:[#|][^\]]*)?\]\]')
@@ -54,7 +56,7 @@ def extract_links(text):
             if not title:
                 match = HEADING.match(line)
                 if match:
-                    title = ' '.join(MD_TEXT.sub(r'\1', match.group(1)).split())[:TITLE_CAP]
+                    title = ' '.join(MD_TEXT.sub(r'\1', match.group(1)).split())[:TITLE_READ_CAP]
             plain = INLINE_CODE.sub(' ', line)
             for found in MD_LINK.findall(plain):
                 if found not in targets and len(targets) < MAX_LINKS_PER_FILE:
@@ -93,8 +95,10 @@ def build_graph(records, banned, fingerprint, generated):
     for rel, info in sorted(records, key=lambda r: r[0].split('/')):
         meta, found = info.get('f') or {}, info.get('g') or ['', [], []]
         title = found[0] or rel.rsplit('/', 1)[-1][:-3]
+        banned_title = bad(title) or (len(found) > 3 and bool(found[3]))       # 切る前の題名で調べる（TITLE_CAP の切れ目で禁止語が壊れて、すり抜けないように）
+        title = title[:TITLE_CAP]
         aliases = [a for a in (meta.get('aliases') or []) if isinstance(a, str)]
-        if bad(rel) or bad(title) or any(bad(a) for a in aliases) or len(entities) >= MAX_ENTITIES:
+        if bad(rel) or banned_title or bad(title) or any(bad(a) for a in aliases) or len(entities) >= MAX_ENTITIES:
             continue
         entities[rel] = {'path': rel, 'title': title, 'type': meta.get('type') or '', 'inferred': bool(meta.get('inferred')),
                          'status': meta.get('status') or '', 'aliases': aliases,
@@ -175,7 +179,7 @@ def _type_order(types):
     return [t for t in vault_frontmatter.DEFAULT_TYPES if t in types] + extra
 
 
-def map_text(graph):
+def map_text(graph, banned=None):
     """人が読む地図。種類ごとの節。約 MAP_CAP 文字まで（超えるぶんは、省いた数を最後の行に書く）。"""
     entities = [e for e in graph.get('entities', []) if isinstance(e, dict)]
     titles = dict((e['path'], e['title']) for e in entities)
@@ -205,7 +209,8 @@ def map_text(graph):
                 line += '\n  関係: ' + '、'.join(rels)
             blocks.append((None, line))
     out = list(head)
-    size = sum(len(x) + 1 for x in out)
+    import memory_boot
+    size = sum(len(x) + 1 for x in out) + len(memory_boot.wrap_data('')) + 2     # 囲みの分を先に引く
     total = sum(1 for h, _ in blocks if h is None)
     shown = 0
     reserve = 60
@@ -226,4 +231,12 @@ def map_text(graph):
         out.extend(['', '（まだ、一覧にするファイルがありません）'])
     elif shown < total:
         out.extend(['', '…ほか %d 件は省きました（上限）' % (total - shown)])
-    return '\n'.join(out) + '\n'
+    return vault_settings.signature_line(banned) + _frame_map(out)
+
+
+def _frame_map(lines):
+    """map.md の本文（題名・パスはファイルから読んだ内容）を、boot.md と同じデータの区切りで囲む。先頭の見出しと説明は囲みの外。"""
+    import memory_boot      # 区切りの文言を1か所にそろえる（循環を避けるため、ここで読む）
+    head = lines[:HEAD_LINES]
+    body = '\n'.join(lines[HEAD_LINES:])
+    return '\n'.join(head) + '\n\n' + memory_boot.wrap_data(body) + '\n'

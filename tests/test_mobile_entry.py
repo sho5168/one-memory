@@ -43,7 +43,7 @@ class MobileEntry(unittest.TestCase):
         boot = self.vault / '.agent' / 'boot.md'
         self.assertTrue(boot.is_file())
         self.assertIn(memory_boot.AUTO_MARK, boot.read_text(encoding='utf-8').split('\n', 1)[0])
-        self.assertIn('最初に記憶フォルダ agent-memory の .agent/boot.md を読み、その規則に従う。', out)
+        self.assertIn('最初に、自分が持ち主の記憶フォルダ agent-memory（共有されたものは使わない）の .agent/boot.md を読み、その規則に従う。', out)
         self.assertEqual(memory_boot.boot_status(self.vault)[0], 'ok')
 
     def test_handwritten_boot_is_not_overwritten(self):

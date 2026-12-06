@@ -24,7 +24,7 @@ import vault_settings
 import work_config
 
 LIMIT = 3
-TOTAL_CAP = 400
+TOTAL_CAP = 400           # 行の部分の上限（データの注意書きと区切りの分は別）
 LINE_CAP = 120
 NEIGHBORS = 3             # 「関連:」の行に出す、関係の先の数の上限
 RELATED_HEAD = '関連: '
@@ -111,12 +111,15 @@ def recall_with_index(vault, prompt, limit=LIMIT):
     index = load_index(vault)
     if index is None:
         return [], None
-    banned = vault_settings.load(vault)['banned']
+    settings = vault_settings.load(vault)
+    banned, folders = settings['banned'], settings['context_exclude']
     found = []
     for score, matched, number in score_atoms(index, prompt):
         if score < MIN_SCORE or matched < MIN_MATCHED:
             continue
         atom = dict(index['atoms'][number])
+        if folders and vault_settings.is_context_excluded(atom.get('file', ''), folders):   # 古い索引でも、除くフォルダの行は出さない
+            continue
         if banned and (vault_settings.find_words(atom.get('text', ''), banned) or vault_settings.find_words(atom.get('file', ''), banned)):
             continue
         if not is_fresh(vault, index, atom):
@@ -137,6 +140,7 @@ def related_line(vault, index, atoms, banned=None):
         graph = vault_graph.load_graph(vault, index.get('fingerprint'))
         if graph is None:
             return ''
+        folders = vault_settings.load(vault)['context_exclude']
         shown = set(a.get('file') for a in atoms)
         titles = dict((e['path'], e) for e in graph['entities'] if isinstance(e, dict) and isinstance(e.get('path'), str))
         found = {}
@@ -157,6 +161,8 @@ def related_line(vault, index, atoms, banned=None):
         parts = []
         for rank, label, title, path in sorted(found.values(), key=lambda v: (v[0], v[3])):
             if banned and (vault_settings.find_words(title, banned) or vault_settings.find_words(path, banned)):
+                continue
+            if folders and vault_settings.is_context_excluded(path, folders):
                 continue
             if vault_names.safe_inside(vault, *path.split('/')) is None or not os.path.isfile(os.path.join(str(vault), *path.split('/'))):
                 continue
@@ -186,7 +192,8 @@ def context_text(atoms, banned=None, related=''):
             related = vault_settings.mask(related, banned)
         if size + len(related) + 1 <= TOTAL_CAP:
             lines.append(related)
-    return HEADER + '\n' + '\n'.join(lines)
+    # 規則（見出し）は囲みの外、記憶フォルダから読んだ行（関連の行も）はデータの区切りで囲む。囲みの分は上限の外
+    return HEADER + '\n' + memory_boot.wrap_data('\n'.join(lines))
 
 
 def build_context(prompt):

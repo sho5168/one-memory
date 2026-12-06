@@ -139,7 +139,8 @@ class MapFile(Base):
         self.build()
         text = (self.vault / '.agent' / 'build' / 'map.md').read_text(encoding='utf-8')
         self.assertLessEqual(len(text), vault_graph.MAP_CAP)
-        last = text.rstrip('\n').split('\n')[-1]
+        self.assertTrue(text.rstrip('\n').endswith(memory_boot.DATA_END))
+        last = text.rstrip('\n').split('\n')[-2]
         self.assertRegex(last, r'^…ほか \d+ 件は省きました')
 
 
@@ -167,8 +168,8 @@ class Recall(Base):
         self.assertTrue(line.startswith('関連: '), line)
         self.assertIn('隣のメモ（参照）', line)
         context = memory_recall.context_text(atoms, None, line)
-        self.assertTrue(context.endswith(line))
-        self.assertLessEqual(len(context), memory_recall.TOTAL_CAP + len(memory_recall.HEADER))
+        self.assertTrue(context.endswith(line + '\n' + memory_boot.DATA_END))   # 関連の行も、データの囲みの中
+        self.assertLessEqual(len(context), memory_recall.TOTAL_CAP + len(memory_recall.HEADER) + len(memory_boot.wrap_data('')))
         self.assertEqual(context.count('関連: '), 1)
 
     def test_related_line_dropped_when_it_would_not_fit(self):

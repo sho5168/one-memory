@@ -13,6 +13,7 @@
 統合するのは、決定ログ・確認メモ・日記（日記フォルダの .md）だけ。ほかのファイルの競合コピーは触らず、unmerged に出す（呼び出し側が確認メモへ書く）。
 - 統合は「行の和集合」: 元のファイルの行は順番も内容もそのまま残し、コピーにだけある行を、コピーの中で直前にあった共通の行の次へ差し込む。
   同じ内容の行は1つにする（「- 」で始まる項目は、続きのインデント行も1まとまりで比べる）。空行は足さない（ただし、インデントで始まる行が直前の「- 」の項目の続きに読まれてしまうときだけ、分ける空行を1つ入れる）。
+- 設定の禁止語を含むコピーの行は、「■■」に置き換えて入れる（台帳の合流と同じ。コピーのファイルは消さず archive/ へ移すので、そこには元の行が残る）。
 - 書いたあとに読み戻し、元の行とコピーの行が全部残っていることを確かめる。確かめられなければ何も動かさない。
 - コピーは消さない。`archive/sync-conflicts-YYYY-MM-DD/` へ移す（同名があれば連番）。確認メモの先頭へ「- YYYY-MM-DD [確認] …」を1行足す。
 - 書き込みはロックして行う。出力は JSON。記憶フォルダがローカルでないときは ok を false にして、終了コード 1。
@@ -23,6 +24,7 @@ import sys
 from pathlib import Path
 
 import vault_names
+import vault_settings
 import vault_tools
 
 # 元の名前が分かる形（元のファイルの有無を問わない）
@@ -82,8 +84,14 @@ def blocks_of(text):
     return blocks
 
 
-def union_merge(base_text, other_text):
-    """行の和集合。(統合後の本文, 足したブロックのリスト)。元の本文の行は順番も内容もそのまま残る。"""
+def masked_block(block, banned):
+    """コピーから足すブロックの、禁止語を「■■」に置き換えた形（台帳の合流 ledger_fold と同じ。元の本文の行・コピーのファイルは直さない）。"""
+    return vault_settings.mask_all(vault_settings.mask(block, banned), banned) if banned else block
+
+
+def union_merge(base_text, other_text, banned=None):
+    """行の和集合。(統合後の本文, 足したブロックのリスト)。元の本文の行は順番も内容もそのまま残る。
+    banned（設定の禁止語）があれば、コピーから足すブロックだけ、禁止語を「■■」に置き換えて入れる。"""
     base_blocks = blocks_of(base_text)
     seen = set(b for b in base_blocks if b.strip())
     other_blocks = blocks_of(other_text)
@@ -103,6 +111,7 @@ def union_merge(base_text, other_text):
         if block in seen:   # コピーの中での重複
             continue
         seen.add(block)
+        block = masked_block(block, banned)
         added.append(block)
         if anchor_index is None:
             leading.append(block)
@@ -232,7 +241,8 @@ def merge_one(root, names, item, today, apply):
     except (OSError, ValueError) as error:
         entry['reason'] = '読めないので統合しません（両方残します）: %s' % error
         return entry, False
-    merged, added = union_merge(base_text, other_text)
+    banned = vault_settings.load(root)['banned']
+    merged, added = union_merge(base_text, other_text, banned)
     entry['added_lines'] = len(added)
     if not apply:
         entry['added'] = added
@@ -240,12 +250,15 @@ def merge_one(root, names, item, today, apply):
     with vault_tools.locked(root):
         # 書く直前に読み直す
         base_text, newline, bom = vault_tools.read_doc(original_path, strict=True)
-        merged, added = union_merge(base_text, other_text)
+        merged, added = union_merge(base_text, other_text, banned)
         entry['added_lines'] = len(added)
         if merged != base_text:
             vault_tools.write_doc(original_path, merged, newline, bom)
         back, _, _ = vault_tools.read_doc(original_path, strict=True)
-        back_blocks, need = set(blocks_of(back)), blocks_of(base_text) + blocks_of(other_text)
+        base_blocks = set(blocks_of(base_text))
+        # コピーの行は、元に無かったものを、禁止語を伏せた形で確かめる
+        need = blocks_of(base_text) + [b if b in base_blocks else masked_block(b, banned) for b in blocks_of(other_text)]
+        back_blocks = set(blocks_of(back))
         if any(b.strip() and b not in back_blocks for b in need):
             vault_tools.write_doc(original_path, base_text, newline, bom)   # 元へ戻す
             entry['reason'] = '統合後の確認に失敗したので、何も動かしていません（両方残します）'
