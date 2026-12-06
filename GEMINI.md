@@ -11,6 +11,7 @@
 | `skills/setup` | 初回設定。設定ファイルや記憶フォルダの場所が無いとき |
 | `skills/memory-core` | 読む・書くの土台（取り消せない操作・外部の本文・会社の情報・秘密の扱い）。Gemini CLI では会話の最初に読む |
 | `skills/memory-conventions` | 記憶の読み書きの作法。利用者自身のこと、「覚えて」、日記のとき |
+| `skills/memory-bootstrap` | 記憶・覚えて・好みの話題。最初に `.agent/boot.md` を読む入口 |
 | `skills/memory-index` | 記憶フォルダの目次を作る・更新する |
 | `skills/dreaming` | 夜間の記憶の整理。Gemini CLI では定期実行しないので、「記憶を整理して」と頼まれたときに動かす |
 

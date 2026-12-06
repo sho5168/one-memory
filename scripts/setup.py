@@ -349,6 +349,32 @@ def has_content(vault):
         return False
 
 
+def preference_line(folder_name):
+    """claude.ai・スマホの「好み設定」に貼る一行（フックが働かない入口が、会話の最初に boot.md を読むための入口）。"""
+    return '最初に記憶フォルダ %s の .agent/boot.md を読み、その規則に従う。' % (folder_name or 'agent-memory')
+
+
+def make_boot_file(vault, out):
+    """初回設定の直後に .agent/boot.md を作る（既にある手書きの版は上書きしない。夜間の整理は更新だけ）。失敗しても設定は止めない。"""
+    try:
+        import memory_boot
+        path = vault_names.agent_path(vault, 'boot.md')
+        existed = path is not None and path.is_file()
+        written = memory_boot.write_boot_file(vault)
+        if written:
+            out('boot.md を作りました: %s' % written)
+        elif existed and memory_boot.boot_status(vault)[0] == 'manual':
+            out('boot.md は既にあるので、上書きしませんでした（新しい版は .agent/%s に置きました）' % memory_boot.SUGGESTED_FILE)
+    except Exception:
+        out('boot.md は作れませんでした（あとで「記憶を整理して」と頼むと作り直します）')
+
+
+def print_preference(out, folder_name):
+    out('')
+    out('スマホ・claude.ai でも使うには、Claude の「好み設定」（設定 > 一般 > 好み）に、次の一行を貼ってください:')
+    out('  ' + preference_line(folder_name))
+
+
 def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False, input_fn=input, out=print, connector_arg=None,
         dry_run=False, work_pc=None, ledger_arg=None, after_setup=None):
     """ledger_arg: 'on'（台帳フォルダを作る。既存のフォルダにも）／'off'（作らない）／None（新しい記憶フォルダには作り、既存のフォルダには作らない）。
@@ -376,6 +402,7 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
     if host not in work_config.HOSTS:
         raise SetupError('host には %s のどれかを指定してください（指定値: %s）' % (' / '.join(work_config.HOSTS), host))
     existing = has_content(vault)
+    skipped = False   # 既存の記憶フォルダで作成を断られたとき、boot.md も作らない
     ledger = ledger_arg == 'on' or (ledger_arg is None and not existing)
     if existing:
         names = vault_names.load(vault)
@@ -400,6 +427,7 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
                 out('作成: %s' % name)
         elif planned:
             out('作らずに終わりました')
+            skipped = True
         for name in kept:
             out('既にあるので残しました: %s' % name)
     else:
@@ -422,10 +450,13 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
             out('作成: %s' % name)
         for name in kept:
             out('既にあるので残しました: %s' % name)
+    if not skipped:
+        make_boot_file(vault, out)
     if ledger and not dry_run:
         out('台帳モード: この端末の名前は「%s」です（設定の device か環境変数 WORK_AGENT_DEVICE で変えられます）。夜間の整理は1台だけに設定してください' % work_config.device())
     out('')
     out('初回設定が終わりました。記憶フォルダ: %s' % vault)
+    print_preference(out, vault.name)
     out('次は、エージェントに「設定を始める」と話しかけると、記憶の自動読み込みや夜間の整理（ドリーミング）の設定を案内します（setup 手順書）。')
     return vault
 
@@ -442,7 +473,8 @@ def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, inp
     if after_setup and not declined(result):   # 断られて設定を書いていないときは、外側の追加の設定も書かない
         after_setup(config_file, out)
     out('')
-    out('記憶フォルダはコネクタ経由です（%s）。最初のファイルは、setup 手順書がコネクタ経由で作ります。' % hint)
+    out('記憶フォルダはコネクタ経由です（%s）。最初のファイル（.agent/boot.md を含む）は、setup 手順書がコネクタ経由で作ります。' % hint)
+    print_preference(out, hint)
     return None
 
 
