@@ -14,6 +14,8 @@
 - cache.json: ファイルごとの（更新時刻・大きさ → 読んだ結果）。変わっていないファイルは開かない（クラウドドライブで速い）。
   読んだとき更新時刻が「今」から2秒以内だったファイルだけ、中身の指紋も控えて確かめる（更新時刻が粗い環境で、同じ大きさの書き換えを見逃さない）。使った分だけ残る作り物で、
   無い・壊れている・版や禁止語が違うときは黙って全部読み直す。digest.md は DIGEST_CAP に届くところまでしかファイルを読まない。
+- meta: 行のあるテーマ別ファイルの冒頭の枠（任意の小さな YAML。vault_frontmatter.py）から読んだ種類（type。無ければ最上位のフォルダから推し、inferred を true にする）・status・aliases・related（関係の名前 → パスの一覧）。
+  設定の種類・既定の種類に無い種類は unknown_type を true にして残す。別名の語は、そのファイルの全部の行の検索の語に足す（行の文は変えない）。枠の行は行・要約に入れない。禁止語を含む値は入れない。
 - 中身（生成日時を除く）が変わらないときは書き直さない。どんな失敗でも例外を出さない（常に終了コード0）。標準ライブラリだけ。
 """
 import argparse
@@ -32,11 +34,12 @@ import file_lock
 import ledger
 import memory_boot
 import memory_hooks
+import vault_frontmatter
 import vault_names
 import vault_settings
 import vault_tools
 
-VERSION = 2      # 2: files（行のあるファイルの更新時刻・大きさ）を足した。古い版の索引は memory_recall.py が使わない
+VERSION = 3      # 3: meta（テーマ別ファイルの種類・関係。冒頭の枠から）を足した。2: files（行のあるファイルの更新時刻・大きさ）。古い版の索引は memory_recall.py が使わず、作り直す
 BUILD_DIR = Path('.agent') / 'build'
 INDEX_NAME = 'index.json'
 DIGEST_NAME = 'digest.md'
@@ -46,7 +49,7 @@ DIGEST_LINE = 150
 DIARY_DAYS = 30
 MAX_ATOMS = 20000       # 索引の行数の上限（超えたら更新の古いテーマ別ファイルの行から落とす）
 CACHE_NAME = 'cache.json'
-CACHE_VERSION = 2
+CACHE_VERSION = 3      # 3: テーマ別ファイルの項目に f（冒頭の枠から読んだ種類・関係）を足した
 # 更新時刻が粗いファイルシステム・同期ツールでは、同じ大きさの書き換えで更新時刻が変わらないことがある（git の racy 問題と同じ）。
 # 読んだ時点で更新時刻が「今」に近かったファイルは、中身の短い指紋（h）も控え、次に使うときは指紋で確かめる（古いファイルは指紋なし＝今まで通り開かない）。
 RACY_NS = 2 * 10 ** 9
@@ -295,6 +298,10 @@ def parse_source(src, banned):
     text = read(src.path)
     if text is None:
         return None
+    meta = None
+    if src.kind == 'theme':   # 冒頭の枠（種類・関係）は、行にも要約にも入れない
+        meta = vault_frontmatter.read_meta(text, src.rel, banned)
+        text = vault_frontmatter.split_front_matter(text)[1]
     items = []
     for body in lines_of(src.kind, text):
         if banned and vault_settings.find_words(body, banned):
@@ -312,6 +319,7 @@ def parse_source(src, banned):
     if src.kind == 'theme':
         heading, bullets = digest_parts(text, banned)
         entry['d'] = [heading, bullets]
+        entry['f'] = meta
     return entry
 
 
@@ -362,7 +370,7 @@ class Reader(object):
             return entry
         old = self.cache.get(src.rel)
         if (isinstance(old, dict) and old.get('m') == src.mtime_ns and old.get('s') == src.size and old.get('k') == src.kind
-                and isinstance(old.get('a'), list) and (src.kind != 'theme' or isinstance(old.get('d'), list))
+                and isinstance(old.get('a'), list) and (src.kind != 'theme' or (isinstance(old.get('d'), list) and isinstance(old.get('f'), dict)))
                 and self._same_content(old, src)):
             entry = old
             if 'h' in old and src.mtime_ns < time.time_ns() - RACY_NS:   # 確かめられて、もう「今」ではない。指紋は要らない
@@ -458,15 +466,40 @@ def fingerprint(sources):
     return digest.hexdigest()[:16]
 
 
-def build_index(atoms, fp, generated, files=None):
+def build_index(atoms, fp, generated, files=None, meta=None):
+    """meta: {相対パス: 種類・関係}。別名（aliases）の語は、そのファイルの全部の行の検索の語に足す（行の文・長さは変えない）。"""
     postings, lens = {}, []
+    meta = meta or {}
+    alias_terms = {}
+    for rel, info in meta.items():
+        found = set(terms_of(' '.join(info.get('aliases') or ())))
+        if found:
+            alias_terms[rel] = found
     for number, atom in enumerate(atoms):
         terms = terms_of(atom['text'])
         lens.append(len(terms))
-        for term in set(terms):
+        for term in set(terms) | alias_terms.get(atom['file'], set()):
             postings.setdefault(term, []).append(number)
     return {'version': VERSION, 'generated': generated, 'fingerprint': fp, 'files': files or {},
-            'atoms': atoms, 'lens': lens, 'terms': postings}
+            'meta': meta, 'atoms': atoms, 'lens': lens, 'terms': postings}
+
+
+def collect_meta(vault, scanned, reader, used):
+    """行のあるテーマ別ファイルの {相対パス: {type, inferred, status, aliases, related[, unknown_type]}}。"""
+    known = vault_frontmatter.known_types(vault)
+    result = {}
+    for src in scanned['theme']:
+        if src.rel not in used:
+            continue
+        entry = reader.get(src)
+        info = entry.get('f') if entry else None
+        if not isinstance(info, dict):
+            continue
+        item = dict((k, info.get(k)) for k in ('type', 'inferred', 'status', 'aliases', 'related'))
+        if not info.get('inferred') and info.get('type') not in known:
+            item['unknown_type'] = True
+        result[src.rel] = item
+    return result
 
 
 def digest_text(scanned, reader, banned):
@@ -550,7 +583,7 @@ def compile_vault(vault, today=None):
         sources = all_sources(scanned)
         used = set(atom['file'] for atom in atoms)
         files = dict((src.rel, [src.mtime_ns, src.size]) for src in sources if src.rel in used)   # memory_recall.py が、引いた行の元ファイルが変わっていないか見る
-        index = build_index(atoms, fingerprint(sources), generated, files)
+        index = build_index(atoms, fingerprint(sources), generated, files, collect_meta(vault, scanned, reader, used))
         index_text = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
         try:
             with file_lock.file_lock(lock_path, busy_message='作成中'):

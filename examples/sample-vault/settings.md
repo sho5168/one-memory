@@ -46,6 +46,12 @@
 - 確認なしで行ってよい操作：記憶フォルダの追記
 - 必ず確認する操作：削除、外部への送信、支払い、予約
 
+## 記憶の種類（types）
+
+既定の種類（person・preference・project・topic・decision・event・source・private）のほかに足した種類。
+
+- recipe: 料理のレシピ
+
 ## ログの分類（log-categories）
 
 - 営業: 提案, 商談, 見積
