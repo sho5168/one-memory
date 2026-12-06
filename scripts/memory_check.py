@@ -236,6 +236,10 @@ def main(argv=None):
     ap.add_argument('--json', action='store_true')
     args = ap.parse_args(argv)
     if args.memory_dir:
+        problem = cm.memory_dir_problem(Path(args.memory_dir))
+        if problem:
+            print(problem, file=sys.stderr)
+            return 2
         targets = [{'name': Path(args.memory_dir).parent.name, 'memory_dir': Path(args.memory_dir)}]
     elif args.project:
         p = cm.resolve_project(args.project)

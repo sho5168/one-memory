@@ -89,6 +89,10 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.memory_dir:
         memory = Path(args.memory_dir).resolve()
+        problem = cm.memory_dir_problem(Path(args.memory_dir))
+        if problem:
+            print(problem, file=sys.stderr)
+            return 2
         project = args.project or memory.parent.name
     else:
         p = cm.resolve_project(args.project or '')
