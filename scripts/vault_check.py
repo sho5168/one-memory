@@ -209,10 +209,11 @@ def find_banned(root, names, words, today, limit=60):
             for number, line in enumerate(text.split('\n'), 1):
                 found = vault_settings.find_words(line, words)
                 if found:
+                    shown = vault_settings.mask(rel.as_posix(), words)   # ファイル名に禁止語が入っていても、出力へは伏せて出す
                     if len(hits) < limit:
-                        hits.append({'path': rel.as_posix(), 'line': number, 'words': found})
+                        hits.append({'path': shown, 'line': number, 'words': found})
                     for word in found:
-                        groups.setdefault((rel.as_posix(), word), []).append(number)
+                        groups.setdefault((shown, word), []).append(number)
     open_lines = []   # 未解決の行。語と場所は同じ1行の中で突き合わせる（別の行に別々に出ても、抑止しない）
     review_path = root / names['review']
     if review_path.is_file():
@@ -271,6 +272,16 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     oversized.sort(key=lambda item: (-item['lines'], item['path']))
     report['oversized'] = oversized
     report['duplicates'] = find_duplicates(root, plain_dirs)
+    banned_names = vault_settings.load(root)['banned']
+    if banned_names:
+        # ファイル名・フォルダ名にある禁止語は、出力では「■■」にする（内部の処理は元の名前のまま。ここは出力用の写し）
+        m = lambda text: vault_settings.mask(text, banned_names)
+        report['conflict_copies'] = [dict(c, path=m(c['path']), original=m(c['original'])) for c in report['conflict_copies']]
+        report['root_extra'] = [m(n) for n in report['root_extra']]
+        oversized = [dict(o, path=m(o['path'])) for o in oversized]
+        report['oversized'] = oversized
+        report['duplicates'] = [dict(g, folder=m(g['folder']), newest=m(g['newest']),
+                                     files=[dict(f, name=m(f['name'])) for f in g['files']]) for g in report['duplicates']]
 
     no_field, due, decisions_exists = [], 0, False
     path = vault_names.safe_inside(root, names['decisions'])   # 記憶フォルダの外を指すリンクは読まない

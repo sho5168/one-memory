@@ -213,7 +213,7 @@ def _claude_activity(base, since, until):
                           completed_at=None if pending else turn['end'],
                           duration_ms=None if pending else int(round((turn['end'] - turn['started_at']) * 1000)),
                           status=turn['status'], source='claude-code', title=turn['title'], cwd=turn.get('cwd'),
-                          user_text=turn['user_text'][:500], assistant_text=turn['assistant_text'][:500]))
+                          user_text=turn['user_text'][:500], user_text_full=turn['user_text'], assistant_text=turn['assistant_text'][:500]))
     turns.sort(key=lambda t: (t['started_at'], t['turn_id']))
     return turns, notes
 

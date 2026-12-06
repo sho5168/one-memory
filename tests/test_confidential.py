@@ -174,7 +174,11 @@ class BootFile(Base):
         self.assertIn('週次会議は火曜に変更', boot)
         self.assertIn('結論', boot)                      # 出力形式の規則も同じ
         injected = json.loads(run('memory_boot.py', [], self.env, SESSION).stdout.decode('utf-8'))['hookSpecificOutput']['additionalContext']
-        self.assertEqual(boot.split('\n', 1)[1].strip(), injected.strip())
+        # boot.md は、記憶フォルダのデータの部分だけを区切りで囲む（0.15.1）。区切りと注意書きを除けば、注入される文脈と同じ
+        for marker in (memory_boot.DATA_NOTICE + '\n', memory_boot.DATA_BEGIN + '\n', '\n' + memory_boot.DATA_END):
+            self.assertIn(marker, boot)
+            boot = boot.replace(marker, '')
+        self.assertEqual(boot.split('\n', 1)[1].strip().replace('\n\n', '\n'), injected.strip().replace('\n\n', '\n'))
 
     def test_unchanged_content_is_not_rewritten_and_duplicate_does_not_write(self):
         first = memory_boot.write_boot_file(self.vault)

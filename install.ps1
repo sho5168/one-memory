@@ -72,7 +72,7 @@ foreach ($candidate in @(@('py', '-3'), @('python3'), @('python'))) {
     if (-not (Get-Command $candidate[0] -ErrorAction SilentlyContinue)) { continue }
     $extra = @()
     if ($candidate.Count -gt 1) { $extra = @($candidate[1..($candidate.Count - 1)]) }
-    Invoke-Native { & $candidate[0] @extra -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>$null } | Out-Null
+    Invoke-Native { & $candidate[0] @extra -I -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>$null } | Out-Null
     if ($LASTEXITCODE -eq 0) { $PyCommand = $candidate[0]; $PyPrefix = $extra; break }
 }
 if (-not $PyCommand) { Die 'Python 3.9 以上が見つからない。https://www.python.org/downloads/ から入れる（「Add python.exe to PATH」にチェック）' }
@@ -251,7 +251,7 @@ try:
 except Exception:
     print('コネクタ経由（%s）' % work_config.vault_hint() if work_config.vault_access() == 'connector' else '未設定')
 '@
-$VaultText = (Invoke-Native { Py -c $code $Scripts 2>$null }) -join ''
+$VaultText = (Invoke-Native { Py -I -c $code $Scripts 2>$null }) -join ''
 if (-not $VaultText) { $VaultText = '不明' }
 
 Say ''

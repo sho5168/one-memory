@@ -213,5 +213,15 @@ class ReadmeAndDocs(unittest.TestCase):
             self.assertIn(phrase, text)
 
 
+class InstallerIsolatedPython(unittest.TestCase):
+    """python -c は作業ディレクトリのモジュールを読まないよう -I を付ける（0.15.1）。"""
+
+    def test_every_python_c_call_has_isolated_flag(self):
+        for name in ('install.sh', 'install.ps1'):
+            for n, line in enumerate((ROOT / name).read_text(encoding='utf-8').splitlines(), 1):
+                if re.search(r'(?<![\w-])-c(?=\s|$)', line) and re.search(r'\$PY\b|\bPy\b|\$candidate|@extra', line):
+                    self.assertRegex(line, r'-I\b[^|]*-c(\s|$)', '%s:%d に -I が無い: %s' % (name, n, line))
+
+
 if __name__ == '__main__':
     unittest.main()

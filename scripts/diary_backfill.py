@@ -131,7 +131,7 @@ def sessions_of_day(day, project=None, home_dir=None, host=None, user_rules=None
                 counter['excluded'] = counter.get('excluded', 0) + len(usage_categories.merge_turns(items))
             continue
         for run in usage_categories.merge_turns(items):
-            if exclude_words and vault_settings.find_words(' '.join('%s %s' % (t.get('user_text') or '', t.get('title') or '') for t in run['turns']),
+            if exclude_words and vault_settings.find_words(' '.join('%s %s' % (t.get('user_text_full') or t.get('user_text') or '', t.get('title') or '') for t in run['turns']),
                                                           exclude_words):
                 if counter is not None:
                     counter['excluded'] = counter.get('excluded', 0) + 1
