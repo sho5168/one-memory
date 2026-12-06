@@ -16,6 +16,7 @@
   無い・壊れている・版や禁止語が違うときは黙って全部読み直す。digest.md は DIGEST_CAP に届くところまでしかファイルを読まない。
 - meta: 行のあるテーマ別ファイルの冒頭の枠（任意の小さな YAML。vault_frontmatter.py）から読んだ種類（type。無ければ最上位のフォルダから推し、inferred を true にする）・status・aliases・related（関係の名前 → パスの一覧）。
   設定の種類・既定の種類に無い種類は unknown_type を true にして残す。別名の語は、そのファイルの全部の行の検索の語に足す（行の文は変えない）。枠の行は行・要約に入れない。禁止語を含む値は入れない。
+- graph.json・map.md（vault_graph.py）: テーマ別ファイルの種類・関係と本文のリンクの地図（機械用・人用）。同じ実行で作り、中身が変わらないときは書き直さない。失敗しても索引は有効。
 - 中身（生成日時を除く）が変わらないときは書き直さない。どんな失敗でも例外を出さない（常に終了コード0）。標準ライブラリだけ。
 """
 import argparse
@@ -35,6 +36,7 @@ import ledger
 import memory_boot
 import memory_hooks
 import vault_frontmatter
+import vault_graph
 import vault_names
 import vault_settings
 import vault_tools
@@ -49,7 +51,7 @@ DIGEST_LINE = 150
 DIARY_DAYS = 30
 MAX_ATOMS = 20000       # 索引の行数の上限（超えたら更新の古いテーマ別ファイルの行から落とす）
 CACHE_NAME = 'cache.json'
-CACHE_VERSION = 3      # 3: テーマ別ファイルの項目に f（冒頭の枠から読んだ種類・関係）を足した
+CACHE_VERSION = 4      # 4: テーマ別ファイルの項目に g（題名・本文のリンク）を足した。3: f（冒頭の枠から読んだ種類・関係）
 # 更新時刻が粗いファイルシステム・同期ツールでは、同じ大きさの書き換えで更新時刻が変わらないことがある（git の racy 問題と同じ）。
 # 読んだ時点で更新時刻が「今」に近かったファイルは、中身の短い指紋（h）も控え、次に使うときは指紋で確かめる（古いファイルは指紋なし＝今まで通り開かない）。
 RACY_NS = 2 * 10 ** 9
@@ -302,6 +304,8 @@ def parse_source(src, banned):
     if src.kind == 'theme':   # 冒頭の枠（種類・関係）は、行にも要約にも入れない
         meta = vault_frontmatter.read_meta(text, src.rel, banned)
         text = vault_frontmatter.split_front_matter(text)[1]
+        title, targets, names = vault_graph.extract_links(text)   # 題名・本文のリンク（graph.json の材料）
+        links = [clean(title), targets, names]
     items = []
     for body in lines_of(src.kind, text):
         if banned and vault_settings.find_words(body, banned):
@@ -320,6 +324,7 @@ def parse_source(src, banned):
         heading, bullets = digest_parts(text, banned)
         entry['d'] = [heading, bullets]
         entry['f'] = meta
+        entry['g'] = links
     return entry
 
 
@@ -370,7 +375,7 @@ class Reader(object):
             return entry
         old = self.cache.get(src.rel)
         if (isinstance(old, dict) and old.get('m') == src.mtime_ns and old.get('s') == src.size and old.get('k') == src.kind
-                and isinstance(old.get('a'), list) and (src.kind != 'theme' or (isinstance(old.get('d'), list) and isinstance(old.get('f'), dict)))
+                and isinstance(old.get('a'), list) and (src.kind != 'theme' or (isinstance(old.get('d'), list) and isinstance(old.get('f'), dict) and isinstance(old.get('g'), list)))
                 and self._same_content(old, src)):
             entry = old
             if 'h' in old and src.mtime_ns < time.time_ns() - RACY_NS:   # 確かめられて、もう「今」ではない。指紋は要らない
@@ -502,6 +507,33 @@ def collect_meta(vault, scanned, reader, used):
     return result
 
 
+def collect_graph(scanned, reader, fp, generated, banned):
+    """テーマ別ファイル全部の題名・種類・関係・本文のリンクから graph.json の中身。読めたファイルだけ。"""
+    records = []
+    for src in scanned['theme']:
+        entry = reader.get(src)
+        if entry is not None and isinstance(entry.get('f'), dict) and isinstance(entry.get('g'), list):
+            records.append((src.rel, {'f': entry['f'], 'g': entry['g']}))
+    return vault_graph.build_graph(records, banned, fp, generated)
+
+
+def write_graph_files(vault, graph):
+    """graph.json と map.md を、変わったときだけ書く（どちらも無くて一覧にするファイルも無いときは作らない）。(graph を書いたか, map を書いたか)。失敗しても例外は出さない。"""
+    try:
+        graph_path = vault_names.agent_path(vault, 'build', vault_graph.GRAPH_NAME)
+        map_path = vault_names.agent_path(vault, 'build', vault_graph.MAP_NAME)
+        if graph_path is None or map_path is None:
+            return False, False
+        wrote_graph = wrote_map = False
+        if graph['entities'] or graph_path.is_file():
+            wrote_graph = write_if_changed(graph_path, vault_graph.graph_text(graph), vault_graph.same_graph)
+        if graph['entities'] or map_path.is_file():
+            wrote_map = write_if_changed(map_path, vault_graph.map_text(graph))
+        return wrote_graph, wrote_map
+    except Exception:
+        return False, False
+
+
 def digest_text(scanned, reader, banned):
     """テーマ別ファイルの要約。上限（DIGEST_CAP）に届くところまで読めば足りるので、残りのファイルは読まない（数だけ数える）。"""
     theme = scanned['theme']
@@ -584,6 +616,7 @@ def compile_vault(vault, today=None):
         used = set(atom['file'] for atom in atoms)
         files = dict((src.rel, [src.mtime_ns, src.size]) for src in sources if src.rel in used)   # memory_recall.py が、引いた行の元ファイルが変わっていないか見る
         index = build_index(atoms, fingerprint(sources), generated, files, collect_meta(vault, scanned, reader, used))
+        graph = collect_graph(scanned, reader, index['fingerprint'], generated, banned)   # キャッシュに足す分もあるので、書く前に作る
         index_text = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
         try:
             with file_lock.file_lock(lock_path, busy_message='作成中'):
@@ -592,6 +625,7 @@ def compile_vault(vault, today=None):
                     digest_written = write_if_changed(digest_path, digest)
                 else:   # 要約するファイルが無くなったら、古い要約を空にする（会話の最初に渡さない）
                     digest_written = write_if_changed(digest_path, '') if digest_path.is_file() else False
+                graph_written, map_written = write_graph_files(vault, graph)
                 if reader.used != cache:
                     try:
                         save_cache(vault, signature, reader.used)
@@ -600,7 +634,8 @@ def compile_vault(vault, today=None):
         except ValueError:
             return {'ok': False, 'reason': 'ほかの処理が作成中です'}
         return {'ok': True, 'atoms': len(atoms), 'terms': len(index['terms']),
-                'index_written': index_written, 'digest_written': digest_written}
+                'index_written': index_written, 'digest_written': digest_written,
+                'graph_written': graph_written, 'map_written': map_written}
     except Exception as error:
         return {'ok': False, 'reason': '作れませんでした: %s' % error}
 

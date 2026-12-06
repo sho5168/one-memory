@@ -18,6 +18,7 @@ from pathlib import Path
 
 import memory_boot
 import memory_compile
+import vault_graph
 import vault_names
 import vault_settings
 import work_config
@@ -25,6 +26,8 @@ import work_config
 LIMIT = 3
 TOTAL_CAP = 400
 LINE_CAP = 120
+NEIGHBORS = 3             # 「関連:」の行に出す、関係の先の数の上限
+RELATED_HEAD = '関連: '
 MIN_PROMPT_TERMS = 3      # 依頼文から取れる語がこれ未満なら引かない（「はい」「ありがとう」など）
 MIN_SCORE = 5.2           # 点数の下限（BM25 風。見本の記憶フォルダで、関係ある依頼と無い依頼を並べて調整した値）
 MIN_MATCHED = 2           # 依頼文と重なった語の数の下限
@@ -100,9 +103,14 @@ def is_fresh(vault, index, atom):
 def recall(vault, prompt, limit=LIMIT):
     """依頼文に関係しそうな atom（{id, text, file, date, score}）を、最大 limit 件。索引が無ければ空。
     元ファイルが索引のあとで変わっていれば出さない。設定の禁止語（今の設定）を含む行は出さない。"""
+    return recall_with_index(vault, prompt, limit)[0]
+
+
+def recall_with_index(vault, prompt, limit=LIMIT):
+    """(atom の一覧, 索引 or None)。"""
     index = load_index(vault)
     if index is None:
-        return []
+        return [], None
     banned = vault_settings.load(vault)['banned']
     found = []
     for score, matched, number in score_atoms(index, prompt):
@@ -117,11 +125,51 @@ def recall(vault, prompt, limit=LIMIT):
         found.append(atom)
         if len(found) >= limit:
             break
-    return found
+    return found, index
 
 
-def context_text(atoms, banned=None):
-    """atom から注入する文章。全体で約 TOTAL_CAP 文字まで。空なら空文字。"""
+def related_line(vault, index, atoms, banned=None):
+    """選んだ行のファイルから関係（graph.json）を1つたどった先を、「関連: 題名（関係）・…」の1行に（最大 NEIGHBORS 件）。
+    graph.json が索引と同じ指紋のときだけ使う。冒頭の枠の関係を先に。すでに出したファイル・禁止語を含むもの・無くなったファイルは出さない。何かあれば空文字。"""
+    try:
+        if not atoms or not isinstance(index, dict):
+            return ''
+        graph = vault_graph.load_graph(vault, index.get('fingerprint'))
+        if graph is None:
+            return ''
+        shown = set(a.get('file') for a in atoms)
+        titles = dict((e['path'], e) for e in graph['entities'] if isinstance(e, dict) and isinstance(e.get('path'), str))
+        found = {}
+        for edge in graph['edges']:
+            src, dst, rel = edge.get('src'), edge.get('dst'), edge.get('rel')
+            if src in shown and dst not in shown:
+                other, label = dst, vault_graph.REL_LABELS.get(rel, rel)
+            elif dst in shown and src not in shown:
+                other, label = src, vault_graph.INVERSE_LABELS.get(rel, '%s元' % rel)
+            else:
+                continue
+            entity = titles.get(other)
+            if entity is None or not isinstance(entity.get('title'), str):
+                continue
+            rank = 0 if edge.get('from') == 'front_matter' else 1
+            if other not in found or rank < found[other][0]:
+                found[other] = (rank, label, entity['title'], other)
+        parts = []
+        for rank, label, title, path in sorted(found.values(), key=lambda v: (v[0], v[3])):
+            if banned and (vault_settings.find_words(title, banned) or vault_settings.find_words(path, banned)):
+                continue
+            if vault_names.safe_inside(vault, *path.split('/')) is None or not os.path.isfile(os.path.join(str(vault), *path.split('/'))):
+                continue
+            parts.append('%s（%s）' % (memory_boot.clip(title, 30), label))
+            if len(parts) >= NEIGHBORS:
+                break
+        return RELATED_HEAD + '・'.join(parts) if parts else ''
+    except Exception:
+        return ''
+
+
+def context_text(atoms, banned=None, related=''):
+    """atom から注入する文章。全体で約 TOTAL_CAP 文字まで。空なら空文字。related は関連の1行（収まるときだけ足す）。"""
     lines, size = [], len(HEADER)
     for atom in atoms:
         line = '- %s（%s）' % (memory_boot.clip(atom['text'], LINE_CAP), atom['file'])
@@ -131,7 +179,14 @@ def context_text(atoms, banned=None):
             break
         lines.append(line)
         size += len(line) + 1
-    return HEADER + '\n' + '\n'.join(lines) if lines else ''
+    if not lines:
+        return ''
+    if related:
+        if banned:
+            related = vault_settings.mask(related, banned)
+        if size + len(related) + 1 <= TOTAL_CAP:
+            lines.append(related)
+    return HEADER + '\n' + '\n'.join(lines)
 
 
 def build_context(prompt):
@@ -141,7 +196,9 @@ def build_context(prompt):
     state, vault = memory_boot.setup_state()
     if state != 'ready' or vault is None:
         return ''
-    return context_text(recall(vault, prompt), vault_settings.load(vault)['banned'])
+    atoms, index = recall_with_index(vault, prompt)
+    banned = vault_settings.load(vault)['banned']
+    return context_text(atoms, banned, related_line(vault, index, atoms, banned) if atoms else '')
 
 
 def prompt_of(payload):

@@ -303,6 +303,17 @@ def digest_summary(vault, cap=DIGEST_CAP):
     return clip(text, cap) if text and text.strip() else ''
 
 
+def map_pointer(vault):
+    """.agent/build/map.md（memory_compile.py が作る、種類ごとの一覧と関係）が有るときだけ、そこへの案内を1行。無ければ空。"""
+    path = vault_names.agent_path(vault, 'build', 'map.md')
+    try:
+        if path is not None and path.is_file():
+            return '記憶の全体（種類ごとの一覧と関係）は .agent/build/map.md。必要なときだけ開く'
+    except OSError:
+        pass
+    return ''
+
+
 def extension_sections(vault, names, host, side_effects):
     """外側のプラグインが足す文脈（memory_extension.context_sections）。無い・失敗したときは空。"""
     found = memory_hooks.call('context_sections', vault, names, host, side_effects)
@@ -324,7 +335,7 @@ def local_context(vault, today=None, host=None, side_effects=True, split=False):
         parts.append('[注意] ' + warning + '会話の最初に、利用者へ一言伝えて確かめること（確かめるまで、会社の情報を新しく書かない）。')
     parts.append(rules(names, confidential['banned'], work_config.device() if ledger.enabled(vault, names) else None))
     outside, parts = parts, []
-    for section in (settings_summary(vault), index_summary(vault, names=names), digest_summary(vault), decisions_summary(vault, names=names, today=today),
+    for section in (settings_summary(vault), index_summary(vault, names=names), digest_summary(vault), map_pointer(vault), decisions_summary(vault, names=names, today=today),
                     review_summary(vault, names=names), '\n'.join(extension_sections(vault, names, host, side_effects)),
                     diary_summary(vault, today, names)):
         if section:

@@ -214,7 +214,7 @@ class ReadmeAndDocs(unittest.TestCase):
 
 
 class InstallerIsolatedPython(unittest.TestCase):
-    """python -c は作業ディレクトリのモジュールを読まないよう -I を付ける（0.14.1）。"""
+    """python -c は作業ディレクトリのモジュールを読まないよう -I を付ける（0.15.1）。"""
 
     def test_every_python_c_call_has_isolated_flag(self):
         for name in ('install.sh', 'install.ps1'):
