@@ -167,3 +167,25 @@ def storage_warning(vault, settings=None, home=None):
         return ('設定では記憶フォルダは「会社のクラウド」のはずですが、いま「%s」の中にあります。'
                 'ログインしているのが会社のアカウントか確かめてください（個人のアカウントなら、会社の保存先へ移してください）。' % label)
     return ''
+
+
+CARD_LIMIT_KEY = '要約カードを作る原本の上限（MB）'
+CARD_LIMIT_DEFAULT_MB = 20
+
+
+def card_limit_mb(vault):
+    """設定ファイルの「- 要約カードを作る原本の上限（MB）：20」から上限（MB）。どの節にあってもよい。無い・数でない・「（例」の行は既定の 20。"""
+    path = vault_names.settings_file(vault) if vault else None
+    try:
+        text = path.read_bytes().decode('utf-8', 'replace').lstrip('\ufeff') if path is not None else ''
+    except OSError:
+        text = ''
+    for line in text.splitlines():
+        match = re.match(r'^\s*[-*]\s+' + re.escape(CARD_LIMIT_KEY) + r'\s*[:：]\s*(.*)$', line)
+        if not match:
+            continue
+        value = unicodedata.normalize('NFKC', match.group(1)).strip()
+        number = re.match(r'^(\d+(?:\.\d+)?)', value)
+        if number and float(number.group(1)) > 0:
+            return float(number.group(1))
+    return float(CARD_LIMIT_DEFAULT_MB)

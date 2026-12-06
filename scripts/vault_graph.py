@@ -97,7 +97,8 @@ def build_graph(records, banned, fingerprint, generated):
         if bad(rel) or bad(title) or any(bad(a) for a in aliases) or len(entities) >= MAX_ENTITIES:
             continue
         entities[rel] = {'path': rel, 'title': title, 'type': meta.get('type') or '', 'inferred': bool(meta.get('inferred')),
-                         'status': meta.get('status') or '', 'aliases': aliases}
+                         'status': meta.get('status') or '', 'aliases': aliases,
+                         'file': meta.get('file') or '', 'kind': meta.get('kind') or ''}
         links[rel] = (meta.get('related') or {}, found[1], found[2])
     names = {}
     for rel, entity in entities.items():
@@ -195,6 +196,8 @@ def map_text(graph):
             line = '- %s — %s' % (entity['title'], entity['path'])
             if entity.get('inferred'):
                 line += '（推測）'
+            if entity.get('kind'):
+                line += '（種別: %s）' % entity['kind']
             if entity.get('status'):
                 line += '（状態: %s）' % entity['status']
             rels = ['%s→%s' % (REL_LABELS.get(e['rel'], e['rel']), titles[e['dst']]) for e in outgoing.get(entity['path'], [])[:MAP_RELATIONS]]
