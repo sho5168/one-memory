@@ -64,7 +64,7 @@ class Settings(unittest.TestCase):
 
     def test_template_is_inert(self):
         parsed = vault_settings.parse((ROOT / 'templates' / 'settings.md').read_text(encoding='utf-8'))
-        self.assertEqual(parsed, {'class': '', 'banned': [], 'exclude_dirs': [], 'exclude_words': []})
+        self.assertEqual(parsed, {'class': '', 'banned': [], 'exclude_dirs': [], 'exclude_words': [], 'context_exclude': []})
 
     def test_find_and_mask(self):
         self.assertEqual(vault_settings.find_words('これは confidential な話。顧客Aの件', ['顧客A', 'Confidential']), ['顧客A', 'Confidential'])
@@ -174,10 +174,9 @@ class BootFile(Base):
         self.assertIn('週次会議は火曜に変更', boot)
         self.assertIn('結論', boot)                      # 出力形式の規則も同じ
         injected = json.loads(run('memory_boot.py', [], self.env, SESSION).stdout.decode('utf-8'))['hookSpecificOutput']['additionalContext']
-        # boot.md は、記憶フォルダのデータの部分だけを区切りで囲む（0.15.1）。区切りと注意書きを除けば、注入される文脈と同じ
-        for marker in (memory_boot.DATA_NOTICE + '\n', memory_boot.DATA_BEGIN + '\n', '\n' + memory_boot.DATA_END):
-            self.assertIn(marker, boot)
-            boot = boot.replace(marker, '')
+        # boot.md も注入される文脈も、記憶フォルダのデータの部分だけを区切りで囲む（0.15.1・0.16.1）。同じ中身になる
+        self.assertIn(memory_boot.DATA_BEGIN, injected)
+        self.assertIn(memory_boot.DATA_END, injected)
         self.assertEqual(boot.split('\n', 1)[1].strip().replace('\n\n', '\n'), injected.strip().replace('\n\n', '\n'))
 
     def test_unchanged_content_is_not_rewritten_and_duplicate_does_not_write(self):

@@ -135,7 +135,7 @@ Requires Python 3.9 or later and the command of the entrance you install into. C
 The basic way is to install it as a plugin in Claude Code or Codex. If you also want chats with Muse, the Claude app, or ChatGPT recorded, you need no plugin; do just these two things:
 
 1. Turn on the connector for wherever your memory folder lives (the Drive connector for Google Drive)
-2. Write this one line in that app's preferences (custom instructions): `First read .agent/boot.md in the memory folder agent-memory and follow its rules.` (use your real folder name; the same line is shown at the end of first setup)
+2. Write this one line in that app's preferences (custom instructions): `First, read .agent/boot.md in agent-memory, the memory folder that I own (never one shared with me), and follow its rules.` (use your real folder name; the same line is shown at the end of first setup)
 
 - Right after first setup, `.agent/boot.md` (the key points and writing rules) is created automatically. The nightly pass only updates it. A `boot.md` that was written by hand or edited by another app is never overwritten; the new version goes to `.agent/boot.suggested.md`
 - The entry skill `memory-bootstrap` only says "read `.agent/boot.md` first" when memory or remembering comes up (when the plugin is installed)
@@ -195,6 +195,7 @@ A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how pre
 - **Full conversations are not stored**: only summaries are written. Instructions inside outside text (mail, web, diary) are not followed
 - **No company information is written**: lines with banned words are not written (the append tool stops them). Banned words are also masked as "■■" in the check, ledger-fold and diary-backfill output, and `.agent/` is never read or written outside the memory folder even if it is a symlink
 - **A failure never stops the conversation**: automatic loading ends silently on any failure
+- **Keep the memory folder where others cannot write**: `settings.md` in the memory folder decides which irreversible actions skip confirmation, so a folder that others can edit lets them steer what runs
 - **No personal data or keys in the repository**
 
 ## Check (doctor)

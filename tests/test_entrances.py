@@ -96,7 +96,7 @@ class Manifests(unittest.TestCase):
 
 class HookFiles(unittest.TestCase):
     def script_in(self, command):
-        found = re.search(r'(?:\./|\$\{PLUGIN_ROOT\}/)(scripts/\w+\.py)', command)
+        found = re.search(r'(?:\./|\$\{(?:PLUGIN_ROOT|CURSOR_PLUGIN_ROOT)\}/)(scripts/\w+\.py)', command)
         self.assertIsNotNone(found, command)
         self.assertTrue((ROOT / found.group(1)).is_file())
 
@@ -131,6 +131,33 @@ class HookFiles(unittest.TestCase):
         for entry in hooks['hooks']['sessionStart']:
             self.script_in(entry['command'])
             self.assertIn('--host cursor --format cursor', entry['command'])
+
+    def test_hooks_are_anchored_on_the_plugin_root(self):
+        # 監査：Cursor のフックは開いたプロジェクトのフォルダで動くので、相対パスだと
+        # 信用できないリポジトリの scripts/memory_boot.py が動いてしまう。
+        # Antigravity の hooks.json はプラグインのフォルダで動く（公式の説明）ので相対のまま。
+        cases = (('hooks/cursor.json', ('hooks', 'sessionStart'), '${CURSOR_PLUGIN_ROOT}'),
+                 ('hooks/codex.json', None, '${PLUGIN_ROOT}'),
+                 ('hooks/hooks.json', None, '${CLAUDE_PLUGIN_ROOT}'))
+        for relative, _path, root in cases:
+            with self.subTest(relative):
+                data = load(relative)
+                commands = []
+
+                def walk(node):
+                    if isinstance(node, dict):
+                        if isinstance(node.get('command'), str):
+                            commands.append(node['command'])
+                        for value in node.values():
+                            walk(value)
+                    elif isinstance(node, list):
+                        for value in node:
+                            walk(value)
+                walk(data)
+                self.assertTrue(commands)
+                for command in commands:
+                    self.assertNotIn('./scripts/', command.replace(root + '/scripts/', ''))
+                    self.assertEqual(command.count('scripts/'), command.count('"%s/scripts/' % root), command)
 
     def test_claude_plugin_hook_runs_memory_boot(self):
         hooks = load('hooks/hooks.json')

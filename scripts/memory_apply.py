@@ -6,7 +6,7 @@
 plan の形:
 {
   "memory_dir": "...",                # 省略時は --memory-dir
-  "project": "...",                   # 控えの名前（省略時は memory_dir の親フォルダ名）
+  "project": "...",                   # 省略してよい。書くなら memory_dir に対応するプロジェクト名と同じであること（控えの名前は memory_dir から決まる）
   "base_hashes": {"MEMORY.md": "<sha256>", "new.md": null},   # 計画を作ったときの状態。触るファイルは全部必要。無いファイルは null
   "ops": [
     {"op": "write_file", "path": "a.md", "content": "全文"},          # target: "user_claude_md" で利用者の CLAUDE.md
@@ -18,15 +18,21 @@ base_hashes は `memory_apply.py snapshot` で取る。利用者の CLAUDE.md（
 `--with-claude-md` を付ける（キー "CLAUDE.md (user)" に sha256。無ければ null）。
 
     python scripts/memory_apply.py snapshot --memory-dir DIR [--with-claude-md]
-    python scripts/memory_apply.py plan.json            # dry-run
-    python scripts/memory_apply.py plan.json --apply
+    python scripts/memory_apply.py plan.json            # dry-run（差分の末尾に「# approval: <印>」を出す）
+    python scripts/memory_apply.py plan.json --apply --approval <印>
+
+承認の印: dry-run が出す印（差分の全文の sha256 の先頭16桁）を `--approval` に付けたときだけ適用する。
+利用者が見た差分と、これから書く差分が同じだと確かめるため。印が無い・違うときは拒否する。
+例外は、利用者が ~/.claude/memory-dreaming/settings.json に {"mode": "auto"} を書いたとき（印なしで適用できる）。
 """
 import argparse
 import contextlib
 import difflib
 import hashlib
+import hmac
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -40,6 +46,8 @@ import memory_backup  # noqa: E402
 
 CLAUDE_MD_KEY = 'CLAUDE.md (user)'
 LOCK_STALE_SECONDS = 600
+CONTROL_CHARS = re.compile('[\x00-\x1f\x7f]')
+APPROVAL_LENGTH = 16
 
 
 class PlanError(Exception):
@@ -82,10 +90,14 @@ def check_inside(memory_dir, path):
 def safe_relative(memory_dir, rel):
     if not isinstance(rel, str) or not rel or '\\' in rel or rel.startswith('/') or ':' in rel:
         raise PlanError('不正なパス: %r' % (rel,))
+    if CONTROL_CHARS.search(rel):
+        raise PlanError('制御文字は使えない: %r' % (rel,))
     parts = rel.split('/')
     if any(p in ('', '.', '..') for p in parts):
         raise PlanError('不正なパス: %r' % (rel,))
-    if parts[0].casefold() == cm.ARCHIVE_DIR:
+    if any(p.endswith('.') or p.endswith(' ') for p in parts):
+        raise PlanError('名前の末尾に「.」や空白は使えない: %r' % (rel,))
+    if parts[0].strip(' .').casefold() == cm.ARCHIVE_DIR:
         raise PlanError('archive/ へは直接書けない: %s' % rel)
     if not rel.endswith('.md'):
         raise PlanError('Markdown（.md）だけ扱う: %s' % rel)
@@ -161,9 +173,11 @@ def build_changes(plan, memory_dir, today):
     return changes
 
 
-def render_diff(changes, memory_dir):
+def render_diff(changes, memory_dir, project=None):
     memory_dir = Path(memory_dir)
     out = ['# memory_dir: %s' % memory_dir.resolve()]
+    if project is not None:
+        out.append('# backup project: %s' % project)
     for c in changes:
         if c['kind'] == 'archive_file':
             out.append('# archive: %s -> %s' % (c['key'], Path(c['dest']).relative_to(memory_dir).as_posix()))
@@ -174,6 +188,11 @@ def render_diff(changes, memory_dir):
             fromfile='a/' + label if c['existed'] else '/dev/null', tofile='b/' + label, n=2))
         out.append(''.join(diff) if diff else '# no change: %s\n' % label)
     return '\n'.join(out)
+
+
+def approval_token(text):
+    """dry-run の本文（承認の行を除く）の sha256 の先頭16桁。"""
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()[:APPROVAL_LENGTH]
 
 
 def check_hashes(plan, changes, memory_dir):
@@ -258,8 +277,12 @@ def apply_lock(lock_path, now=None, stale=LOCK_STALE_SECONDS):
             pass
 
 
-def run(plan, memory_dir=None, apply=False, idle_minutes=cm.RECENT_MINUTES, now=None, keep=memory_backup.DEFAULT_KEEP):
-    """{'status': 'dry-run'|'applied'|'refused', 'diff', 'reason', 'backup'}。"""
+def run(plan, memory_dir=None, apply=False, idle_minutes=cm.RECENT_MINUTES, now=None, keep=memory_backup.DEFAULT_KEEP,
+        approval=None):
+    """{'status': 'dry-run'|'applied'|'refused', 'diff', 'reason', 'backup', 'approval'}。
+
+    apply のときは approval（dry-run が出した印）が要る。mode が auto のときだけ省ける。
+    """
     now = time.time() if now is None else now
     if not isinstance(plan, dict):
         raise PlanError('計画（JSON のオブジェクト）が必要')
@@ -274,16 +297,39 @@ def run(plan, memory_dir=None, apply=False, idle_minutes=cm.RECENT_MINUTES, now=
     problem = cm.memory_dir_problem(memory_dir)
     if problem:
         raise PlanError(problem)
-    project = plan.get('project') or memory_dir.resolve().parent.name
+    project = None
+    target = memory_dir.resolve()
+    for p in cm.projects():
+        try:
+            if Path(p['memory_dir']).resolve() == target:
+                project = p['name']
+                break
+        except (OSError, RuntimeError):
+            continue
+    if project is None:
+        raise PlanError('メモリフォルダに対応するプロジェクトが見つからない: %s' % memory_dir)
+    claimed = plan.get('project')
+    if claimed not in (None, '') and claimed != project:
+        raise PlanError('計画の project（%r）が、メモリフォルダのプロジェクト（%s）と違う。控えの名前は memory_dir から決まるので、直すか消す' % (claimed, project))
     try:
         memory_backup.validate_project(project)
     except memory_backup.ProjectNameError as e:
         raise PlanError(str(e))
     today = datetime.fromtimestamp(now).strftime('%Y-%m-%d')
     changes = build_changes(plan, memory_dir, today)
-    result = {'status': 'dry-run', 'diff': render_diff(changes, memory_dir), 'reason': None, 'backup': None}
+    body = render_diff(changes, memory_dir, project)
+    token = approval_token(body)
+    result = {'status': 'dry-run', 'diff': body + '\n# approval: %s\n' % token, 'reason': None, 'backup': None,
+              'approval': token}
     if not apply:
         return result
+    if cm.dream_mode() != 'auto' or approval:
+        if not isinstance(approval, str) or not approval.strip():
+            result.update(status='refused', reason='承認の印が無い。dry-run の「# approval: <印>」を利用者に見せて承認を得てから、--approval <印> を付けて適用する')
+            return result
+        if not hmac.compare_digest(approval.strip().encode('utf-8'), token.encode('utf-8')):
+            result.update(status='refused', reason='承認の印が、いまの差分と合わない（利用者が見た差分と違う。dry-run をやり直して、見せ直す）')
+            return result
     lock_path = cm.config_dir() / 'memory-dreaming' / 'apply.lock'
     with apply_lock(lock_path):
         changed = check_hashes(plan, changes, memory_dir)
@@ -308,6 +354,7 @@ def main(argv=None):
     ap.add_argument('plan', help='plan.json のパス、または snapshot')
     ap.add_argument('--memory-dir')
     ap.add_argument('--apply', action='store_true', help='控えを取ってから書く')
+    ap.add_argument('--approval', help='dry-run が出した「# approval: <印>」（auto モード以外の --apply で必須）')
     ap.add_argument('--with-claude-md', action='store_true', help='snapshot に利用者の CLAUDE.md も入れる')
     ap.add_argument('--idle-minutes', type=int, default=cm.RECENT_MINUTES)
     args = ap.parse_args(argv)
@@ -319,7 +366,7 @@ def main(argv=None):
         return 0
     try:
         plan = json.loads(Path(args.plan).read_text(encoding='utf-8'))
-        result = run(plan, args.memory_dir, args.apply, args.idle_minutes)
+        result = run(plan, args.memory_dir, args.apply, args.idle_minutes, approval=args.approval)
     except (OSError, ValueError, PlanError) as e:
         print('計画を読めない・不正: %s' % e, file=sys.stderr)
         return 2
@@ -330,7 +377,7 @@ def main(argv=None):
     if result['status'] == 'applied':
         print('適用した。控え: %s' % result['backup'])
     else:
-        print('dry-run（何も書いていない）。適用は --apply')
+        print('dry-run（何も書いていない）。適用は --apply --approval <上の印>')
     return 0
 
 

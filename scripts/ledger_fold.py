@@ -6,7 +6,7 @@
 - 台帳モード（記憶フォルダに台帳フォルダ ledger/ がある）のときだけ働く。無ければ ledger を false にして何もしない。
 - 決定: 「- YYYY-MM-DD [分野] 内容（出どころ） ^ID」を、決定ログの先頭（memory_append.py の decision と同じ場所）へ足す。古い日付の件から順に足すので、足した分は新しい順に並ぶ。
 - ログ: 「- 本文 ^ID」を、その日の日記（日記フォルダ/YYYY-MM-DD.md）の「ログ」節の末尾へ足す。日記が無ければ雛形から作る。
-- 合流済みかは、ID、または日付と本文が同じ行があるか（決定ログと月別ファイル／その日の日記）で決める。何度実行しても、足すのは無い行だけ。
+- 合流済みかは、ID と本文が同じ行、または日付と本文が同じ行があるか（決定ログと月別ファイル／その日の日記）で決める（ID だけでは決めない）。同じ ID で本文が違う件は、どちらも足し、JSON の id_collisions に出す。何度実行しても、足すのは無い行だけ。
 - 既存の行は1行も消さない・書き換えない。台帳のファイルには書かない・消さない。置き換えられた件（「（置換: ^ID）」）も、前の行を消さずに両方足す（読むときに除く）。
 - 書いたら読み戻して、元の行が全部残り、足した行があることを確かめる。失敗したら、すでに書いた既存のファイルを元に戻し、ok を false にして理由を出す
   （新しく作った日記は消さない）。書き込みはロックして行う。
@@ -136,7 +136,13 @@ def build(root, apply=False):
         report['decisions'] = [describe(a) for a in todo['decisions']]
         report['logs'] = [describe(a) for a in todo['logs']]
         report['folded'] = 0
-        report['superseded'] = sorted(ledger.superseded(ledger.read_atoms(root, names)))
+        every = ledger.read_atoms(root, names)
+        report['superseded'] = sorted(ledger.superseded(every))
+        # 同じ ID で本文が違う件（24ビットの ID の衝突）は、どちらも合流し、ここに知らせる。名乗った ^ID が計算と違う行も知らせる
+        banned = vault_settings.load(root)['banned']
+        report['id_collisions'] = [{'id': ident, 'lines': [ledger.view_line(masked_atom(a, banned)) for a in found]}
+                                   for ident, found in sorted(ledger.collisions(every).items())]
+        report['id_mismatched'] = [{'file': a['file'], 'claimed': a['claimed'], 'computed': a['id']} for a in ledger.mismatched_claims(every)]
         if apply and (todo['decisions'] or todo['logs']):
             report['folded'], report['written'] = apply_plan(root, names, todo)
     if apply and report['folded']:

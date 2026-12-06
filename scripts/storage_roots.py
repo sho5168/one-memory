@@ -153,3 +153,19 @@ def classify_path(path, home=None, windows_drives=None):
     if best is None:
         return LOCAL, 'このPCだけのフォルダ'
     return best[1]['kind'], best[1]['label']
+
+
+def is_shared_location(path, home=None, windows_drives=None):
+    """記憶フォルダが、チームで共有される同期フォルダ（SharePoint のライブラリなど。find_roots の shared）の中にあるか。"""
+    try:
+        shared = [r['path'] for r in find_roots(home, windows_drives) if r.get('shared')]
+        text = os.path.normcase(os.path.abspath(str(path)))
+        real = os.path.normcase(os.path.realpath(str(path)))
+        for root in shared:
+            for base in (os.path.normcase(os.path.abspath(str(root))), os.path.normcase(os.path.realpath(str(root)))):
+                for candidate in (text, real):
+                    if candidate == base or candidate.startswith(base.rstrip(os.sep) + os.sep):
+                        return True
+    except (OSError, ValueError):
+        pass
+    return False

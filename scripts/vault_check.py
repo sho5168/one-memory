@@ -408,6 +408,12 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
                 unknown_fm.append({'path': src.rel, 'type': info['type']})
     except Exception as error:   # 点検の追加項目。読めなくても、ほかの点検は続ける
         report['notes'].append('冒頭の枠（種類と関係）を点検できませんでした: %s' % error)
+    # 他のパスの項目と同じく、禁止語を含むパス・種類は伏せる（出力に禁止語をそのまま出さない）。
+    # 伏せるのは禁止語を含むパスだけなので、含まないパスは今までどおり、夜間の整理（dreaming の冒頭の書き足し）がファイルを探すのに使える
+    if banned_words:
+        missing_fm = [vault_settings.mask(path, banned_words) for path in missing_fm]
+        unknown_fm = [dict(item, path=vault_settings.mask(item['path'], banned_words),
+                           type=vault_settings.mask(item['type'], banned_words)) for item in unknown_fm]
     report['frontmatter_missing'] = missing_fm[:FRONTMATTER_LIMIT]
     report['frontmatter_unknown_type'] = unknown_fm[:FRONTMATTER_LIMIT]
 

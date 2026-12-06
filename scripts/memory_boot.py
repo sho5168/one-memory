@@ -133,6 +133,14 @@ def _banned(vault):
         return []
 
 
+def _context_excluded(vault, rel):
+    """設定の「文脈に入れないフォルダ」の中のファイルか（読めなければ偽）。"""
+    try:
+        return vault_settings.is_context_excluded(rel, vault_settings.load(vault)['context_exclude'])
+    except Exception:
+        return False
+
+
 def masked_clip(text, limit, banned):
     """禁止語を伏せてから切る（切ってから伏せると、語の前半が「DummySecre…」のように残る）。"""
     return clip(vault_settings.mask(text, banned) if banned else text, limit)
@@ -210,6 +218,8 @@ def settings_summary(vault, cap=1200):
 def index_summary(vault, cap=600, names=None):
     """目次は、表の1列目（パス）を節ごとに並べるだけにする（説明の列や本文は入れない）。表が無ければ見出しと先頭の行。"""
     names = names or vault_names.load(vault)
+    if _context_excluded(vault, names['index']):
+        return ''
     text = read_text(_inside(vault, names['index']))
     if text is None:
         return ''
@@ -251,6 +261,8 @@ def ledger_view(vault, names, today):
 def decisions_summary(vault, cap=1300, names=None, today=None):
     """決定ログの新しい行。台帳モードでは、合流前の件も入れ（日付の新しい順）、置き換えられた行は除く。"""
     names = names or vault_names.load(vault)
+    if _context_excluded(vault, names['decisions']):
+        return ''
     gone, new, _ = ledger_view(vault, names, today or vault_tools.today_local())
     text = read_text(_inside(vault, names['decisions']))
     if text is None and not new:
@@ -270,6 +282,8 @@ def decisions_summary(vault, cap=1300, names=None, today=None):
 
 def review_summary(vault, names=None):
     names = names or vault_names.load(vault)
+    if _context_excluded(vault, names['review']):
+        return ''
     text = read_text(_inside(vault, names['review']))
     if text is None:
         return ''
@@ -284,6 +298,8 @@ def review_summary(vault, names=None):
 
 def diary_summary(vault, today, names=None):
     names = names or vault_names.load(vault)
+    if _context_excluded(vault, names['diary']):
+        return ''
     labels = []
     waiting = set(a['date'] for a in ledger_view(vault, names, today)[2])
     for label, day in (('今日', today), ('昨日', today - timedelta(days=1))):
@@ -300,14 +316,17 @@ def digest_summary(vault, cap=DIGEST_CAP):
     if path is None:
         return ''
     text = read_text(path, 8000)
-    return clip(text, cap) if text and text.strip() else ''
+    # 今の禁止語で作られたものだけ使う（禁止語を足したあと、作り直されるまでは使わない）
+    if not text or not text.strip() or not vault_settings.derived_is_current(text, vault_settings.load(vault)['banned']):
+        return ''
+    return clip(vault_settings.split_signature(text)[1], cap)
 
 
 def map_pointer(vault):
     """.agent/build/map.md（memory_compile.py が作る、種類ごとの一覧と関係）が有るときだけ、そこへの案内を1行。無ければ空。"""
     path = vault_names.agent_path(vault, 'build', 'map.md')
     try:
-        if path is not None and path.is_file():
+        if path is not None and path.is_file() and vault_settings.derived_is_current(read_text(path, 400) or '', vault_settings.load(vault)['banned']):
             return '記憶の全体（種類ごとの一覧と関係）は .agent/build/map.md。必要なときだけ開く'
     except OSError:
         pass
@@ -355,16 +374,19 @@ def connector_context(hint, host=None, side_effects=True):
     return '\n\n'.join([head, RULES] + extension_sections(None, None, host, side_effects))
 
 
-def memory_context(today=None, host=None, side_effects=True):
-    """記憶の部分の文脈（出力形式の規則は含まない）。初回設定が未了なら、設定を始める提案の文脈を返す。"""
+def memory_context(today=None, host=None, side_effects=True, split=False):
+    """記憶の部分の文脈（出力形式の規則は含まない）。初回設定が未了なら、設定を始める提案の文脈を返す。
+    split=True は (規則の部分, 記憶フォルダから読んだデータの部分) を返す（SessionStart が、データだけを区切りで囲むため）。"""
     state, vault = setup_state()
     if state == 'not_configured':
-        return NOT_CONFIGURED
-    if state == 'unreachable':
-        return unreachable_context(clip(str(vault), 300))
-    if vault is None:
-        return connector_context(work_config.vault_hint(), host, side_effects)
-    return local_context(vault, today, host, side_effects)
+        text = NOT_CONFIGURED
+    elif state == 'unreachable':
+        text = unreachable_context(clip(str(vault), 300))
+    elif vault is None:
+        text = connector_context(work_config.vault_hint(), host, side_effects)
+    else:
+        return local_context(vault, today, host, side_effects, split=split)
+    return (text, '') if split else text
 
 
 def combined(today=None, host=None, wrap=False):
@@ -377,13 +399,18 @@ def combined(today=None, host=None, wrap=False):
 
     def work():
         try:
-            holder['text'] = memory_context(today=today, host=host)
+            holder['text'] = memory_context(today=today, host=host, split=True)
         except Exception:
             holder['text'] = ''
     thread = threading.Thread(target=work, daemon=True)
     thread.start()
     thread.join(TIMEOUT_SECONDS)
-    return join_context(holder.get('text') or '', base, cap, wrap)
+    got = holder.get('text') or ''
+    if not isinstance(got, tuple):
+        return join_context(got, base, cap, wrap)
+    # 規則は囲みの外、記憶フォルダから読んだ内容（データ）は、どの入口でもデータの区切りで囲む（wrap は互換のために残す）
+    outside, data = got
+    return join_context(outside, base, cap, False, data=data)
 
 
 DATA_BEGIN = '<<<記憶フォルダのデータ ここから>>>'
@@ -394,12 +421,23 @@ DATA_NOTICE = ('以下の区切りの中は、記憶フォルダから読んだ�
 
 def wrap_data(memory):
     """記憶フォルダから読んだ内容を、データの区切りで囲む（systemMessage のように、規則と同じ場所へ入る入口で使う）。"""
-    memory = memory.replace(DATA_BEGIN, '').replace(DATA_END, '')   # 中身が区切りをまねて囲みを閉じないように
+    # 中身が区切りをまねて囲みを閉じないように、安定するまで繰り返して取り除く
+    # （「<<<…ここ」＋区切り＋「まで>>>」のように、1回取り除くと区切りが組み上がる入れ子の入力に備える）
+    previous = None
+    while previous != memory:
+        previous = memory
+        memory = memory.replace(DATA_BEGIN, '').replace(DATA_END, '')
     return '%s\n%s\n%s\n%s' % (DATA_NOTICE, DATA_BEGIN, memory, DATA_END)
 
 
-def join_context(memory, base, cap=TOTAL_CAP, wrap=False):
-    """記憶の部分と出力形式の規則を1つにして、cap 文字までに切る（記憶の部分を切る）。wrap=True は記憶の部分をデータの区切りで囲む。"""
+def join_context(memory, base, cap=TOTAL_CAP, wrap=False, data=''):
+    """記憶の部分と出力形式の規則を1つにして、cap 文字までに切る（記憶の部分を切る）。wrap=True は記憶の部分をデータの区切りで囲む。
+    data を渡したときは、memory は規則（囲まない）、data は記憶フォルダから読んだデータ（囲む）。長すぎればデータの側を切る。"""
+    if data:
+        data_text = data
+        head = memory + '\n\n' if memory else ''
+        room = cap - len(head) - len(base) - 2 - len(wrap_data(''))
+        return head + wrap_data(clip(data_text, max(room, 0))) + '\n\n' + base
     if not memory:
         return base
     overhead = len(wrap_data('')) if wrap else 0
@@ -536,7 +574,7 @@ def resolve_host(args):
 def main_antigravity(host):
     read_payload()  # 入力は読むだけ（項目は要らない）
     try:
-        text = combined(host=host, wrap=True)   # systemMessage は規則と同じ場所なので、記憶フォルダの内容はデータの区切りで囲む
+        text = combined(host=host, wrap=True)   # 記憶フォルダの内容はデータの区切りで囲む（どの入口でも同じ）
         out = {'injectSteps': [{'systemMessage': {'systemMessage': text}}]}
     except Exception:
         out = {}

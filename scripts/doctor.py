@@ -191,6 +191,14 @@ def check_storage():
     if mode != 'local' or not vault.is_dir():
         return item('storage', label, True, 'この PC で開ける記憶フォルダが無いため、ここでは確認しない', required=False)
     settings = vault_settings.load(vault)
+    try:
+        import storage_roots
+        shared = storage_roots.is_shared_location(vault)
+    except Exception:
+        shared = False
+    if shared:   # 確認なしの操作は settings.md が決めるので、ほかの人が書き込める場所は避ける
+        return item('storage', label, False, 'チームで共有される場所（SharePoint など）にあります。ほかの人が書き込めると、settings.md を書き換えられます',
+                    '記憶フォルダは、自分だけが書き込める場所に置く（共有する人には読み取りだけを許す）', required=False)
     if not settings['class']:
         return item('storage', label, True, '設定の「保存先の区分」は未設定（設定の「機密の扱い」に書くと、置き場所を点検できる）', required=False)
     warning = vault_settings.storage_warning(vault, settings)

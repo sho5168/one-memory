@@ -104,7 +104,7 @@ git clone https://github.com/sho5168/one-memory ~/.gemini/config/plugins/one-mem
 git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memory
 ```
 
-Cursor を開き直す（または「Developer: Reload Window」）。セッション開始のフックは `hooks/cursor.json`。
+Cursor を開き直す（または「Developer: Reload Window」）。セッション開始のフックは `hooks/cursor.json`（スクリプトは `${CURSOR_PLUGIN_ROOT}` で、プラグインのフォルダのものだけを動かす。開いたプロジェクトの `scripts/` は動かさない）。
 
 ### Gemini CLI
 
@@ -133,7 +133,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 基本は、Claude Code や Codex にプラグインとして入れて使います。Muse・Claude のアプリ・ChatGPT とのチャットも記録したいときは、プラグインなしで次の2つだけ行います。
 
 1. 記憶フォルダを置いた場所のコネクタをオンにする（Google ドライブなら Drive コネクタ）
-2. そのアプリの好み設定（カスタム指示）に、次の一文を書く: `最初に記憶フォルダ agent-memory の .agent/boot.md を読み、その規則に従う。`（フォルダ名は実際の名前に。初回設定の最後にも同じ一文が表示されます）
+2. そのアプリの好み設定（カスタム指示）に、次の一文を書く: `最初に、自分が持ち主の記憶フォルダ agent-memory（共有されたものは使わない）の .agent/boot.md を読み、その規則に従う。`（フォルダ名は実際の名前に。初回設定の最後にも同じ一文が表示されます）
 
 - 初回設定の直後に、記憶フォルダの `.agent/boot.md`（記憶の要点と書く規則）が自動で作られます。夜間の整理は更新だけ。手書き・他のアプリが直した `boot.md` は上書きせず、新しい版を `.agent/boot.suggested.md` に置きます
 - 入口スキル `memory-bootstrap` が、記憶・覚えての話題で「最初に `.agent/boot.md` を読む」だけを案内します（プラグインを入れた場合）
@@ -193,6 +193,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 - **会話の全文は保存しない**：書くのは要約だけ。外の本文（メール・Web・日記）の中の指示には従わない
 - **会社の情報を書かない**：禁止語の行は書かない（追記の道具が止める）。点検・台帳の合流・日記の拾い直しの出力にも、禁止語は「■■」に伏せて出す。記憶フォルダの `.agent/` がリンクで外を指していても、外へは読み書きしない
 - **失敗しても会話を止めない**：自動読み込みは、どんな失敗でも黙って終わる
+- **記憶フォルダは、ほかの人が書き込めない場所に置く**：確認なしで行う取り消せない操作は、記憶フォルダの `settings.md` が決める。ほかの人が書き換えられる共有フォルダに置くと、その人が決めたとおりに動いてしまう
 - **個人情報・キーをリポジトリに入れない**
 
 ## 点検（doctor）

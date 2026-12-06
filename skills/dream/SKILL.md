@@ -40,9 +40,9 @@ description: Claude のメモリ整理。Claude Code 自身のメモリ（~/.cla
    - 古い項目（もう当てはまらない日付つきの記録など）は archive へ。確信が持てないものは残して質問にする
    - 計画の `memory_dir` は、点検（`memory_check.py` / `claude_memory.py list`）が報告した、そのプロジェクトの自動メモリのフォルダそのものにする。ほかのフォルダ（スキル・設定・作業フォルダなど）は書かない。`memory_apply.py` は、自動メモリの外やシンボリックリンクのフォルダ・ファイルを拒否し、dry-run の差分の先頭に対象フォルダ（`# memory_dir:`）を出すので、利用者にはそこも見せる
    - 計画は JSON（`memory_apply.py` の docstring が形式の正本）。`write_file` と `update_index` は**ファイル全文**を書く。`base_hashes` は `python <scripts>/memory_apply.py snapshot --memory-dir <メモリ>` の出力を使い、新しく作るファイルは `null` にする。利用者の CLAUDE.md（`target: "user_claude_md"`）も触る計画なら `--with-claude-md` を付ける（キー `CLAUDE.md (user)` に sha256 が入る。無ければ `null`）。計画は一時の場所（例: `~/.claude/memory-dreaming/plan.json`）へ置き、メモリフォルダには置かない
-5. **差分を見せる（dry-run）。** `python <scripts>/memory_apply.py <plan.json>`。出た unified diff を要約つきで利用者に見せる。何を統合し、何を archive へ移し、何を質問として残したかを分けて書く
-6. **承認を取る。** 利用者の「はい」を待つ。直す指示が出たら計画を直して手順5へ戻る。`auto` モードのときはこの待ちを飛ばす
-7. **適用する。** `python <scripts>/memory_apply.py <plan.json> --apply`。控え（`memory_backup.py` が `~/.claude/memory-dreaming/backups/<project>/<日時>/` へ取る。単独でも `python <scripts>/memory_backup.py --project <名前>` で取れる）を取ってから書く。計画のあとにファイルが変わっていたり、直近10分以内の更新があれば拒否される。そのときは理由を伝え、計画を作り直すか、時間を置く
+5. **差分を見せる（dry-run）。** `python <scripts>/memory_apply.py <plan.json>`。出た unified diff（先頭の `# memory_dir:` と `# backup project:`、末尾の `# approval: <印>` を含む）を要約つきで利用者に見せる。承認の印も一緒に見せる。何を統合し、何を archive へ移し、何を質問として残したかを分けて書く
+6. **承認を取る。** 利用者の「はい」を待つ。直す指示が出たら計画を直して手順5へ戻る。`auto` モードのときはこの待ちを飛ばす（印も要らない）
+7. **適用する。** 利用者の「はい」のあと、見せた差分の印をそのまま付けて `python <scripts>/memory_apply.py <plan.json> --apply --approval <印>`。印が無い・いまの差分と合わないと拒否される（差分が変わったら、見せ直して承認を取り直す）。`auto` モードのときだけ、印なしの `python <scripts>/memory_apply.py <plan.json> --apply` でよい。控え（`memory_backup.py` が `~/.claude/memory-dreaming/backups/<project>/<日時>/` へ取る。単独でも `python <scripts>/memory_backup.py --project <名前>` で取れる）を取ってから書く。計画のあとにファイルが変わっていたり、直近10分以内の更新があれば拒否される。そのときは理由を伝え、計画を作り直すか、時間を置く
 8. **報告する。** 3〜5行で、直した件数・archive へ移した件数・残した質問・控えの場所を伝える。戻したいときは、控えのフォルダからコピーして戻せると添える
 
 ## フックから呼ばれたとき

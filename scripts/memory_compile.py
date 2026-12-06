@@ -51,7 +51,7 @@ DIGEST_LINE = 150
 DIARY_DAYS = 30
 MAX_ATOMS = 20000       # 索引の行数の上限（超えたら更新の古いテーマ別ファイルの行から落とす）
 CACHE_NAME = 'cache.json'
-CACHE_VERSION = 5      # 5: f に file・kind（要約カード）を足した。4: テーマ別ファイルの項目に g（題名・本文のリンク）を足した。3: f（冒頭の枠から読んだ種類・関係）
+CACHE_VERSION = 6      # 6: 禁止語を含む題名・リンクを入れない（作り直す）。5: f に file・kind（要約カード）を足した。4: テーマ別ファイルの項目に g（題名・本文のリンク）を足した。3: f（冒頭の枠から読んだ種類・関係）
 # 更新時刻が粗いファイルシステム・同期ツールでは、同じ大きさの書き換えで更新時刻が変わらないことがある（git の racy 問題と同じ）。
 # 読んだ時点で更新時刻が「今」に近かったファイルは、中身の短い指紋（h）も控え、次に使うときは指紋で確かめる（古いファイルは指紋なし＝今まで通り開かない）。
 RACY_NS = 2 * 10 ** 9
@@ -350,7 +350,15 @@ def parse_source(src, banned):
         meta = vault_frontmatter.read_meta(text, src.rel, banned, src.path)
         text = vault_frontmatter.split_front_matter(text)[1]
         title, targets, names = vault_graph.extract_links(text)   # 題名・本文のリンク（graph.json の材料）
+        # 題名・リンクの行き先・[[名前]] も、禁止語を含むものは入れない（cache.json・graph.json に生の語を残さない）
         links = [clean(title), targets, names]
+        if banned:
+            title_banned = bool(vault_settings.find_words(links[0], banned) or vault_settings.find_words(title, banned))
+            links = ['' if title_banned else links[0],
+                     [t for t in targets if not vault_settings.find_words(t, banned)],
+                     [n for n in names if not vault_settings.find_words(n, banned)]]
+            if title_banned:
+                links.append(True)    # 題名が禁止語を含む印。graph.json に、このファイルを入れない（題名は残さない）
     items = []
     for body in lines_of(src.kind, text):
         if banned and vault_settings.find_words(body, banned):
@@ -383,7 +391,7 @@ def content_hash(path):
 
 
 def banned_signature(banned):
-    return hashlib.sha1('\0'.join(sorted(banned or [])).encode('utf-8')).hexdigest()[:12]
+    return vault_settings.banned_signature(banned)
 
 
 def load_cache(vault, signature):
@@ -476,6 +484,8 @@ def collect_atoms(vault, names, banned, today, scanned, reader):
         replaced.update(ledger.superseded(every))
         since = (today - timedelta(days=DIARY_DAYS)).isoformat()
         for atom in ledger.unfolded(vault, names):
+            if vault_settings.is_context_excluded(atom['file'], vault_settings.load(vault)['context_exclude']):
+                continue
             if atom['kind'] == 'log' and (atom['date'] < since or atom['date'] > today.isoformat()):
                 continue
             body = clean('%s %s' % (atom['date'], atom['text']) if atom['kind'] == 'decision' else atom['text'])
@@ -500,7 +510,7 @@ def collect_atoms(vault, names, banned, today, scanned, reader):
         theme.extend(chosen.get(src.rel, ()))
     atoms, seen = [], set()
     for atom, key in first + theme + last:
-        if atom['id'] in seen:
+        if atom['id'] in seen or (banned and vault_settings.find_words(atom['file'], banned)):   # パスに禁止語がある行は、索引（index.json）へ入れない
             continue
         seen.add(atom['id'])
         if not (key and key in replaced):
@@ -562,7 +572,7 @@ def collect_graph(scanned, reader, fp, generated, banned):
     return vault_graph.build_graph(records, banned, fp, generated)
 
 
-def write_graph_files(vault, graph):
+def write_graph_files(vault, graph, banned=None):
     """graph.json と map.md を、変わったときだけ書く（どちらも無くて一覧にするファイルも無いときは作らない）。(graph を書いたか, map を書いたか)。失敗しても例外は出さない。"""
     try:
         graph_path = vault_names.agent_path(vault, 'build', vault_graph.GRAPH_NAME)
@@ -573,7 +583,7 @@ def write_graph_files(vault, graph):
         if graph['entities'] or graph_path.is_file():
             wrote_graph = write_if_changed(graph_path, vault_graph.graph_text(graph), vault_graph.same_graph)
         if graph['entities'] or map_path.is_file():
-            wrote_map = write_if_changed(map_path, vault_graph.map_text(graph))
+            wrote_map = write_if_changed(map_path, vault_graph.map_text(graph, banned))
         return wrote_graph, wrote_map
     except Exception:
         return False, False
@@ -601,7 +611,7 @@ def digest_text(scanned, reader, banned):
         size += len(line) + 1
     if not shown:
         return ''
-    return head + '\n' + '\n'.join(shown) + '\n'
+    return vault_settings.signature_line(banned) + head + '\n' + '\n'.join(shown) + '\n'
 
 
 def write_if_changed(path, text, same=None):
@@ -652,6 +662,9 @@ def compile_vault(vault, today=None):
         banned = vault_settings.load(vault)['banned']
         signature = banned_signature(banned)
         scanned = scan_sources(vault, names, today)
+        folders = vault_settings.load(vault)['context_exclude']
+        if folders:   # 「文脈に入れないフォルダ」の中の原本は、索引・要約・地図に入れない（ファイルは残る）
+            scanned = dict((key, [s for s in found if not vault_settings.is_context_excluded(s.rel, folders)]) for key, found in scanned.items())
         cache = load_cache(vault, signature)
         reader = Reader(cache, banned)
         atoms = collect_atoms(vault, names, banned, today, scanned, reader)
@@ -670,7 +683,7 @@ def compile_vault(vault, today=None):
                     digest_written = write_if_changed(digest_path, digest)
                 else:   # 要約するファイルが無くなったら、古い要約を空にする（会話の最初に渡さない）
                     digest_written = write_if_changed(digest_path, '') if digest_path.is_file() else False
-                graph_written, map_written = write_graph_files(vault, graph)
+                graph_written, map_written = write_graph_files(vault, graph, banned)
                 if reader.used != cache:
                     try:
                         save_cache(vault, signature, reader.used)
