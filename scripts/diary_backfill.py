@@ -110,7 +110,7 @@ def path_matches(cwd, entries):
 
 
 def sessions_of_day(day, project=None, home_dir=None, host=None, user_rules=None, private_words=None,
-                    exclude_dirs=None, exclude_words=None, counter=None):
+                    exclude_dirs=None, exclude_words=None, counter=None, banned=None):
     """その日（ローカル時間）に始まった応答回を、会話ごとに、すき間15分未満でまとめた帯にする。(sessions, notes)。読めなければ work_host.HostError など。"""
     since = datetime.combine(day, time.min).timestamp()
     until = datetime.combine(day + timedelta(days=1), time.min).timestamp()
@@ -150,9 +150,10 @@ def sessions_of_day(day, project=None, home_dir=None, host=None, user_rules=None
                 'category': category,
                 'private': usage_categories.is_user_excluded_run(run, private_words),  # 利用者が設定の「除外」に足した語に当たる帯だけ、出力の前に除く
                 'line_head': '%s〜%s（%s）' % (start_text, end_text, category),
-                'first_user_message': short(first.get('user_text') or first.get('title') or ''),
+                # 設定の禁止語は「■■」に置き換えてから出す（要約の材料にも機密の語を渡さない。語の途中で切る前に置き換える）
+                'first_user_message': short(vault_settings.mask(first.get('user_text') or first.get('title') or '', banned or [])),
                 'turns': len(run['turns']),
-                'project': folder,
+                'project': vault_settings.mask(folder, banned or []),
                 'in_progress': any(t.get('status') == 'inprogress' for t in run['turns']),
             })
     result.sort(key=lambda s: (s['start'], s['session_id']))
@@ -176,7 +177,7 @@ def build(day, project=None, home_dir=None, host=None, vault=None, diary_dir=Non
     try:
         report['host'] = host or work_host.name()
         sessions, host_notes = sessions_of_day(day, project, home_dir, report['host'], user_rules, private_words,
-                                               exclude_dirs, exclude_words, counter)
+                                               exclude_dirs, exclude_words, counter, confidential['banned'])
     except (work_host.HostError, sqlite3.Error, OSError, ValueError) as error:
         report.update(ok=False, sessions=[], reason='会話ログを読めません: %s' % error)
         return report

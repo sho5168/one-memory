@@ -29,6 +29,10 @@ else:
 def file_lock(path, busy_message=None):
     """path のロックファイルを取る。取れなければ OSError（busy_message があれば ValueError）。"""
     path = Path(path)
+    if os.path.islink(str(path)):   # リンク（切れたリンクも）はたどらない。リンクの行き先にロックファイルを作らない
+        if busy_message is None:
+            raise OSError('ロックファイルがシンボリックリンクです（使いません）: %s' % path)
+        raise ValueError('ロックファイルがシンボリックリンクです（使いません）')
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open('a+b') as handle:
         # 先頭を読まずに大きさで判断する（Windows では他のプロセスがロック中の範囲を読むと失敗する）

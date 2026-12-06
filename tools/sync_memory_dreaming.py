@@ -33,11 +33,32 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def within(base, path):
+    """path（リンクならその行き先）が base の中か。解決できないときは False。"""
+    try:
+        real, root = Path(path).resolve(), Path(base).resolve()
+    except (OSError, RuntimeError, ValueError):
+        return False
+    return real == root or root in real.parents
+
+
+def safe_rel(rel):
+    """manifest などに書かれた相対パスが、/ 区切りで「..」・絶対パス・ドライブ名を含まないか。"""
+    parts = str(rel).split('/')
+    return bool(rel) and '\\' not in str(rel) and ':' not in str(rel) and all(p not in ('', '.', '..') for p in parts)
+
+
+def removable(rel):
+    """ROOT の中のファイルとして消してよいか。相対パスが安全で、置き場所（親フォルダ）の実体が ROOT の中のときだけ（リンクそのものは消せるが、行き先は消さない）。"""
+    return safe_rel(rel) and within(ROOT, (ROOT / rel).parent)
+
+
 def _tree(base, rel):
     folder = base / rel
-    if not folder.is_dir():
+    if not folder.is_dir() or not within(base, folder):
         return []
-    return [p.relative_to(base).as_posix() for p in sorted(folder.rglob('*')) if p.is_file() and '__pycache__' not in p.parts]
+    return [p.relative_to(base).as_posix() for p in sorted(folder.rglob('*'))
+            if p.is_file() and '__pycache__' not in p.parts and within(base, p)]   # base の外を指すリンクは飛ばす
 
 
 def source_files(src):
@@ -45,7 +66,7 @@ def source_files(src):
     files = []
     scripts = src / 'scripts'
     if scripts.is_dir():
-        files += [p.relative_to(src).as_posix() for p in sorted(scripts.glob('*.py'))]
+        files += [p.relative_to(src).as_posix() for p in sorted(scripts.glob('*.py')) if p.is_file() and within(src, p)]
     return files + _tree(src, SKILL)
 
 
@@ -66,7 +87,7 @@ def source_commit(src):
 def previous_files():
     """前に写したファイルの一覧（manifest）。無ければ空。"""
     try:
-        return sorted(json.loads((ROOT / MANIFEST).read_text(encoding='utf-8')).get('files', {}))
+        return sorted(rel for rel in json.loads((ROOT / MANIFEST).read_text(encoding='utf-8')).get('files', {}) if safe_rel(rel))
     except (OSError, ValueError):
         return []
 
@@ -74,9 +95,9 @@ def previous_files():
 def stale_files(files):
     """ここにあって、もう正本に無い写したファイル（前の manifest にあるもの、と skills/dream の中の余分なファイル）。"""
     keep = set(files)
-    found = [rel for rel in previous_files() if rel not in keep and (ROOT / rel).is_file()]
+    found = [rel for rel in previous_files() if rel not in keep and (ROOT / rel).is_file() and removable(rel)]
     for rel in _tree(ROOT, SKILL):
-        if rel not in keep and rel not in found:
+        if rel not in keep and rel not in found and removable(rel):
             found.append(rel)
     return sorted(found)
 
@@ -116,9 +137,13 @@ def main(argv=None):
         print('ok: %d files match' % len(files))
         return 0
     for rel in stale_files(files):
-        (ROOT / rel).unlink()
+        if removable(rel):   # ROOT の外へ出るパスは消さない
+            (ROOT / rel).unlink()
     for rel in files:
         dst = ROOT / rel
+        if not removable(rel):
+            print('ROOT の外へ出るので写さない: ' + rel, file=sys.stderr)
+            return 2
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(str(src / rel), str(dst))
     manifest = {

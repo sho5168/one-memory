@@ -148,6 +148,28 @@ def safe_inside(root, *rel):
     return None
 
 
+AGENT_DIR = '.agent'
+
+
+def agent_path(root, *rel):
+    """記憶フォルダの裏方の置き場（.agent/ の下）の rel を指す Path。使ってよくないときは None（例外は出さない）。
+    .agent 自体・途中のフォルダ・最後のファイルのどれかがシンボリックリンク（切れたリンクも）のとき、
+    実体が記憶フォルダの外になるとき、rel が安全な相対パスでないときは None。読み書きの前に必ず通す（外へ書き出さない・外を読まない）。"""
+    if rel and not is_safe_name('/'.join(rel)):
+        return None
+    current = Path(root)
+    for part in (AGENT_DIR,) + tuple(rel):
+        current = current / part
+        try:
+            if os.path.islink(str(current)):
+                return None
+        except (OSError, ValueError):
+            return None
+    if safe_inside(root, AGENT_DIR, *rel) is None:
+        return None
+    return Path(root).joinpath(AGENT_DIR, *rel)
+
+
 def real_inside(root_real, path):
     """path（シンボリックリンクでもよい）の行き先が root_real（resolve 済みの記憶フォルダ）の中なら、その実体の Path。外・解決できないときは None。"""
     try:

@@ -311,6 +311,10 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     report['storage_warning'] = warning
     if warning:
         report['notes'].append(warning)
+    # 出力に禁止語の語をそのまま出さない（本文は「■■」に置き換える）
+    banned_words = confidential['banned']
+    if banned_words:
+        no_field = [dict(item, text=vault_settings.mask(item['text'], banned_words)) for item in no_field]
     report['decisions_no_field'] = no_field
     report['decisions_rollover_due'] = {'days': days, 'lines': due}
 

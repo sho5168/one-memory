@@ -14,6 +14,7 @@ import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import vault_names
 import work_config
 from file_lock import file_lock
 
@@ -78,6 +79,14 @@ def read_doc(path, strict=False):
 def write_doc(path, text, newline='\n', bom=False):
     """一時ファイル経由で書き、置き換えたあとにバイト列を読み戻して確かめる。"""
     path = Path(path)
+    if os.path.islink(str(path)):   # 切れたリンク・フォルダの外を指すリンクには書かない
+        try:
+            real, folder = path.resolve(), path.parent.resolve()
+            inside = path.exists() and (real == folder or folder in real.parents)
+        except (OSError, RuntimeError, ValueError):
+            inside = False
+        if not inside:
+            raise ValueError('書き先がフォルダの外・存在しない場所を指すシンボリックリンクです（書きません）: %s' % path)
     path.parent.mkdir(parents=True, exist_ok=True)
     data = (b'\xef\xbb\xbf' if bom else b'') + text.replace('\n', newline).encode('utf-8')
     temporary = None
@@ -98,7 +107,10 @@ def write_doc(path, text, newline='\n', bom=False):
 
 def locked(vault):
     """記憶フォルダへ書く処理を1つずつにするロック。取れなければ ValueError。"""
-    return file_lock(Path(vault) / '.agent' / 'memory_write.lock',
+    lock = vault_names.agent_path(vault, 'memory_write.lock')
+    if lock is None:   # .agent/ がリンクなど、記憶フォルダの外へ出るときは、ロックを作らない（書き込みも止める）
+        raise ValueError('.agent/ が記憶フォルダの外を指している（シンボリックリンク）ため、書き込みを止めました')
+    return file_lock(lock,
                      busy_message='ほかの処理が記憶フォルダへ書き込み中です。少し待ってからもう一度実行してください')
 
 
