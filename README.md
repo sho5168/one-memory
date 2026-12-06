@@ -130,15 +130,17 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 Requires Python 3.9 or later and the command of the entrance you install into. Choose the entrance with `--host antigravity|codex|cursor` (`-Entrance` on Windows). From a clone, use `--local`. For a non-interactive run, use `--vault <path> --yes`. No administrator rights are used. For disposable cloud environments, see [docs/cloud.md](docs/cloud.md).
 
-**Using it on phone and claude.ai**
+**Using it on a phone**
 
-Even where hooks do not run (claude.ai, phone), the memory folder works from the start.
+Even where hooks do not run (such as a phone), the memory folder works from the start.
 
 - Right after first setup, `.agent/boot.md` (the key points and writing rules) is created automatically. The nightly pass only updates it. A `boot.md` that was written by hand or edited by another app is never overwritten; the new version goes to `.agent/boot.suggested.md`
-- At the end of first setup, one line to paste into Claude's preferences is shown: `First read .agent/boot.md in the memory folder agent-memory and follow its rules.` (use your real folder name; Japanese text works the same)
+- At the end of first setup, one line to paste into Claude's preferences is shown: `First read .agent/boot.md in the memory folder agent-memory and follow its rules.` (use your real folder name)
 - The entry skill `memory-bootstrap` only says "read `.agent/boot.md` first" when memory or remembering comes up
 - Mobile is read-mostly plus append: existing files are not edited; write new files or the per-device ledger
-- The check (`doctor.py`) looks for `boot.md` and its age, and for angle brackets in skill descriptions (which fail claude.ai validation)
+- When no PC is connected, the one preference line and the Drive connector alone are enough to read the memory folder and append to it, even without the plugin. In that case automatic recall and the nightly pass do not run
+- The preference line finds the folder by name only. If a shared folder has the same name, it may read that one by mistake (keep the name unique and check that it is your folder)
+- The check (`doctor.py`) looks for `boot.md` and its age, and for angle brackets in skill descriptions (which cause validation errors)
 
 ## Running the nightly pass automatically
 
