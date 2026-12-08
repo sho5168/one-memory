@@ -1,6 +1,6 @@
 # 外側のプラグインが足せる差し込み口（拡張の契約）
 
-one-memory の `scripts/` は、入れ子の外側のプラグイン（personal-work-agent など）へそのまま写して使われる。外側のプラグインが「自分だけの機能」を足したいときは、ここにある共有スクリプトを直さず、外側の `scripts/memory_extension.py` から、次の小さな差し込み口だけを使う。
+one-memory の `scripts/` は、入れ子の外側のプラグイン（personal-work-agent。ここの正本）にもそのまま入っている。外側のプラグインが「自分だけの機能」を足したいときは、ここにある共有スクリプトを直さず、外側の `scripts/memory_extension.py` から、次の小さな差し込み口だけを使う。
 
 - `memory_extension.py` は、**one-memory には無い**。外側のプラグインが自分の `scripts/` に置く（あれば読み、無ければ何も変わらない）
 - 共有のスクリプトは `memory_hooks.py` 経由でだけ読む。どの差し込み口も省略できる。差し込みの関数が失敗しても、共有のスクリプトは止まらない（無いものとして動く）
@@ -59,4 +59,4 @@ one-memory の `scripts/` は、入れ子の外側のプラグイン（personal-
 ## 守ること
 
 - 差し込み口を増やすときは、ここ（`docs/extension.md`）と `tests/test_extension_hooks.py` に足す。足す前に、外側のプラグインの自前のスクリプト（共有のモジュールを import して使う）で済まないかを考える
-- 外側のプラグインは、写された共有スクリプト・手順書・雛形を直接直さない。直すときは、正本（one-memory）で直して写し直す
+- 共有スクリプト・手順書・雛形の正本は personal-work-agent で、one-memory へは書き出される。one-memory のリポジトリでは直さない

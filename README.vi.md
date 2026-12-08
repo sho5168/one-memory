@@ -39,10 +39,10 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 
 ## Quan hệ với personal-work-agent (lồng nhau)
 
-![Quan hệ lồng nhau: personal-work-agent chứa one-memory. one-memory là bản gốc và được đồng bộ ra ngoài bằng sync_one_memory.py. Chỉ cài một trong hai](docs/images/nested.svg)
+![Quan hệ lồng nhau: personal-work-agent chứa one-memory. personal-work-agent là bản gốc và one-memory được tạo từ đó bằng export_plugin.py. Chỉ cài một trong hai](docs/images/nested.svg)
 
 - **Lồng nhau hai lớp**: personal-work-agent ⊃ one-memory. personal-work-agent kèm nguyên vẹn phần bộ nhớ của one-memory (gồm `dreaming` và các script dùng chung). Chỉ cài một trong hai (nếu không sẽ có hai `dreaming` trùng tên nằm cạnh nhau)
-- **Bản gốc là one-memory.** `dreaming` và các script dùng chung được sửa ở one-memory; personal-work-agent không sửa mà sao chép bằng `tools/sync_one_memory.py`
+- **Bản gốc là personal-work-agent.** `dreaming` và các script dùng chung được sửa ở personal-work-agent rồi xuất sang one-memory bằng `tools/export_plugin.py`. Kho one-memory này là bản được tạo ra nên không sửa ở đây
 - Tính năng chỉ plugin bên ngoài mới có được thêm qua một vài điểm mở rộng (`scripts/memory_extension.py`; hợp đồng nằm trong `docs/extension.md`)
 
 ## Dọn bộ nhớ của chính Claude (kèm memory-dreaming)
@@ -52,7 +52,7 @@ Plugin này đi kèm [memory-dreaming](https://github.com/sho5168/memory-dreamin
 - Skill `dream`: kiểm tra, lập kế hoạch, phê duyệt, áp dụng. Mặc định là đề xuất rồi chờ bạn phê duyệt
 - Khi bắt đầu phiên, nó kiểm tra ở chế độ chỉ đọc và chỉ báo khi có điều đáng chú ý. Khi kết thúc phiên, nó chỉ ghi lại thời gian
 - Luôn sao lưu trước khi thay đổi. Không bao giờ xóa tệp, mà chuyển vào `archive/`
-- Để tắt hook, ghi `{"hooks": false}` vào `~/.claude/memory-dreaming/settings.json`. Bản gốc là memory-dreaming, được sao chép vào đây bằng `tools/sync_memory_dreaming.py`
+- Để tắt hook, ghi `{"hooks": false}` vào `~/.claude/memory-dreaming/settings.json`. memory-dreaming cũng được tạo từ personal-work-agent nên không sửa ở đây
 
 Nếu trước đây bạn đã cài memory-dreaming riêng, hãy gỡ nó (dù cài cả hai, hook cũng không nhắc hai lần trong cùng một phiên, nhưng một bản là đủ).
 

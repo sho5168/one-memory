@@ -39,10 +39,10 @@ Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist 
 
 ## Verhältnis zu personal-work-agent (verschachtelt)
 
-![Verschachtelte Beziehung: personal-work-agent enthält one-memory. one-memory ist die maßgebliche Quelle und wird mit sync_one_memory.py nach außen übernommen. Nur eines der beiden installieren](docs/images/nested.svg)
+![Verschachtelte Beziehung: personal-work-agent enthält one-memory. Maßgebliche Quelle ist personal-work-agent; one-memory wird daraus mit export_plugin.py erzeugt. Nur eines der beiden installieren](docs/images/nested.svg)
 
 - **Zwei Ebenen der Verschachtelung**: personal-work-agent ⊃ one-memory. personal-work-agent bringt den Gedächtnisteil von one-memory (mit `dreaming` und den gemeinsamen Skripten) unverändert mit. Installieren Sie nur eines der beiden (sonst stünden zwei gleichnamige `dreaming` nebeneinander)
-- **Maßgebliche Quelle ist one-memory.** `dreaming` und die gemeinsamen Skripte werden in one-memory korrigiert; personal-work-agent ändert sie nicht und übernimmt sie mit `tools/sync_one_memory.py`
+- **Maßgebliche Quelle ist personal-work-agent.** `dreaming` und die gemeinsamen Skripte werden in personal-work-agent korrigiert und mit `tools/export_plugin.py` nach one-memory exportiert. Dieses one-memory-Repository ist erzeugt und wird hier nicht bearbeitet
 - Funktionen, die nur das äußere Plugin hat, kommen über wenige Erweiterungspunkte hinzu (`scripts/memory_extension.py`; der Vertrag steht in `docs/extension.md`)
 
 ## Claudes eigenes Gedächtnis aufräumen (memory-dreaming enthalten)
@@ -52,7 +52,7 @@ Dieses Plugin enthält [memory-dreaming](https://github.com/sho5168/memory-dream
 - Der Skill `dream`: prüfen, planen, genehmigen, anwenden. Standardmäßig schlägt er vor und wartet auf Ihre Genehmigung
 - Beim Sitzungsstart macht er eine schreibgeschützte Prüfung und meldet sich nur, wenn etwas auffällt. Beim Sitzungsende speichert er nur die Uhrzeit
 - Vor jeder Änderung legt er immer eine Sicherung an. Er löscht keine Dateien, sondern verschiebt sie nach `archive/`
-- Zum Abschalten der Hooks schreiben Sie `{"hooks": false}` in `~/.claude/memory-dreaming/settings.json`. Die Quelle der Wahrheit ist memory-dreaming; es wird mit `tools/sync_memory_dreaming.py` hierher kopiert
+- Zum Abschalten der Hooks schreiben Sie `{"hooks": false}` in `~/.claude/memory-dreaming/settings.json`. memory-dreaming wird ebenfalls aus personal-work-agent erzeugt und hier nicht bearbeitet
 
 Falls Sie das eigenständige memory-dreaming installiert hatten, deinstallieren Sie es (auch mit beiden installiert weisen die Hooks in derselben Sitzung nicht doppelt hin, aber eine Kopie genügt).
 
