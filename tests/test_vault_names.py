@@ -236,5 +236,50 @@ class PathSafety(unittest.TestCase):
             self.assertEqual(list(outside.iterdir()), [])
 
 
+def themes_text(table):
+    return '# 設定\n\n## テーマ別フォルダの構成\n\n' + table + '\n'
+
+
+class ThemeKeys(unittest.TestCase):
+    def test_two_columns_have_no_keys_and_keep_rows(self):
+        names = vault_names.parse(themes_text('| 内容 | 置く先 |\n|---|---|\n| 仕事の進め方・好み・関わる人 | profile/ |\n| 仕事・案件 | work/ |'))
+        self.assertEqual(names['theme_keys'], {})
+        self.assertEqual(names['theme_rows'], [('仕事の進め方・好み・関わる人', ['profile']), ('仕事・案件', ['work'])])
+        self.assertIsNone(vault_names.folder_for_key(names, 'profile'))
+        self.assertEqual(vault_names.theme_hint(names), 'profile/')
+
+    def test_three_columns(self):
+        names = vault_names.parse(themes_text('| 内容 | 置く先 | キー |\n|---|---|---|\n| 仕事の進め方・好み | Me/ | profile |\n| 仕事・案件 | Biz/ | business |\n| 調べもの | R/ | research |'))
+        self.assertEqual(names['theme_keys'], {'profile': ['Me'], 'business': ['Biz'], 'research': ['R']})
+        self.assertEqual(names['theme_rows'][0], ('仕事の進め方・好み', ['Me']))
+        self.assertEqual(vault_names.folder_for_key(names, 'business'), 'Biz')
+        self.assertEqual(vault_names.folder_for_key(names, 'Business'), 'Biz')
+        self.assertIsNone(vault_names.folder_for_key(names, 'nothing'))
+        self.assertEqual(names['themes'], ['Me', 'Biz', 'R'])
+
+    def test_english_header_and_empty_and_mixed_keys(self):
+        names = vault_names.parse(themes_text('| label | folder | key |\n|---|---|---|\n| 仕事の進め方 | Work/ | `profile` |\n| 趣味 | Hobby/ |  |\n| 旅 | Trip/ |\n| 学び | Study/ | research |'))
+        self.assertEqual(names['theme_keys'], {'profile': ['Work'], 'research': ['Study']})
+        self.assertEqual([r[1] for r in names['theme_rows']], [['Work'], ['Hobby'], ['Trip'], ['Study']])
+        self.assertEqual(vault_names.theme_hint(names), 'Work/')   # ラベル「仕事」より、キー profile が先
+
+    def test_key_not_in_third_position(self):
+        names = vault_names.parse(themes_text('| 内容 | キー | 置く先 |\n|---|---|---|\n| 仕事 | business | Biz/ |'))
+        self.assertEqual(names['theme_keys'], {})   # 置く先は2列目（先頭の2列の形を前提にする）
+        self.assertEqual(names['theme_rows'], [])
+
+    def test_no_table_gives_empty_keys(self):
+        names = vault_names.parse('')
+        self.assertEqual(names['theme_keys'], {})
+        self.assertIsNone(vault_names.folder_for_key(names, 'profile'))
+
+    def test_template_has_key_column(self):
+        for relative in ('templates/settings.md', 'examples/sample-vault/settings.md'):
+            names = vault_names.parse((ROOT / relative).read_text(encoding='utf-8'))
+            self.assertEqual(names['theme_keys'], {'profile': ['profile'], 'business': ['work'], 'research': ['research']}, relative)
+            self.assertEqual(vault_names.folder_for_key(names, 'business'), 'work')
+            self.assertEqual(len(names['theme_rows']), 3)
+
+
 if __name__ == '__main__':
     unittest.main()
