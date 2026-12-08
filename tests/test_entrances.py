@@ -159,10 +159,10 @@ class HookFiles(unittest.TestCase):
                     self.assertNotIn('./scripts/', command.replace(root + '/scripts/', ''))
                     self.assertEqual(command.count('scripts/'), command.count('"%s/scripts/' % root), command)
 
-    def test_claude_plugin_hook_runs_memory_boot(self):
+    def test_claude_plugin_hook_runs_hook_entry(self):
         hooks = load('hooks/hooks.json')
         command = hooks['hooks']['SessionStart'][0]['hooks'][0]['command']
-        self.assertIn('${CLAUDE_PLUGIN_ROOT}/scripts/memory_boot.py', command)
+        self.assertIn('${CLAUDE_PLUGIN_ROOT}/scripts/hook.py" session-start', command)   # 部品（memory_boot）は hook.py が動かす
         self.assertIn('--host claude-code', command)
         self.assertFalse((ROOT / 'plugins').exists())
 

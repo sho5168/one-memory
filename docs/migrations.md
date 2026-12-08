@@ -2,8 +2,8 @@
 
 記憶フォルダ（利用者のファイルの置き場）には「形式の版」がある。プラグインを更新しても、利用者の記憶が壊れたり、読めなくなったりしないための仕組み。
 
-- 形式 1 ＝ 今の記憶フォルダの形（0.17.0 で宣言した。0.18.0 は形式を上げず、足すだけの段を1つ足した）
-- 印: `<記憶フォルダ>/.agent/format.json`（`{"format": 1, "written_by": "one-memory 0.18.0"}`）。印が無い記憶フォルダは「古い（legacy）」で、形式 1 として扱う
+- 形式 1 ＝ 今の記憶フォルダの形（0.17.0 で宣言した。0.18.0 は形式を上げず、足すだけの段を1つ足した。0.19.0 は形式も段も変えない）
+- 印: `<記憶フォルダ>/.agent/format.json`（`{"format": 1, "written_by": "one-memory 0.19.0"}`）。印が無い記憶フォルダは「古い（legacy）」で、形式 1 として扱う
 - 判定と「書いてよいか」: `scripts/vault_format.py`（`status()`・`ensure_writable()`）
 - 移行: `scripts/migrate.py`（`python -X utf8 scripts/migrate.py [--vault PATH] [--json] [--dry-run] [--yes]`）
 

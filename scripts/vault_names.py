@@ -301,3 +301,46 @@ def theme_hint(names):
         if re.search(r'好み|価値観|習慣|本人|人', label):
             return folders[0] + '/'
     return '／'.join(t + '/' for t in names['themes'])
+
+
+BUSINESS_KEY = 'business'
+DEFAULT_BUSINESS_FOLDER = 'work'
+_BUSINESS_LABELS = (r'案件|業務|work', r'仕事')      # 先に探す語・次に探す語
+_PERSONAL_LABEL = r'進め方|好み|価値観|習慣|本人|人'     # 本人のこと（進め方・好み・関わる人）の行は後回し
+
+
+def _safe_relative_folder(value):
+    """差し込み口が返した相対フォルダ（/区切り）。空・絶対パス・ドライブ・.. を含むものは None。"""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().replace('\\', '/').rstrip('/')
+    parts = text.split('/') if text else []
+    if not parts or text.startswith('/') or _DRIVE.match(text) or any(p in ('', '.', '..') for p in parts):
+        return None
+    return '/'.join(parts)
+
+
+def business_folder(vault=None, names=None):
+    """案件・業務のフォルダ（記憶フォルダからの相対パス、/区切り、末尾の / なし）。優先順位は次のとおり。
+    1. 外側のプラグインの差し込み口 business_root(vault, names)（相対フォルダを返す。None なら次へ）
+    2. 設定の表のキー business の行（ラベルを変えた利用者でも決まる）
+    3. キーの列が無い（旧い2列の）表は、ラベルの言葉から推す（「案件・業務」を先、無ければ「仕事」。進め方・好み・人の行は後回し）
+    4. work
+    記憶フォルダが決まらない（vault が None）ときは、差し込み口と既定だけ。"""
+    if names is None and vault is not None:
+        names = load(vault)
+    hooked = _safe_relative_folder(memory_hooks.call('business_root', vault, names))
+    if hooked:
+        return hooked
+    if names is None:
+        return DEFAULT_BUSINESS_FOLDER
+    keyed = folder_for_key(names, BUSINESS_KEY)
+    if keyed:
+        return keyed
+    rows = names.get('theme_rows') or []
+    for pattern in _BUSINESS_LABELS:
+        hit = [f for label, f in rows if re.search(pattern, label, re.I) and not re.search(_PERSONAL_LABEL, label)]
+        hit = hit or [f for label, f in rows if re.search(pattern, label, re.I)]
+        if hit:
+            return hit[0][0]
+    return DEFAULT_BUSINESS_FOLDER
