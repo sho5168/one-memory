@@ -1,6 +1,7 @@
 """フックの入口（1イベントにつき1つのコマンド）。標準ライブラリだけ。どの失敗でも会話を止めない（常に終了コード0）。
 
     python -X utf8 scripts/hook.py <イベント> --host <入口> [--format claude|antigravity|cursor] < フックの入力(JSON)
+    python -X utf8 scripts/hook.py session-start --host <入口> --print   （手での読み込み。素の文で出す。副作用なし）
 
 イベント（フックの設定のイベント名との対応）:
 - session-start: SessionStart / sessionStart。部品は memory_boot（記憶の要点＋書く規則＋出力形式の規則）→ memory_hook の session-start
@@ -75,6 +76,8 @@ def run_boot(ctx):
     import memory_boot
     if not ctx.valid:
         return None
+    if ctx.fmt == 'print':   # 手での読み込み（--print）。副作用なし（boot.md の書き出し・写しなどをしない）
+        return memory_boot.memory_context(host=ctx.host, side_effects=False)
     return memory_boot.combined(host=ctx.host, wrap=ctx.fmt == 'antigravity')
 
 
@@ -172,6 +175,8 @@ def render(event, fmt, texts):
     if event not in HOOK_EVENT_NAMES or event == 'session-end':
         return None
     text = SEPARATOR.join(texts)
+    if fmt == 'print':   # --print: 素の文（session-start だけ）
+        return text if event == 'session-start' and texts else None
     if event == 'session-start' and fmt == 'antigravity':
         return json.dumps({'injectSteps': [{'systemMessage': {'systemMessage': text}}]} if texts else {}, ensure_ascii=False)
     if event == 'session-start' and fmt == 'cursor':
@@ -192,10 +197,11 @@ def parse_args(argv):
     parser.add_argument('event', nargs='?')
     parser.add_argument('--host')
     parser.add_argument('--format', dest='fmt')
+    parser.add_argument('--print', dest='show', action='store_true')
     try:
         args, _ = parser.parse_known_args(argv)
     except SystemExit:
-        args = argparse.Namespace(event=argv[0] if argv else None, host=None, fmt=None)
+        args = argparse.Namespace(event=argv[0] if argv else None, host=None, fmt=None, show=False)
     return args
 
 
@@ -228,8 +234,9 @@ def main(argv=None):
         if not event:
             return 0
         host = resolve_host(args.host)
-        fmt = format_for(host, args.fmt)
-        output = render(event, fmt, collect(event, host, fmt, read_payload()))
+        fmt = 'print' if args.show else format_for(host, args.fmt)
+        payload = None if args.show else read_payload()
+        output = render(event, fmt, collect(event, host, fmt, payload))
         if output:
             sys.stdout.write(output + '\n')
             sys.stdout.flush()

@@ -2,6 +2,11 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.19.1
+
+- `scripts/hook.py session-start --host <入口> --print` を追加。手での読み込み用に、素の文で出す（副作用なし。中身は `memory_boot.py --print` と同じで、外側の部品 `hook_components` の文も先頭に入る）
+- 既存ユーザーへの影響: なし
+
 ## 0.19.0
 
 - 記憶の部品を一か所に集めた（外側のプラグインの personal-work-agent が持っていた記憶の仕事を、ここへ移した）
