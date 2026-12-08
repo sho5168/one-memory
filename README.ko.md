@@ -39,10 +39,10 @@ Claude Code, Codex, Cursor, Antigravity의 플러그인으로, 그리고 Gemini 
 
 ## personal-work-agent와의 관계(중첩)
 
-![중첩 관계: personal-work-agent가 one-memory를 포함. 원본은 one-memory이며 sync_one_memory.py로 바깥쪽에 복사. 둘 중 하나만 설치](docs/images/nested.svg)
+![중첩 관계: personal-work-agent가 one-memory를 포함. 원본은 personal-work-agent이며 one-memory는 export_plugin.py로 내보낸 결과물. 둘 중 하나만 설치](docs/images/nested.svg)
 
 - **중첩은 2단**: personal-work-agent ⊃ one-memory. personal-work-agent는 one-memory의 기억 부분(`dreaming`과 공용 스크립트 포함)을 그대로 포함합니다. 둘 중 하나만 설치하세요(같은 이름의 `dreaming`이 둘 나란히 놓이기 때문)
-- **원본은 one-memory입니다.** `dreaming`과 공용 스크립트는 one-memory에서 고치고, personal-work-agent 쪽에서는 직접 고치지 않고 `tools/sync_one_memory.py`로 복사합니다
+- **원본은 personal-work-agent입니다.** `dreaming`과 공용 스크립트는 personal-work-agent에서 고치고 `tools/export_plugin.py`로 one-memory에 내보냅니다. 이 one-memory 저장소는 생성물이므로 여기서는 고치지 않습니다
 - 바깥쪽에만 있는 기능은 작은 확장 지점(`scripts/memory_extension.py`, 계약은 `docs/extension.md`)으로 추가합니다
 
 ## Claude 자신의 메모리 정리(memory-dreaming 포함)
@@ -52,7 +52,7 @@ Claude Code, Codex, Cursor, Antigravity의 플러그인으로, 그리고 Gemini 
 - 스킬 `dream`: 점검 → 계획 → 승인 → 적용. 기본값은 제안하고 승인을 기다리는 것입니다
 - 세션 시작 때 읽기 전용 점검을 하고, 신경 쓸 점이 있을 때만 알립니다. 세션 종료 때는 시각만 기록합니다
 - 변경 전에 반드시 백업합니다. 파일은 지우지 않고 `archive/`로 옮깁니다
-- 훅을 끄려면 `~/.claude/memory-dreaming/settings.json`에 `{"hooks": false}`를 쓰세요. 원본은 memory-dreaming이며 `tools/sync_memory_dreaming.py`로 여기에 복사합니다
+- 훅을 끄려면 `~/.claude/memory-dreaming/settings.json`에 `{"hooks": false}`를 쓰세요. memory-dreaming도 personal-work-agent에서 내보낸 생성물이므로 여기서는 고치지 않습니다
 
 예전에 단독 memory-dreaming을 설치했다면 제거하세요(둘 다 설치돼 있어도 훅이 같은 세션에서 두 번 안내하지는 않지만, 하나면 충분합니다).
 

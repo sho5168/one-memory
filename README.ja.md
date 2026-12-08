@@ -37,10 +37,10 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 
 ## personal-work-agent との関係（入れ子）
 
-![入れ子の関係：personal-work-agent が one-memory を含む。正本は one-memory で、sync_one_memory.py で外側へ写す。2つのうち1つだけ入れる](docs/images/nested.svg)
+![入れ子の関係：personal-work-agent が one-memory を含む。正本は personal-work-agent で、one-memory はそこから export_plugin.py で書き出した生成物。2つのうち1つだけ入れる](docs/images/nested.svg)
 
 - **入れ子は2段**：personal-work-agent ⊃ one-memory。personal-work-agent は one-memory の記憶の部分（`dreaming` と共有のスクリプトを含む）をそのまま同梱している。2つのうち、どちらか1つだけ入れる（同じ名前の `dreaming` が2つ並ぶため）
-- **正本は one-memory**。`dreaming` も共有のスクリプトも one-memory で直し、personal-work-agent 側では直さず `tools/sync_one_memory.py` で写す
+- **正本は personal-work-agent**。`dreaming` も共有のスクリプトも personal-work-agent で直し、one-memory へは `tools/export_plugin.py` で書き出す。この one-memory のリポジトリは生成物なので、ここでは直さない
 - 外側だけの機能は、小さな差し込み口（`scripts/memory_extension.py`。契約は `docs/extension.md`）から足す
 
 ## Claude のメモリ整理（memory-dreaming を同梱）
@@ -50,7 +50,7 @@ Claude Code 自身のメモリ（auto memory。`~/.claude/projects/` の `MEMORY
 - スキル `dream`：点検 → 計画 → 承認 → 適用。既定は、提案して承認を待つ
 - セッション開始に読み取り専用の点検をして、気になる点があるときだけ案内する。セッション終了は時刻を記録するだけ
 - 変更の前に必ず控えを取る。ファイルは消さず、`archive/` へ移す
-- 止めるときは `~/.claude/memory-dreaming/settings.json` に `{"hooks": false}`。正本は memory-dreaming で、ここへは `tools/sync_memory_dreaming.py` で写す
+- 止めるときは `~/.claude/memory-dreaming/settings.json` に `{"hooks": false}`。memory-dreaming も personal-work-agent から書き出した生成物で、ここでは直さない
 
 以前に単体の memory-dreaming を入れていたら、外す（入れたままでも、フックは同じセッションで二重には案内しないが、1つあれば足りる）。
 

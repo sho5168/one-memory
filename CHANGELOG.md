@@ -2,6 +2,12 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.20.0
+
+- このリポジトリは、[personal-work-agent](https://github.com/sho5168/personal-work-agent) の `export/one-memory/` から書き出す生成物になった。正本は personal-work-agent だけで、ここでは直さない（`EXPORTED_FROM.json` に全ファイルの sha256 を記録し、`tests/test_exported_from_pwa.py` が直接の変更を見つけて落とす）。memory-dreaming も同じ所から書き出される
+- 外した: `tools/sync_memory_dreaming.py`・`tools/MEMORY_DREAMING_UPSTREAM.json`・`tests/test_memory_dreaming_vendor.py`（memory-dreaming から写す仕組み。向きが逆になったため）。`CONTRIBUTING.md`・`SPEC.md`・`docs/`・各言語の README の説明を新しい向きに直した
+- 既存ユーザーへの影響: なし（中身の部品・設定の場所は同じ。作り方だけが変わった。one-memory は personal-work-agent から書き出されるようになった）
+
 ## 0.19.1
 
 - `scripts/hook.py session-start --host <入口> --print` を追加。手での読み込み用に、素の文で出す（副作用なし。中身は `memory_boot.py --print` と同じで、外側の部品 `hook_components` の文も先頭に入る）

@@ -39,10 +39,10 @@
 
 ## 與 personal-work-agent 的關係（巢狀）
 
-![巢狀關係：personal-work-agent 包含 one-memory。正本是 one-memory，透過 sync_one_memory.py 複製到外層。兩者只安裝一個](docs/images/nested.svg)
+![巢狀關係：personal-work-agent 包含 one-memory。正本是 personal-work-agent，one-memory 用 export_plugin.py 由它產生。兩者只安裝一個](docs/images/nested.svg)
 
 - **巢狀為兩層**：personal-work-agent ⊃ one-memory。personal-work-agent 原樣內建 one-memory 的記憶部分（含 `dreaming` 與共用腳本）。兩者只安裝其中一個（否則會出現兩個同名的 `dreaming`）
-- **正本是 one-memory**。`dreaming` 與共用腳本都在 one-memory 中修改，personal-work-agent 一側不直接修改，而是用 `tools/sync_one_memory.py` 複製
+- **正本是 personal-work-agent**。`dreaming` 與共用腳本都在 personal-work-agent 中修改，再用 `tools/export_plugin.py` 匯出到 one-memory。這個 one-memory 儲存庫是產生物，不在這裡直接修改
 - 只有外層才有的功能，透過小型擴充介面加入（`scripts/memory_extension.py`，契約見 `docs/extension.md`）
 
 ## 整理 Claude 自己的記憶（內建 memory-dreaming）
@@ -52,7 +52,7 @@
 - 技能 `dream`：檢查 → 計畫 → 核准 → 套用。預設先提出方案，等你核准
 - 工作階段開始時做唯讀檢查，只在有值得注意的地方時才提示。工作階段結束時只記錄時間
 - 修改前一定先備份。不刪除檔案，而是移到 `archive/`
-- 要關閉 hook，請在 `~/.claude/memory-dreaming/settings.json` 寫入 `{"hooks": false}`。正本是 memory-dreaming，透過 `tools/sync_memory_dreaming.py` 複製到這裡
+- 要關閉 hook，請在 `~/.claude/memory-dreaming/settings.json` 寫入 `{"hooks": false}`。memory-dreaming 也是由 personal-work-agent 產生的，不在這裡直接修改
 
 如果你之前裝過單獨的 memory-dreaming，請解除安裝（即使兩者都裝了，hook 在同一個工作階段也不會重複提示，但一份就夠了）。
 

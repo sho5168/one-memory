@@ -21,7 +21,6 @@ import memory_boot  # noqa: E402
 import memory_compile  # noqa: E402
 import memory_recall  # noqa: E402
 import setup as setup_module  # noqa: E402
-import sync_memory_dreaming  # noqa: E402
 import usage_categories  # noqa: E402
 import vault_check  # noqa: E402
 import vault_names  # noqa: E402
@@ -305,41 +304,6 @@ class DiaryBackfillExclusion(Base):
         run = {'turns': [turn('s', 0, 'ふつう'), turn('s', 1, 'x' * 300 + ' ＨＯＳＰＩＴＡＬ')]}
         self.assertTrue(usage_categories.is_user_excluded_run(run, ['hospital']))
         self.assertFalse(usage_categories.is_user_excluded_run(run, []))
-
-
-class SyncContainment(unittest.TestCase):
-    def test_safe_rel_and_removable(self):
-        for bad in ('../x', '/abs', 'a/../b', 'a\\b', 'C:/x', ''):
-            self.assertFalse(sync_memory_dreaming.safe_rel(bad), bad)
-            self.assertFalse(sync_memory_dreaming.removable(bad), bad)
-        self.assertTrue(sync_memory_dreaming.safe_rel('scripts/x.py'))
-
-    @needs_symlink
-    def test_out_of_root_symlinks_are_skipped_in_walks(self):
-        with tempfile.TemporaryDirectory() as folder:
-            base = Path(folder)
-            (base / 'skills' / 'dream').mkdir(parents=True)
-            (base / 'skills' / 'dream' / 'ok.md').write_text('x', encoding='utf-8')
-            secret = base.parent / (base.name + '-secret.txt')
-            secret.write_text('s', encoding='utf-8')
-            self.addCleanup(lambda: secret.exists() and secret.unlink())
-            os.symlink(str(secret), str(base / 'skills' / 'dream' / 'link.md'))
-            self.assertEqual(sync_memory_dreaming._tree(base, 'skills/dream'), ['skills/dream/ok.md'])
-
-    @needs_symlink
-    def test_stale_file_outside_root_is_never_unlinked(self):
-        with tempfile.TemporaryDirectory() as folder:
-            outside = Path(folder) / 'outside'
-            outside.mkdir()
-            victim = outside / 'victim.txt'
-            victim.write_text('keep', encoding='utf-8')
-            fake_root = Path(folder) / 'root'
-            (fake_root / 'skills' / 'dream').mkdir(parents=True)
-            os.symlink(str(outside), str(fake_root / 'scripts'))
-            with mock.patch.object(sync_memory_dreaming, 'ROOT', fake_root), \
-                    mock.patch.object(sync_memory_dreaming, 'previous_files', return_value=['scripts/victim.txt']):
-                self.assertEqual(sync_memory_dreaming.stale_files([]), [])
-            self.assertTrue(victim.exists())
 
 
 if __name__ == '__main__':

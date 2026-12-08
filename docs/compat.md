@@ -34,4 +34,4 @@
 
 - 新しい互換（旧い形を読み続ける処理）は、この表に足す。足す前に、**移行の段（`scripts/migrate.py`。`docs/migrations.md`）として実装できないか**を考える。段にすれば、控えを取って新しい形へ直せるので、互換の処理を外せる
 - 表の「入った版」は `git log -S` で調べた版。確かでないものは「推測」と書く
-- 同梱している memory-dreaming の文（`claude_memory.py` など）は、ここで直さない（正本は memory-dreaming）
+- 同梱している memory-dreaming の文（`claude_memory.py` など）も、このリポジトリでは直さない（正本は personal-work-agent）

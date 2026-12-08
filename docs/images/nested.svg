@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="460" viewBox="0 0 960 460" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', Meiryo, Helvetica, Arial, sans-serif">
 <title id="t">personal-work-agent contains one-memory</title>
-<desc id="d">Two nested Claude Code plugins. personal-work-agent (the outer one: connectors, tasks, work skills) contains one-memory (memory folder, settings, hooks, setup, and the dreaming skill with its shared scripts). one-memory is the source of truth and is copied into personal-work-agent with tools/sync_one_memory.py. Install only one of the two.</desc>
+<desc id="d">Two nested Claude Code plugins. personal-work-agent (the outer one: connectors, tasks, work skills) contains one-memory (memory folder, settings, hooks, setup, and the dreaming skill with its shared scripts). personal-work-agent is the only source of truth, and one-memory is generated from it with tools/export_plugin.py. Install only one of the two.</desc>
 <style>
 :root{--bg:#f6f5f1;--fg:#1f1f1f;--muted:#6b6b6b;--line:#555;--s1:#e8eef8;--sp:#e9e6f3;--sg:#e3f0e6;--card:#ffffff;--ac:#3f3470;--ac1:#2f5a8f}
 @media (prefers-color-scheme: dark){:root{--bg:#17181c;--fg:#ececec;--muted:#a3a3a3;--line:#9a9a9a;--s1:#202a3a;--sp:#2b2742;--sg:#1f3326;--card:#23252b;--ac:#b9aef0;--ac1:#8fb4e8}}
@@ -20,14 +20,14 @@ text{fill:var(--fg)} .m{fill:var(--muted)} .b{font-weight:700}
 <text x="94" y="232" font-size="16" class="b">記憶の部分（scripts/・skills/・templates/）</text>
 <text x="94" y="258" font-size="14">dreaming スキル・共有のスクリプト</text>
 <text x="94" y="282" font-size="14">setup・memory-core・フック・doctor</text>
-<text x="94" y="320" font-size="13" class="m">正本は one-memory / source of truth</text>
-<path d="M476 272 L546 272" class="ln" marker-end="url(#ar)"/>
+<text x="94" y="320" font-size="13" class="m">書き出した生成物 / generated, not edited</text>
+<path d="M546 272 L480 272" class="ln" marker-end="url(#ar)"/>
 <rect x="550" y="204" width="338" height="136" rx="12" fill="var(--sg)" stroke="var(--ac)" stroke-width="2.6"/>
-<text x="570" y="238" font-size="16" class="b">personal-work-agent の中の写し</text>
-<text x="570" y="264" font-size="14">tools/sync_one_memory.py で写す</text>
-<text x="570" y="288" font-size="14">外側では直さない</text>
-<text x="570" y="320" font-size="13" class="m">copied verbatim, not edited here</text>
-<text x="54" y="400" font-size="15" class="b">正本は内側から外側へ写す / copies flow outward</text>
-<text x="54" y="422" font-size="13" class="m">one-memory → personal-work-agent: sync_one_memory.py</text>
+<text x="570" y="238" font-size="16" class="b">personal-work-agent の中の正本</text>
+<text x="570" y="264" font-size="14">tools/export_plugin.py で外へ書き出す</text>
+<text x="570" y="288" font-size="14">one-memory 側では直さない</text>
+<text x="570" y="320" font-size="13" class="m">edit here, export outward</text>
+<text x="54" y="400" font-size="15" class="b">正本は外側から内側へ書き出す / exports flow inward</text>
+<text x="54" y="422" font-size="13" class="m">personal-work-agent → one-memory: export_plugin.py</text>
 <text x="54" y="444" font-size="13" class="m">2つのうち、どちらか1つだけ入れる / install only one of the two（同じ名前のスキルが重なるため）</text>
 </svg>

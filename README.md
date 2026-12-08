@@ -39,10 +39,10 @@ The memory folder is an ordinary folder of Markdown files. No special app is nee
 
 ## Relationship with personal-work-agent (nested)
 
-![Nested relationship: personal-work-agent contains one-memory. one-memory is the source of truth and is copied outward with sync_one_memory.py. Install only one of the two](docs/images/nested.svg)
+![Nested relationship: personal-work-agent contains one-memory. personal-work-agent is the source of truth and one-memory is generated from it with export_plugin.py. Install only one of the two](docs/images/nested.svg)
 
 - **Two levels of nesting**: personal-work-agent ⊃ one-memory. personal-work-agent bundles one-memory's memory part (including `dreaming` and the shared scripts) verbatim. Install only one of the two (two `dreaming` skills with the same name would sit side by side)
-- **The source of truth is one-memory.** `dreaming` and the shared scripts are fixed in one-memory; personal-work-agent does not edit them and copies them with `tools/sync_one_memory.py`
+- **The source of truth is personal-work-agent.** `dreaming` and the shared scripts are fixed in personal-work-agent and exported to one-memory with `tools/export_plugin.py`. This one-memory repository is generated, so it is not edited here
 - Features only the outer plugin has are added through a small set of extension points (`scripts/memory_extension.py`; the contract is in `docs/extension.md`)
 
 ## Tidying Claude's own memory (memory-dreaming included)
@@ -52,7 +52,7 @@ This plugin bundles [memory-dreaming](https://github.com/sho5168/memory-dreaming
 - The `dream` skill: check, plan, approval, apply. By default it proposes and waits for your approval
 - At session start it runs a read-only check and speaks up only when something needs attention. At session end it only records the time
 - It always takes a backup before changing anything. It never deletes files; it moves them to `archive/`
-- To turn the hooks off, put `{"hooks": false}` in `~/.claude/memory-dreaming/settings.json`. The source of truth is memory-dreaming, and it is copied here with `tools/sync_memory_dreaming.py`
+- To turn the hooks off, put `{"hooks": false}` in `~/.claude/memory-dreaming/settings.json`. memory-dreaming is also generated from personal-work-agent and is not edited here
 
 If you had the standalone memory-dreaming installed, uninstall it (the hooks do not nudge twice in the same session even if both are installed, but one copy is enough).
 
