@@ -14,6 +14,7 @@ import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import vault_format
 import vault_names
 import work_config
 from file_lock import file_lock
@@ -106,7 +107,9 @@ def write_doc(path, text, newline='\n', bom=False):
 
 
 def locked(vault):
-    """記憶フォルダへ書く処理を1つずつにするロック。取れなければ ValueError。"""
+    """記憶フォルダへ書く処理を1つずつにするロック。取れなければ ValueError。
+    記憶フォルダの形式がこのプラグインより新しいときは、書かずに止める（vault_format.FormatTooNew。ValueError でもある）。"""
+    vault_format.ensure_writable(vault)
     lock = vault_names.agent_path(vault, 'memory_write.lock')
     if lock is None:   # .agent/ がリンクなど、記憶フォルダの外へ出るときは、ロックを作らない（書き込みも止める）
         raise ValueError('.agent/ が記憶フォルダの外を指している（シンボリックリンク）ため、書き込みを止めました')

@@ -339,6 +339,30 @@ def extension_sections(vault, names, host, side_effects):
     return [s for s in (found or []) if isinstance(s, str) and s.strip()]
 
 
+def migration_notice(vault, side_effects=True):
+    """記憶フォルダの形式についての短い案内（自分の文。記憶フォルダから読んだデータではない）。
+    side_effects が真のとき（セッション開始）だけ、自動でよい移行（印を足すなど）を行う。失敗しても会話は止めない。"""
+    try:
+        import migrate
+        import vault_format
+        state = vault_format.status(vault)
+        if state == vault_format.NEWER:
+            return '[記憶フォルダの形式] このプラグインより新しい形式です。読むだけにして、書き込みはしません。利用者へ一言、プラグインを更新するよう伝えること。'
+        if state == vault_format.UNREADABLE:
+            return ''
+        if side_effects:
+            waiting = migrate.run(vault).get('needs_confirm') or []
+        else:
+            waiting = [{'description': s.description} for s in migrate.plan(vault) if s.needs_confirm]
+        if waiting:
+            return ('[記憶フォルダの形式] 古い形式の記憶フォルダです。会話の最初に、利用者へ一言尋ねること：'
+                    '「控えを取ってから%sします。よろしいですか（scripts/migrate.py --yes）」。「はい」なら scripts/migrate.py --yes を実行する。'
+                    % '・'.join(clip(w['description'], 80) for w in waiting))
+    except Exception:
+        pass
+    return ''
+
+
 def local_context(vault, today=None, host=None, side_effects=True, split=False):
     """split=True は (規則の部分, 記憶フォルダから読んだデータの部分) を返す（boot.md が、データだけを区切りで囲むため）。"""
     today = today or vault_tools.today_local()
@@ -353,6 +377,9 @@ def local_context(vault, today=None, host=None, side_effects=True, split=False):
     if warning:
         parts.append('[注意] ' + warning + '会話の最初に、利用者へ一言伝えて確かめること（確かめるまで、会社の情報を新しく書かない）。')
     parts.append(rules(names, confidential['banned'], work_config.device() if ledger.enabled(vault, names) else None))
+    notice = migration_notice(vault, side_effects)
+    if notice:
+        parts.append(notice)
     outside, parts = parts, []
     for section in (settings_summary(vault), index_summary(vault, names=names), digest_summary(vault), map_pointer(vault), decisions_summary(vault, names=names, today=today),
                     review_summary(vault, names=names), '\n'.join(extension_sections(vault, names, host, side_effects)),

@@ -20,6 +20,7 @@ from pathlib import Path
 import memory_hooks
 import plugin_identity
 import setup
+import vault_format
 import vault_names
 import vault_settings
 import work_config
@@ -126,6 +127,25 @@ def check_vault():
         return item('vault', '記憶フォルダが開ける', False, str(vault),
                     '同期フォルダなら同期が終わっているか確認する。場所を変えるなら設定ファイルの "vault" を直す')
     return item('vault', '記憶フォルダが開ける', True, str(vault))
+
+
+def check_format():
+    """記憶フォルダの形式の印（.agent/format.json）の状態。新しい形式は読むだけになるので、プラグインの更新を案内する。"""
+    label = '記憶フォルダの形式'
+    mode, vault, _ = vault_dir()
+    if mode == 'connector':
+        return item('format', label, True, 'コネクタ経由のため、ここでは確認しない', required=False)
+    if mode == 'none' or not vault.is_dir():
+        return item('format', label, True, '記憶フォルダが開けないため確認しない', required=False)
+    state = vault_format.status(vault)
+    detail = '%s（プラグインは形式 %d）' % (vault_format.describe(state), vault_format.FORMAT)
+    if state == vault_format.NEWER:
+        return item('format', label, False, detail, 'プラグインを更新する（新しい形式の記憶フォルダには書き込まない）')
+    if state in (vault_format.LEGACY, vault_format.OLDER):
+        return item('format', label, False, detail, 'python -X utf8 scripts/migrate.py で移行する（セッション開始でも自動で行う。控えを取る）', required=False)
+    if state == vault_format.UNREADABLE:
+        return item('format', label, False, detail, '.agent/format.json を直すか、別の場所へ動かす（消さずに）', required=False)
+    return item('format', label, True, detail, required=False)
 
 
 def check_boot():
@@ -444,6 +464,7 @@ def _run_checks(host='claude-code'):
             check_vault(),
             check_starters(),
             check_boot(),
+            check_format(),
             check_skill_descriptions(),
             check_storage(),
             check_optional('agy', 'agy コマンド（任意。無くてもアプリだけで使える）'),
@@ -456,6 +477,7 @@ def _run_checks(host='claude-code'):
             check_vault(),
             check_starters(),
             check_boot(),
+            check_format(),
             check_skill_descriptions(),
             check_storage(),
         ]
@@ -469,6 +491,7 @@ def _run_checks(host='claude-code'):
             check_vault(),
             check_starters(),
             check_boot(),
+            check_format(),
             check_skill_descriptions(),
             check_storage(),
         ]
@@ -481,6 +504,7 @@ def _run_checks(host='claude-code'):
         check_vault(),
         check_starters(),
         check_boot(),
+        check_format(),
         check_skill_descriptions(),
         check_storage(),
         check_hooks(),
