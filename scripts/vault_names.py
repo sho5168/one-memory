@@ -1,7 +1,9 @@
 """記憶フォルダの設定ファイル（settings.md。旧名の 設定.md も読める）から、起点ファイルとフォルダの「実名」を読む共通モジュール。
 
 - 「起点ファイルの実名」の表: 目次・決定ログ・確認メモ・目標・日記フォルダ・アーカイブフォルダ・台帳フォルダ
-- 「テーマ別フォルダの構成」の表: 置く先に書かれたフォルダ（例: Personal/・Study/・Work/）
+- 「テーマ別フォルダの構成」の表: 置く先に書かれたフォルダ（例: Personal/・Study/・Work/）。
+  任意の3列目「キー」（英語の決まった名前。例: profile・business・research）があれば、道具はラベルの言葉ではなくキーで置き場所を見分ける。
+  2列の表（旧い形）も、ずっと読める（キーが無いときは、ラベルの言葉から推す今までの方法にもどる）。
 - セルに注記が付いていてもよい（例: 「memory.md（作り方は…）」）。最初の .md か / で終わるパス風の語を実名にする。
 - 書いていない・空・「（例」を含む（雛形のまま）ときは未設定として、既定名にもどる。
 - 読み取り専用。標準ライブラリだけ。
@@ -94,6 +96,21 @@ def _section(sections, prefix):
         if heading.startswith(prefix):
             return rows
     return None
+
+
+KEY_TITLES = ('キー', 'key')
+
+
+def key_column(cells):
+    """表の見出し行のセルから、キーの列の番号（無ければ None）。見出しは「キー」か「key」（大文字小文字は問わない）。"""
+    for index, cell in enumerate(cells):
+        if cell.replace('`', '').strip().lower() in KEY_TITLES:
+            return index
+    return None
+
+
+def _clean_key(cell):
+    return cell.replace('`', '').strip().lower()
 
 
 def _is_unset(cell):
@@ -212,7 +229,7 @@ def all_folders(cell):
 
 
 def parse(text):
-    """設定ファイルの本文から {名前のキー: 実名, 'themes': [フォルダ, …], 'has_theme_table': bool, 'declared': {キー, …}} を返す。"""
+    """設定ファイルの本文から {名前のキー: 実名, 'themes': [フォルダ, …], 'theme_rows': [(ラベル, [フォルダ, …]), …], 'theme_keys': {キー: [フォルダ, …]}, 'has_theme_table': bool, 'declared': {キー, …}} を返す。"""
     result = defaults()
     declared = set()
     known, folders = roles(), folder_keys()
@@ -226,18 +243,26 @@ def parse(text):
         if value:
             result[key] = value
             declared.add(key)
-    themes, theme_rows = [], []
+    themes, theme_rows, theme_keys, key_index = [], [], {}, None
     for cells in _section(sections, THEMES_HEADING) or []:
         if len(cells) < 2:
+            continue
+        if key_index is None and not theme_rows and key_column(cells) is not None:
+            key_index = key_column(cells)   # 見出し行（キーの列がある表）
             continue
         folders = all_folders(cells[1])
         if folders:
             theme_rows.append((cells[0], folders))
+            key = _clean_key(cells[key_index]) if key_index is not None and key_index < len(cells) else ''
+            if key and not _is_unset(key):
+                theme_keys.setdefault(key, [])
+                theme_keys[key].extend(f for f in folders if f not in theme_keys[key])
         for folder in folders:
             if folder not in themes:
                 themes.append(folder)
     result['themes'] = themes
     result['theme_rows'] = theme_rows
+    result['theme_keys'] = theme_keys   # {キー: [フォルダ, …]}（3列目「キー」のある表だけ。無ければ空）
     result['has_theme_table'] = bool(themes)
     result['declared'] = declared
     return result
@@ -257,8 +282,18 @@ def load(vault):
     return names
 
 
+def folder_for_key(names, key):
+    """テーマ別フォルダの表で、キー（例: profile・business・research）に当たる最初のフォルダ（末尾の / なし）。無ければ None。"""
+    folders = (names.get('theme_keys') or {}).get(_clean_key(key or ''))
+    return folders[0] if folders else None
+
+
 def theme_hint(names):
-    """本人の仕事のこと（進め方・好み・関わる人）を置くフォルダの案内。設定の表があればそれ、無ければ既定の profile/。"""
+    """本人の仕事のこと（進め方・好み・関わる人）を置くフォルダの案内。キー profile があればそれ、
+    無ければ（2列の表）ラベルの言葉から推す。設定の表が無ければ既定の profile/。"""
+    keyed = folder_for_key(names, 'profile')
+    if keyed:
+        return keyed + '/'
     rows = names.get('theme_rows') or []
     if not rows:
         return 'profile/'

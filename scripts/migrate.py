@@ -16,6 +16,7 @@
 """
 import argparse
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -32,7 +33,7 @@ BACKUP_FOLDER = 'migrations'
 class Step(object):
     """移行の1段。apply は何度呼んでも同じ結果になる（冪等）ように書く。"""
 
-    def __init__(self, id, from_format, to_format, needs_confirm, description, files, apply):
+    def __init__(self, id, from_format, to_format, needs_confirm, description, files, apply, needed=None):
         self.id = id
         self.from_format = from_format       # この段を適用する前の形式の版。None は、印の無い古い記憶フォルダ
         self.to_format = to_format           # 適用したあとの版
@@ -40,6 +41,13 @@ class Step(object):
         self.description = description       # 日本語の説明
         self.files = files                   # files(vault) -> この段が触る既存のファイルの Path の一覧（控えを取る対象）
         self.apply = apply                   # apply(vault)
+        # 足すだけの段（形式を上げない。from_format == to_format）は needed(vault) -> bool を付ける。
+        # いまの形式のまま、必要なときだけ予定に出る（済んでいる・対象が無いときは出ない）。None は形式を上げる段（0001 など）
+        self.needed = needed
+
+    @property
+    def additive(self):
+        return self.needed is not None
 
 
 def _marker_files(vault):
@@ -51,11 +59,129 @@ def _write_marker_step(vault):
     vault_format.write_marker(vault, 1)
 
 
+_THEME_KEY_TITLE = 'キー'
+_EXACT_FOLDER_KEYS = {'profile': 'profile', 'work': 'business', 'research': 'research'}
+_PROFILE_LABEL = re.compile(r'本人|好み|進め方|価値観|習慣')
+_BUSINESS_LABEL = re.compile(r'案件|業務')
+_RESEARCH_LABEL = re.compile(r'調べ|研究|research', re.IGNORECASE)
+
+
+def _split_eol(line):
+    """行を（本文, 行末の \\r か空）に分ける。"""
+    return (line[:-1], '\r') if line.endswith('\r') else (line, '')
+
+
+def _append_cell(body, cell, separator=False):
+    """表の1行の末尾へ1列足す。末尾の | が無い書き方なら、無い書き方のまま足す。"""
+    body = body.rstrip()
+    if body.endswith('|'):
+        return body + ('---|' if separator else ' %s |' % cell if cell else ' |')
+    return body + ('|---' if separator else ' | %s' % cell if cell else ' | ')
+
+
+def _guess_keys(rows):
+    """[(ラベル, [フォルダ, …]), …] -> [キー or '', …]。決められないものは空。"""
+    keys = [''] * len(rows)
+    for index, (label, folders) in enumerate(rows):
+        if not folders:
+            continue
+        if folders[0] in _EXACT_FOLDER_KEYS:
+            keys[index] = _EXACT_FOLDER_KEYS[folders[0]]
+        elif _PROFILE_LABEL.search(label):
+            keys[index] = 'profile'
+        elif _BUSINESS_LABEL.search(label):
+            keys[index] = 'business'
+        elif _RESEARCH_LABEL.search(label):
+            keys[index] = 'research'
+    if 'business' not in keys:
+        for index, (label, folders) in enumerate(rows):
+            if folders and not keys[index] and '仕事' in label:
+                keys[index] = 'business'
+                break
+    return keys
+
+
+def add_theme_key_column(text):
+    """設定ファイルの本文で、「テーマ別フォルダの構成」の表にキーの列を足した本文を返す。足す必要が無い（表が無い・すでにキーの列がある・
+    見出し行と区切り行が見つからない）ときは None。表の行以外の文字（行末の改行も）は変えない。"""
+    lines = text.split('\n')
+    start = None
+    for index, line in enumerate(lines):
+        line = line.lstrip('\ufeff')   # 先頭の BOM（読むときも外している）
+        if line.startswith('## ') and line[3:].strip().startswith(vault_names.THEMES_HEADING):
+            start = index + 1
+            break
+    if start is None:
+        return None
+    end = len(lines)
+    for index in range(start, len(lines)):
+        if lines[index].startswith('## '):
+            end = index
+            break
+    table = [i for i in range(start, end) if _split_eol(lines[i])[0].strip().startswith('|')]
+    if len(table) < 2:
+        return None
+    header, divider = table[0], table[1]
+    head_cells = vault_names._cells(_split_eol(lines[header])[0])
+    div_cells = vault_names._cells(_split_eol(lines[divider])[0])
+    if vault_names.key_column(head_cells) is not None or len(head_cells) < 2:
+        return None
+    if not all(re.fullmatch(r':?-{2,}:?', c) for c in div_cells if c) or not any(div_cells):
+        return None
+    data = []   # [(行の番号, ラベル, [フォルダ, …])]
+    for index in table[2:]:
+        cells = vault_names._cells(_split_eol(lines[index])[0])
+        if len(cells) >= 2:
+            data.append((index, cells[0], vault_names.all_folders(cells[1])))
+    keys = _guess_keys([(label, folders) for _, label, folders in data])
+    new = list(lines)
+    body, eol = _split_eol(lines[header])
+    new[header] = _append_cell(body, _THEME_KEY_TITLE) + eol
+    body, eol = _split_eol(lines[divider])
+    new[divider] = _append_cell(body, '', separator=True) + eol
+    for (index, _, _), key in zip(data, keys):
+        body, eol = _split_eol(lines[index])
+        new[index] = _append_cell(body, key) + eol
+    return '\n'.join(new)
+
+
+def _read_settings(vault):
+    path = vault_names.settings_file(vault)
+    if path is None:
+        return None, None
+    try:
+        return path, path.read_bytes().decode('utf-8')
+    except (OSError, UnicodeDecodeError):
+        return None, None
+
+
+def _theme_keys_needed(vault):
+    path, text = _read_settings(vault)
+    return path is not None and add_theme_key_column(text) is not None
+
+
+def _theme_keys_files(vault):
+    path = vault_names.settings_file(vault)
+    return [path] if path is not None else []
+
+
+def _theme_keys_apply(vault):
+    path, text = _read_settings(vault)
+    if path is None:
+        return
+    new = add_theme_key_column(text)
+    if new is not None:
+        vault_tools.write_doc(path, new)   # 改行はそのまま（text に \r\n があれば残る）
+
+
 # 古い順。新しい段は末尾へ足す（docs/migrations.md）。
 MIGRATIONS = [
     Step('0001-format-marker', None, 1, False,
          '記憶フォルダに形式の印（.agent/format.json）を足します（中身のファイルは変えません）',
          _marker_files, _write_marker_step),
+    Step('0002-theme-keys', 1, 1, False,
+         '設定ファイルの「テーマ別フォルダの構成」の表に、決まった名前の「キー」の列を足します（ほかの文字は変えません）',
+         _theme_keys_files, _theme_keys_apply, needed=_theme_keys_needed),
 ]
 
 
@@ -67,7 +193,11 @@ def plan(vault):
     current = vault_format.read_format(vault)   # 印が無ければ None
     steps = []
     for step in MIGRATIONS:
-        if step.from_format == current:
+        if step.additive:
+            # 足すだけの段: 形式は上げない。印がある（または 0001 で付く）いまの形式で、必要なときだけ
+            if current is not None and current >= step.from_format and step.needed(vault):
+                steps.append(step)
+        elif step.from_format == current:
             steps.append(step)
             current = step.to_format
     return steps
@@ -168,7 +298,8 @@ def run(vault, allow_confirm=False, dry_run=False, now=None):
                     break   # この先の段は、この段のあとでないと適用できない
                 report['backups'].extend(backup_files(vault, step.files(vault), day))
                 step.apply(vault)
-                vault_format.write_marker(vault, step.to_format)
+                if not step.additive:
+                    vault_format.write_marker(vault, step.to_format)
                 _log(vault, step, now)
                 report['applied'].append(step.id)
     except vault_format.FormatTooNew as error:
