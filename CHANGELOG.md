@@ -2,6 +2,15 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.19.0
+
+- 記憶の部品を一か所に集めた（外側のプラグインの personal-work-agent が持っていた記憶の仕事を、ここへ移した）
+- 案件の想起: `scripts/recall_project.py`（search・ask・resolve。JSON の名札 `recall_project/1` は変えない）・`project_note_format.py`・`source_cards.py`（案件の原本カード）・`checked_storage.py`（版の確認つきの書き込み）を追加。業務フォルダは、設定の表のキー `business` の行から決める（`vault_names.business_folder`。差し込み口 `business_root` → キー → ラベルの推定 → `work`）
+- フックの入口 `scripts/hook.py <イベント> --host <入口>` を追加。定義ファイル（`hooks/hooks.json`・`codex.json`・`cursor.json`・ルートの `hooks.json`）は、イベントごとにこの1つだけを呼ぶ。部品（memory_boot → Claude のメモリの点検 → memory_recall）は1回ずつ・個別に隔離して動かし、出力は入口が期待する形で1回だけ出す。外側のプラグインは差し込み口 `hook_components(event, host)` で部品を足せる。`memory_boot.py`・`memory_recall.py`・`memory_hook.py` は、これまでどおり単独でも動く（古い登録・boot_launcher・手での実行）。memory_hook の二重起動の防止（claims）はそのまま効く
+- 要約カードは、2つの別の仕事として分けたまま（夜の整理が作る原本の横の `<原本名>.md` と、案件の `Source-Cards/` の確かめ用の登録）。違いを `docs/compat.md` に書いた。ログの分類の既定（`usage_categories.py`）は、すでに1か所
+- `docs/extension.md` に差し込み口を2つ足した（`business_root`・`hook_components`）
+- 既存ユーザーへの影響: なし（記憶フォルダの形式・設定・見た目の出力は変わらない。フックの定義ファイルがイベントごとに1コマンドになるが、動かす部品と出力は同じ）
+
 ## 0.18.0
 
 - 設定ファイルの「テーマ別フォルダの構成」の表に、任意の3列目「キー」（英語の決まった名前。profile・business・research）を足した。道具は、ラベルの言葉を推すのではなくキーで置き場所を見分ける。2列の表（旧い形）も読める（キーが無いときは今までどおりラベルから推す）

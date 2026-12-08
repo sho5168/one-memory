@@ -598,6 +598,17 @@ def resolve_host(args):
         return 'claude-code'
 
 
+def is_hook_event(payload, host, expected):
+    """フックの入力（JSON）が、期待するイベント（例: SessionStart）のものか。codex は、イベント名が無ければ SessionStart とみなす。
+    memory_boot.main と hook.py が同じ判定を使う。"""
+    if not isinstance(payload, dict):
+        return False
+    event = payload.get('hook_event_name')
+    if host == 'codex':
+        event = event or payload.get('hookEventName') or 'SessionStart'
+    return event == expected
+
+
 def main_antigravity(host):
     read_payload()  # 入力は読むだけ（項目は要らない）
     try:
@@ -651,12 +662,7 @@ def main(argv=None):
             sys.stderr.write('フックの入力（JSON）が無いので何もしません。手で見るときは --print を付けてください。\n')
             return 0
         payload = read_payload()
-        if not isinstance(payload, dict):
-            return 0
-        event = payload.get('hook_event_name')
-        if host == 'codex':
-            event = event or payload.get('hookEventName') or 'SessionStart'
-        if event != 'SessionStart':
+        if not is_hook_event(payload, host, 'SessionStart'):
             return 0
         out = {'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': combined(host=host)}}
         print(json.dumps(out, ensure_ascii=False))

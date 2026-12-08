@@ -57,8 +57,9 @@ class MemoryDreamingVendor(unittest.TestCase):
         data = json.loads((ROOT / 'hooks' / 'hooks.json').read_text(encoding='utf-8'))
         start = [h['command'] for g in data['hooks']['SessionStart'] for h in g['hooks']]
         end = [h['command'] for g in data['hooks']['SessionEnd'] for h in g['hooks']]
-        self.assertTrue(any('memory_hook.py" session-start' in c for c in start))
-        self.assertTrue(any('memory_hook.py" session-end' in c for c in end))
+        # 0.19.0 から、フックの入口は hook.py（1イベント1コマンド）。memory_hook は hook.py が同じプロセスの中で動かす
+        self.assertTrue(any('hook.py" session-start' in c for c in start))
+        self.assertTrue(any('hook.py" session-end' in c for c in end))
         for command in start + end:
             self.assertTrue(command.rstrip().endswith('|| true'))
 

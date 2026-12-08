@@ -217,31 +217,39 @@ def prompt_of(payload):
     return value if isinstance(value, str) else ''
 
 
+def recall_text(payload):
+    """フックの入力（UserPromptSubmit）から、注入する文章を作る。出さないとき（イベント違い・依頼文が無い・外れ・失敗）は空文字。
+    引く処理は TIMEOUT_SECONDS までしか待たない。memory_recall.main と hook.py が同じものを使う。"""
+    event = payload.get('hook_event_name') or payload.get('hookEventName') if isinstance(payload, dict) else None
+    if event not in (None, 'UserPromptSubmit'):
+        return ''
+    prompt = prompt_of(payload)
+    if not prompt:
+        return ''
+    holder = {}
+
+    def work():
+        try:
+            holder['text'] = build_context(prompt)
+        except Exception:
+            holder['text'] = ''
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    thread.join(TIMEOUT_SECONDS)
+    return holder.get('text') or ''
+
+
+def output_json(text):
+    return {'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit', 'additionalContext': text}}
+
+
 def main(argv=None):
     try:
         if sys.stdin is None or sys.stdin.isatty():
             return 0
-        payload = memory_boot.read_payload()
-        event = payload.get('hook_event_name') or payload.get('hookEventName') if isinstance(payload, dict) else None
-        if event not in (None, 'UserPromptSubmit'):
-            return 0
-        prompt = prompt_of(payload)
-        if not prompt:
-            return 0
-        holder = {}
-
-        def work():
-            try:
-                holder['text'] = build_context(prompt)
-            except Exception:
-                holder['text'] = ''
-        thread = threading.Thread(target=work, daemon=True)
-        thread.start()
-        thread.join(TIMEOUT_SECONDS)
-        text = holder.get('text') or ''
+        text = recall_text(memory_boot.read_payload())
         if text:
-            out = {'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit', 'additionalContext': text}}
-            print(json.dumps(out, ensure_ascii=False))
+            print(json.dumps(output_json(text), ensure_ascii=False))
             sys.stdout.flush()
     except Exception:
         pass

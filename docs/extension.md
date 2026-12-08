@@ -27,6 +27,19 @@ one-memory の `scripts/` は、入れ子の外側のプラグイン（personal-
 | `starter_folders(names)` | `[(実名, 雛形のフォルダ名)]` を返す | `setup`（one-memory） | 新しい記憶フォルダに作るフォルダを足す（雛形は `templates/folders/<雛形>/README.md`） |
 | `starter_text(template_name, text, names)` | 文字列を返す | `setup`（one-memory） | 写す雛形（`index.md`・`settings.md`・`diary.md` など）の本文を加工する |
 | `VAULT_FOLDER_NAME` | 文字列 | `setup`（one-memory） | 新しく作る記憶フォルダの既定の名前 |
+| `business_root(vault, names)` | 記憶フォルダからの相対フォルダ（`/` 区切り）か `None` を返す | `vault_names.business_folder`（`recall_project`・`source_cards`） | 案件・業務のフォルダを、外側の設定（例: `paths.business_root`）で決める。`None`（や絶対パス・`..` を含む値）なら、設定の表のキー `business` → ラベルの推定 → `work` の順で決まる。`vault` が `None`（記憶フォルダが未設定）のときも呼ばれる |
+| `hook_components(event, host)` | 部品のリストを返す | `hook`（`scripts/hook.py`） | フックの入口が、そのイベント・入口で動かす部品を足す。下の「フックの入口」を見る |
+
+## フックの入口（`scripts/hook.py`）
+
+定義ファイル（`hooks/hooks.json`・`codex.json`・`cursor.json`・ルートの `hooks.json`）は、イベントごとに `hook.py <イベント> --host <入口>` を1つだけ呼ぶ。外側のプラグインは、自分の定義ファイルを直さずに、部品を足せる。
+
+- イベント: `session-start`（SessionStart）・`prompt`（UserPromptSubmit）・`session-end`（SessionEnd）。ほかの名前（`stop`・`interrupt` など）も受ける。そのときは差し込みの部品だけが動き、何も出力しない（副作用だけ）
+- 内蔵の部品（この順）: session-start は `memory_boot` → `memory_hook:session-start`（Claude Code 自身のメモリの点検。入口が `claude-code` で、起動の種類が startup・resume のときだけ）。prompt は `memory_recall`。session-end は `memory_hook:session-end`（入口が `claude-code` のときだけ）
+- 差し込み: `hook_components(event, host)` が、関数か `{'name': 名前, 'run': 関数, 'where': 'first' か 'last'}` のリストを返す。関数は `run(ctx)` で、文字列（文脈に足す文）か `None` を返す。`where` を省くと内蔵の部品のあと（`last`）、`first` は内蔵の部品の前。`ctx` は `event`・`host`・`fmt`（`claude`・`cursor`・`antigravity`）・`payload`（フックの入力。dict か `None`）・`valid`（この入力が、そのイベントの入力として正しいか。Claude 系の出力で、SessionStart 以外の入力なら False）・`source`（SessionStart の起動の種類）
+- 各部品は隔離される。例外（`SystemExit` を含む）は飲み込み、次の部品へ進む。`hook_components` 自体が失敗しても、内蔵の部品だけで動く。部品を動かし始めてよい時間には上限があり（session-start 8秒・prompt と session-end 4秒）、超えたら残りは動かさない
+- 出力: 部品が返した文を空行1つで区切って1つの文脈にし、入口が期待する形で1回だけ出す（claude-code・codex は `hookSpecificOutput.additionalContext`、cursor は `additional_context`、antigravity は `injectSteps` の `systemMessage`。後ろ2つは、文が無いとき `{}`）。**データの囲みの外に置きたい文（手順・規則）は `where: 'first'` で返す**（antigravity の systemMessage でも、記憶フォルダの内容の囲みより前に入る）
+- 単体で動く `memory_boot.py`・`memory_recall.py`・`memory_hook.py` は、そのまま残る。memory_hook の二重起動の防止（`<設定フォルダ>/memory-dreaming/claims/`）は、hook.py も同じ関数を呼ぶので、単体の memory-dreaming と同梱版が並んでも効く
 
 ## 一般の読み取り（互換）
 

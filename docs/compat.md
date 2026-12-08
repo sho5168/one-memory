@@ -14,6 +14,21 @@
 | `setup.py` の `work_pc` 引数（互換のため受け取るだけ） | `scripts/setup.py` | 0.1.0（推測） | 未定 |
 | 記憶フォルダの形式の印が無い（legacy）ものを形式 1 として読む | `scripts/vault_format.py`・`migrate.py` | 0.17.0 | 移行で印を足したあとも、印の無いフォルダは読めるまま残す |
 | 設定ファイルの「テーマ別フォルダの構成」の表が2列（キーの列が無い）のとき、ラベルの言葉（好み・本人 など）から置き場所を推す | `scripts/vault_names.py`（`theme_hint`） | 0.18.0 | 3列目のキーが入る移行（`0002-theme-keys`）のあとも、2列の表は読めるまま残す（キーがある表はキーが先） |
+| 設定ファイルの表のキー列が無い（2列の）とき、案件・業務のフォルダをラベルの言葉（案件・業務・仕事。進め方・好み・人の行は後回し）から推す | `scripts/vault_names.py`（`business_folder`） | 0.19.0（personal-work-agent の `agent_paths` から移した） | 0.18.0 の移行（`0002-theme-keys`）のあとも、2列の表は読めるまま残す（キーがある表はキーが先） |
+| 旧い単独のフックの呼び方（`memory_boot.py`・`memory_recall.py`・`memory_hook.py` を、定義ファイルや古い登録が直接呼ぶ） | `scripts/memory_boot.py`・`memory_recall.py`・`memory_hook.py`・`boot_launcher.py` | 0.19.0（定義ファイルが `hook.py` に変わった版） | 未定（古い登録が残っていないと分かってから。当面は単独でも同じ出力で動く） |
+
+## 要約カードは2種類ある（互換ではなく、別の仕事）
+
+名前が似ているが、同じ概念ではない。どちらも読み書きを変えず、別々のまま残す（統合しない）。
+
+| | 原本の横の要約カード | 案件の原本カード（`Source-Cards/`） |
+|---|---|---|
+| 置き場 | 原本の横の `<原本名>.<拡張子>.md`（例: `見積書.pdf.md`） | 案件フォルダの `Source-Cards/<資料ID>.md` |
+| 作り手 | 夜の整理（dreaming）が作る。枠（`type: source`・`file:`・`kind:`）つきの Markdown | `source_cards.py` が登録する。行は `- 用途:`・`- 原本:`（記憶フォルダからの相対パス）・`- 版:`・`- シート:` か `- ページ:`・`- SHA256:` |
+| 仕事 | 目次・検索が、md でない原本の中身を知るための要約（`vault_check` の `cards_*` が点検） | 頻用する設計 Excel・手順書 PDF の、指定シート・ページを開く前の確かめ（原本の SHA-256 が一致すれば `verified=true`。`recall_project.py search` が返す） |
+| 実装 | `scripts/memory_compile.py`・`vault_check.py`・`vault_frontmatter.py` | `scripts/source_cards.py`・`recall_project.py`・`checked_storage.py` |
+
+案件の原本カードの形式（行の名前・`Source-Cards/` の置き場）は、personal-work-agent が作った既存のカードをそのまま読み書きする。変えない。
 
 ## 規則
 

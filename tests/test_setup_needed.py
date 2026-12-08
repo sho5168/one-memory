@@ -95,7 +95,7 @@ class PluginHook(unittest.TestCase):
         data = json.loads(path.read_text(encoding='utf-8'))
         hook = data['hooks']['SessionStart'][0]['hooks'][0]
         self.assertEqual(hook['type'], 'command')
-        self.assertIn('${CLAUDE_PLUGIN_ROOT}/scripts/memory_boot.py', hook['command'])
+        self.assertIn('${CLAUDE_PLUGIN_ROOT}/scripts/hook.py" session-start', hook['command'])   # 部品（memory_boot）は hook.py が動かす
         self.assertIn('--host claude-code', hook['command'])
         self.assertTrue(hook['command'].rstrip().endswith('|| true'))
         for launcher in ('python3 -X utf8', 'py -3 -X utf8', 'python -X utf8'):
@@ -108,7 +108,7 @@ class PluginHook(unittest.TestCase):
             versions.add(json.loads((ROOT / relative).read_text(encoding='utf-8'))['version'])
         market = json.loads((ROOT / '.claude-plugin' / 'marketplace.json').read_text(encoding='utf-8'))
         versions.add(market['plugins'][0]['version'])
-        self.assertEqual(versions, {'0.18.0'})
+        self.assertEqual(versions, {'0.19.0'})
 
 
 if __name__ == '__main__':
