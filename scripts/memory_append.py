@@ -21,6 +21,7 @@
   重複の確認は、台帳の全ファイルと、決定ログ・日記の両方で行う。--replaces <ID> を付けると、その ID の行を置き換える件になる（本文に「（置換: ^ID）」が入り、前の行は消さない）。
   report の path は書いた台帳のファイル、ledger は true、id は件の ID。
 - 出力は JSON {ok, path, line, ...}。ファイル名は設定ファイルの実名（vault_names）に従う。時刻・日付の既定はローカル時刻。
+- 記憶フォルダの形式（.agent/format.json。vault_format.py）がこのプラグインより新しいときは、書かずに ok を false にして理由を出す（読むだけ）。
 - 記憶フォルダがローカルでないときは ok を false にして理由を出し、終了コード 1 で終わる。
 """
 import argparse
@@ -32,6 +33,7 @@ from pathlib import Path
 import memory_boot
 import ledger
 import memory_compile
+import vault_format
 import vault_names
 import vault_settings
 import vault_tools
@@ -279,6 +281,7 @@ def main(argv=None):
         vault_tools.emit(vault_tools.fail(reason))
         return 1
     try:
+        vault_format.ensure_writable(root)   # 新しい形式の記憶フォルダには書かない（読むだけ）
         now = vault_tools.now_local()
         day = vault_tools.parse_date(args.date) if args.date else now.date()
         texts = [args.text] + ([args.field] if args.command == 'decision' else [])

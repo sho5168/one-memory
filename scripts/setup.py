@@ -34,6 +34,7 @@ from pathlib import Path
 import memory_hooks
 import plugin_identity
 import storage_roots
+import vault_format
 import vault_names
 import work_config
 
@@ -450,6 +451,10 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
             out('作成: %s' % name)
         for name in kept:
             out('既にあるので残しました: %s' % name)
+        try:
+            vault_format.write_marker(vault)   # 新しい記憶フォルダには形式の印を書く（既存のフォルダは移行 migrate.py に任せる）
+        except (OSError, ValueError):
+            pass
     if not skipped:
         make_boot_file(vault, out)
     if ledger and not dry_run:
