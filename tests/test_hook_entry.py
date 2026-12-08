@@ -271,6 +271,34 @@ class Equivalence(Base):
             run(script, args, self.payload(), env)   # 終了コード0（run が確かめる）
 
 
+class PrintMode(Base):
+    """手での読み込み（--print）。memory_boot.py --print と同じ素の文。副作用なし。"""
+
+    def test_print_equals_memory_boot_print_for_every_host(self):
+        for host in ('claude-code', 'codex', 'cursor', 'antigravity'):
+            with self.subTest(host=host):
+                old = run('memory_boot.py', ['--host', host, '--print'], '', self.new_env())
+                new = run('hook.py', ['session-start', '--host', host, '--print'], self.payload(), self.new_env())
+                self.assertEqual(old, new)
+                self.assertIn('記憶', new.decode('utf-8'))
+
+    def test_print_puts_extension_text_first_and_ignores_stdin(self):
+        ext = types.SimpleNamespace(hook_components=lambda event, host: [{'name': 'rules', 'run': lambda ctx: 'RULES' if ctx.valid else None, 'where': 'first'}])
+        with mock.patch.object(memory_hooks, '_ext', ext), mock.patch.object(memory_hooks, '_loaded', True), \
+                mock.patch.object(memory_boot, 'memory_context', return_value='CONTEXT') as context:
+            out = io.StringIO()
+            with mock.patch.object(sys, 'stdout', out):
+                hook.main(['session-start', '--host', 'antigravity', '--print'])
+        self.assertEqual(out.getvalue(), 'RULES\n\nCONTEXT\n')
+        self.assertEqual(context.call_args.kwargs.get('side_effects'), False)
+
+    def test_print_for_other_events_prints_nothing(self):
+        out = io.StringIO()
+        with mock.patch.object(sys, 'stdout', out):
+            hook.main(['prompt', '--host', 'codex', '--print'])
+        self.assertEqual(out.getvalue(), '')
+
+
 class Claims(Base):
     """二重起動の防止（memory_hook の claims）は、hook.py が同じ関数を呼ぶのでそのまま効く。"""
 
