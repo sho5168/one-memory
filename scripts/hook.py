@@ -4,7 +4,8 @@
     python -X utf8 scripts/hook.py session-start --host <入口> --print   （手での読み込み。素の文で出す。副作用なし）
 
 イベント（フックの設定のイベント名との対応）:
-- session-start: SessionStart / sessionStart。部品は memory_boot（記憶の要点＋書く規則＋出力形式の規則）→ memory_hook の session-start
+- session-start: SessionStart / sessionStart。部品は memory_boot（記憶の要点＋書く規則＋出力形式の規則）→ upkeep（更新のあとも既定の形に保つ。
+  安全な自動の直しを静かに行い、版が変わったときだけ定期実行の見直しを1行で頼む。docs/upkeep.md）→ memory_hook の session-start
   （Claude Code 自身のメモリの点検。入口が claude-code のときだけ。起動の種類が startup・resume のときだけ）
 - prompt: UserPromptSubmit。部品は memory_recall（依頼ごとの先回りの記憶）
 - session-end: SessionEnd。部品は memory_hook の session-end（時刻の記録だけ。入口が claude-code のときだけ。何も出さない）
@@ -81,6 +82,14 @@ def run_boot(ctx):
     return memory_boot.combined(host=ctx.host, wrap=ctx.fmt == 'antigravity')
 
 
+def run_upkeep(ctx):
+    """更新のあとの形の維持（upkeep）。安全な自動の直しを静かに行い、版が変わっていれば定期実行の見直しを頼む1行を返す。"""
+    if not ctx.valid or ctx.fmt == 'print':   # 手での読み込み（--print）は副作用なし
+        return None
+    import upkeep
+    return upkeep.session_start_text(host=ctx.host, source=ctx.source)
+
+
 def run_dream_start(ctx):
     """Claude Code 自身のメモリの点検（memory_hook の session-start。claims で二重起動を防ぐ）。気になる点があるときだけ文を返す。"""
     if not isinstance(ctx.payload, dict) or ctx.source not in (None,) + DREAM_SOURCES:
@@ -113,7 +122,7 @@ def run_recall(ctx):
 
 def builtin_components(event, host):
     if event == 'session-start':
-        found = [Component('memory_boot', run_boot)]
+        found = [Component('memory_boot', run_boot), Component('upkeep', run_upkeep)]
         if host == DREAM_HOST:
             found.append(Component('memory_hook:session-start', run_dream_start))
         return found

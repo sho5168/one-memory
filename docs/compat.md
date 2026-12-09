@@ -5,8 +5,8 @@
 | 何を読むか | どこ | 入った版 | 外す予定 |
 |---|---|---|---|
 | 旧名の設定ファイル `設定.md`（`settings.md` が先、無ければ読む） | `scripts/vault_names.py`（`SETTINGS_NAMES`）・`vault_settings.py`・`setup.py`（あれば設定ファイルを作らない）、`skills/memory-conventions` | 0.1.0（最初から） | 未定（移行の道具へ移したあと。`settings.md` へ名前を変える段として） |
-| 設定ファイルの旧い見出し「AI利用の分類」（「ログの分類」が無いときだけ） | `scripts/usage_categories.py`（`LEGACY_HEADINGS`） | 0.9.0（推測。0.3.0 の追加時からの可能性） | 未定（移行の道具へ移したあと） |
-| 旧い表示名「夜間の整理」（0.21.0 で「記憶整理」に改名）を読む: 旧い依頼文 `dreaming の手順で夜間の整理をして` で始まる会話を、自動の実行として扱う（要約しない）。設定の欄 `夜間の整理：` を `記憶整理：` と同じ意味で読む。雛形の差し込み口は、新しい欄が無ければ旧い欄の次に足す | `skills/dreaming/SKILL.md`・`skills/setup/SKILL.md`・`docs/scheduling.md`・`scripts/memory_extension.py`（外側のプラグイン側の差し込み）・`scripts/usage_categories.py` が読む日記の行の目印 | 0.21.0 | 未定（旧い依頼文で登録した定期実行・旧い欄の設定ファイルが残らなくなってから。0.22.0 より前には外さない） |
+| 設定ファイルの旧い見出し「AI利用の分類」（「ログの分類」が無いときだけ）。移行の段 `0003-schedule-labels` が、見出しの行が `## AI利用の分類（ai-usage）` と一字一句同じときだけ、新しい見出しに直す （upkeep: settings-heading-log-categories） | `scripts/usage_categories.py`（`LEGACY_HEADINGS`） | 0.9.0（推測。0.3.0 の追加時からの可能性） | 未定（移行の道具へ移したあと） |
+| 旧い表示名「夜間の整理」（0.21.0 で「記憶整理」に改名）を読む: 旧い依頼文 `dreaming の手順で夜間の整理をして` で始まる会話を、自動の実行として扱う（要約しない）。設定の欄 `夜間の整理：` を `記憶整理：` と同じ意味で読む。移行の段 `0003-schedule-labels` が、欄の名前だけを `記憶整理：` に直す（控えを取ってから。値は変えない。新しい欄がすでにあるときは直さない）。雛形の差し込み口は、新しい欄が無ければ旧い欄の次に足す （upkeep: memory-tidy, settings-label-memory-tidy） | `skills/dreaming/SKILL.md`・`skills/setup/SKILL.md`・`docs/scheduling.md`・`scripts/memory_extension.py`（外側のプラグイン側の差し込み）・`scripts/usage_categories.py` が読む日記の行の目印 | 0.21.0 | 未定（旧い依頼文で登録した定期実行・旧い欄の設定ファイルが残らなくなってから。0.22.0 より前には外さない） |
 | 旧いプラグイン名 `agent-memory-dreaming`（入っているとみなす・導入先の探索） | `scripts/plugin_identity.py`（`LEGACY`・`KNOWN`）・`doctor.py`・`work_host.py`・`setup.py`（`OLD_AUTOLOAD_DIR_NAMES`） | 0.9.0 | 未定（旧名の利用者がいなくなってから） |
 | 旧名の導入先でも起動役が探す | `scripts/boot_launcher.py`（`OLD_NAME`） | 0.5.0 | 未定（旧い方式の登録 `--claude-autoload` をやめるときに一緒に） |
 | 旧い方式の自動読み込み（利用者の settings.json への登録）の取り外し・二重にならない判定 | `scripts/setup.py`（`--claude-autoload on/off`）・`boot_launcher.py`・`doctor.py` | 0.2.0 | 未定（利用者の登録が残っていないと分かってから） |
@@ -33,6 +33,7 @@
 
 ## 規則
 
+- 旧い形を持つもの（定期実行の名前・時刻・依頼文、設定の欄の名前）を変える、または機能を外すときは、`scripts/upkeep_rules.py` に規則を足し、この表の行の頭に `（upkeep: <規則の id>）` を付ける（`docs/upkeep.md`）。足さないと `tests/test_upkeep.py` が落ちる
 - 新しい互換（旧い形を読み続ける処理）は、この表に足す。足す前に、**移行の段（`scripts/migrate.py`。`docs/migrations.md`）として実装できないか**を考える。段にすれば、控えを取って新しい形へ直せるので、互換の処理を外せる
 - 表の「入った版」は `git log -S` で調べた版。確かでないものは「推測」と書く
 - 同梱している memory-dreaming の文（`claude_memory.py` など）も、このリポジトリでは直さない（正本は personal-work-agent）

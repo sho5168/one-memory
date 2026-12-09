@@ -74,7 +74,8 @@ class Fixtures(Base):
                 names = vault_names.parse(after)
                 self.assertEqual(names['theme_keys'], {'profile': ['profile'], 'business': ['work'], 'research': ['research']})
                 self.assertEqual(vault_names.folder_for_key(names, 'business'), 'work')
-                old_lines, new_lines = before.split('\n'), after.split('\n')
+                renamed = migrate.rename_settings_labels(before) or before   # 段 0003 が旧い欄の名前を直す（行の数・位置は同じ）
+                old_lines, new_lines = renamed.split('\n'), after.split('\n')
                 self.assertEqual(len(old_lines), len(new_lines))
                 rows = table_lines(before)
                 self.assertTrue(rows)
