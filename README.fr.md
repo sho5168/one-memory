@@ -132,7 +132,7 @@ Nécessite Python 3.9 ou supérieur et la commande de l'entrée dans laquelle on
 
 ## Lancer le rangement nocturne automatiquement
 
-Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** » (« configure l'exécution planifiée »), l'agent crée, dans l'exécution planifiée de l'application de bureau que vous utilisez (Claude, Codex ou Antigravity), la tâche « `dreaming の手順で夜間の整理をして` » (« fais le rangement nocturne avec la procédure de dreaming ») tous les jours à 3:00. L'application doit rester ouverte et le PC éveillé. Détails dans [docs/scheduling.md](docs/scheduling.md). Dans les CLI et Cursor, il suffit de demander « 記憶を整理して » (« range la mémoire ») et cela s'exécute aussitôt.
+Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** » (« configure l'exécution planifiée »), l'agent crée, dans l'exécution planifiée de l'application de bureau que vous utilisez (Claude, Codex ou Antigravity), la tâche « `dreaming の手順で夜間の整理をして` » (« fais le rangement nocturne avec la procédure de dreaming ») du lundi au vendredi à 17:00. L'application doit rester ouverte et le PC éveillé. Détails dans [docs/scheduling.md](docs/scheduling.md). Dans les CLI et Cursor, il suffit de demander « 記憶を整理して » (« range la mémoire ») et cela s'exécute aussitôt.
 
 ## Utiliser plusieurs PC (registre)
 

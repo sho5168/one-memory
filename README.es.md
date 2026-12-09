@@ -132,7 +132,7 @@ Requiere Python 3.9 o superior y el comando de la entrada en la que se instala. 
 
 ## Ejecutar la puesta en orden nocturna automáticamente
 
-El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**» («configura la ejecución programada»), el agente crea, en la ejecución programada de la aplicación de escritorio que estés usando (Claude, Codex o Antigravity), la tarea «`dreaming の手順で夜間の整理をして`» («haz la puesta en orden nocturna con el procedimiento de dreaming») todos los días a las 3:00. Hay que dejar la aplicación abierta y el PC activo. Más detalles en [docs/scheduling.md](docs/scheduling.md). En los CLI y en Cursor, basta con pedir «記憶を整理して» («ordena la memoria») y se ejecuta en el momento.
+El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**» («configura la ejecución programada»), el agente crea, en la ejecución programada de la aplicación de escritorio que estés usando (Claude, Codex o Antigravity), la tarea «`dreaming の手順で夜間の整理をして`» («haz la puesta en orden nocturna con el procedimiento de dreaming») de lunes a viernes a las 17:00. Hay que dejar la aplicación abierta y el PC activo. Más detalles en [docs/scheduling.md](docs/scheduling.md). En los CLI y en Cursor, basta con pedir «記憶を整理して» («ordena la memoria») y se ejecuta en el momento.
 
 ## Usarlo en varios PC (libro mayor)
 

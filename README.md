@@ -146,7 +146,7 @@ The basic way is to install it as a plugin in Claude Code or Codex. If you also 
 
 ## Running the nightly pass automatically
 
-The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a scheduled run (every day at 3:00) of "`dreaming の手順で夜間の整理をして`" ("do the nightly pass following the dreaming procedure") in the desktop app you are using now (Claude, Codex or Antigravity). The app must stay open and the PC must be awake. For details, see [docs/scheduling.md](docs/scheduling.md). In the CLIs and Cursor, just ask "記憶を整理して" ("tidy my memory") and it runs on the spot.
+The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a scheduled run (on weekdays, Monday to Friday, at 17:00) of "`dreaming の手順で夜間の整理をして`" ("do the nightly pass following the dreaming procedure") in the desktop app you are using now (Claude, Codex or Antigravity). The app must stay open and the PC must be awake. For details, see [docs/scheduling.md](docs/scheduling.md). In the CLIs and Cursor, just ask "記憶を整理して" ("tidy my memory") and it runs on the spot.
 
 ## Using several PCs (ledger)
 

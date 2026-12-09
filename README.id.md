@@ -132,7 +132,7 @@ Prasyaratnya Python 3.9 atau lebih baru dan perintah dari pintu masuk tempat mem
 
 ## Menjalankan perapian malam hari secara otomatis
 
-Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して**" ("atur eksekusi terjadwal"), agen akan membuat, pada eksekusi terjadwal aplikasi desktop yang sedang Anda pakai (Claude, Codex, atau Antigravity), tugas "`dreaming の手順で夜間の整理をして`" ("lakukan perapian malam hari dengan prosedur dreaming") setiap hari pukul 3:00. Aplikasi harus tetap terbuka dan PC tetap menyala. Detailnya di [docs/scheduling.md](docs/scheduling.md). Di CLI dan Cursor, cukup minta "記憶を整理して" ("rapikan memori") dan langsung berjalan.
+Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して**" ("atur eksekusi terjadwal"), agen akan membuat, pada eksekusi terjadwal aplikasi desktop yang sedang Anda pakai (Claude, Codex, atau Antigravity), tugas "`dreaming の手順で夜間の整理をして`" ("lakukan perapian malam hari dengan prosedur dreaming") setiap hari kerja (Senin sampai Jumat) pukul 17:00. Aplikasi harus tetap terbuka dan PC tetap menyala. Detailnya di [docs/scheduling.md](docs/scheduling.md). Di CLI dan Cursor, cukup minta "記憶を整理して" ("rapikan memori") dan langsung berjalan.
 
 ## Dipakai di beberapa PC (buku besar)
 

@@ -132,7 +132,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 自动运行夜间整理
 
-插件本身没有时钟。对它说“**定期実行を設定して**”（“设置定时运行”），智能体就会在你正在使用的桌面应用（Claude、Codex、Antigravity）的定时运行中，创建“`dreaming の手順で夜間の整理をして`”（“按 dreaming 的步骤进行夜间整理”，每天 3:00）。需要保持应用打开、电脑处于唤醒状态。详情见 [docs/scheduling.md](docs/scheduling.md)。在 CLI 和 Cursor 中，只要说“記憶を整理して”（“整理记忆”），就会当场运行。
+插件本身没有时钟。对它说“**定期実行を設定して**”（“设置定时运行”），智能体就会在你正在使用的桌面应用（Claude、Codex、Antigravity）的定时运行中，创建“`dreaming の手順で夜間の整理をして`”（“按 dreaming 的步骤进行夜间整理”，周一至周五 17:00）。需要保持应用打开、电脑处于唤醒状态。详情见 [docs/scheduling.md](docs/scheduling.md)。在 CLI 和 Cursor 中，只要说“記憶を整理して”（“整理记忆”），就会当场运行。
 
 ## 在多台电脑上使用（台账）
 

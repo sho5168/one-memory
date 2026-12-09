@@ -132,7 +132,7 @@ Voraussetzung sind Python 3.9 oder neuer und der Befehl des Zugangs, in den inst
 
 ## Die nächtliche Aufräumarbeit automatisch ausführen
 
-Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“ („richte die zeitgesteuerte Ausführung ein“), und der Agent legt in der zeitgesteuerten Ausführung der Desktop-App, die Sie gerade nutzen (Claude, Codex oder Antigravity), die Aufgabe „`dreaming の手順で夜間の整理をして`“ („führe die nächtliche Aufräumarbeit nach dem Dreaming-Verfahren durch“) an, täglich um 3:00 Uhr. Die App muss geöffnet und der PC wach bleiben. Einzelheiten in [docs/scheduling.md](docs/scheduling.md). In den CLIs und in Cursor genügt die Bitte „記憶を整理して“ („räume das Gedächtnis auf“), und es läuft sofort.
+Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“ („richte die zeitgesteuerte Ausführung ein“), und der Agent legt in der zeitgesteuerten Ausführung der Desktop-App, die Sie gerade nutzen (Claude, Codex oder Antigravity), die Aufgabe „`dreaming の手順で夜間の整理をして`“ („führe die nächtliche Aufräumarbeit nach dem Dreaming-Verfahren durch“) an, werktags (Montag bis Freitag) um 17:00 Uhr. Die App muss geöffnet und der PC wach bleiben. Einzelheiten in [docs/scheduling.md](docs/scheduling.md). In den CLIs und in Cursor genügt die Bitte „記憶を整理して“ („räume das Gedächtnis auf“), und es läuft sofort.
 
 ## Mehrere PCs nutzen (Hauptbuch)
 

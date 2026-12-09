@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 
 import doctor  # noqa: E402
 
-KEYS = ['python', 'claude', 'plugin', 'config', 'vault', 'starters', 'boot', 'format', 'skill_xml', 'storage', 'hooks', 'autoload', 'gemini']
+KEYS = ['python', 'claude', 'plugin', 'config', 'vault', 'starters', 'boot', 'format', 'skill_xml', 'storage', 'hooks', 'autoload']
 
 
 def run_doctor(env_extra, *args):
@@ -115,7 +115,7 @@ class Doctor(unittest.TestCase):
             self.assertIn(key, result['failed'])
         for item in items.values():
             self.assertEqual(sorted(item), ['detail', 'hint', 'key', 'label', 'ok', 'required'])
-        self.assertFalse(items['gemini']['required'])
+        self.assertNotIn('gemini', items)
         self.assertTrue(items['python']['ok'])
         self.assertTrue(items['hooks']['ok'])
 
