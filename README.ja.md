@@ -144,7 +144,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 夜間の整理を自動で動かす
 
-プラグインは時刻を持たない。「**定期実行を設定して**」と話しかけると、エージェントが、いま使っているデスクトップアプリ（Claude・Codex・Antigravity）の定期実行に「`dreaming の手順で夜間の整理をして`」（毎日3:00）を作る。アプリを開いたまま、PCを起こしておく必要がある。詳しくは [docs/scheduling.md](docs/scheduling.md)。CLI と Cursor では、「記憶を整理して」と頼めばその場で動く。
+プラグインは時刻を持たない。「**定期実行を設定して**」と話しかけると、エージェントが、いま使っているデスクトップアプリ（Claude・Codex・Antigravity）の定期実行に「`dreaming の手順で夜間の整理をして`」（平日 月〜金 17:00）を作る。アプリを開いたまま、PCを起こしておく必要がある。詳しくは [docs/scheduling.md](docs/scheduling.md)。CLI と Cursor では、「記憶を整理して」と頼めばその場で動く。
 
 ## 複数のPCで使う（台帳）
 

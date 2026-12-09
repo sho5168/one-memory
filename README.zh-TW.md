@@ -132,7 +132,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 自動執行夜間整理
 
-外掛本身沒有時鐘。對它說「**定期実行を設定して**」（「設定定期執行」），代理人就會在你正在使用的桌面應用程式（Claude、Codex、Antigravity）的定期執行中，建立「`dreaming の手順で夜間の整理をして`」（「依 dreaming 的步驟進行夜間整理」，每天 3:00）。需要保持應用程式開啟、電腦處於喚醒狀態。詳情見 [docs/scheduling.md](docs/scheduling.md)。在 CLI 與 Cursor 中，只要說「記憶を整理して」（「整理記憶」），就會當場執行。
+外掛本身沒有時鐘。對它說「**定期実行を設定して**」（「設定定期執行」），代理人就會在你正在使用的桌面應用程式（Claude、Codex、Antigravity）的定期執行中，建立「`dreaming の手順で夜間の整理をして`」（「依 dreaming 的步驟進行夜間整理」，週一至週五 17:00）。需要保持應用程式開啟、電腦處於喚醒狀態。詳情見 [docs/scheduling.md](docs/scheduling.md)。在 CLI 與 Cursor 中，只要說「記憶を整理して」（「整理記憶」），就會當場執行。
 
 ## 在多台電腦上使用（台帳）
 

@@ -132,7 +132,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 밤 정리를 자동으로 실행하기
 
-플러그인은 시각을 갖고 있지 않습니다. "**定期実行を設定して**"('정기 실행을 설정해 줘')라고 말을 걸면, 에이전트가 지금 쓰고 있는 데스크톱 앱(Claude·Codex·Antigravity)의 정기 실행에 "`dreaming の手順で夜間の整理をして`"('dreaming 절차로 밤 정리를 해')를 매일 3:00에 실행하도록 만듭니다. 앱을 연 채로, PC를 깨워 두어야 합니다. 자세한 내용은 [docs/scheduling.md](docs/scheduling.md)를 보세요. CLI와 Cursor에서는 "記憶を整理して"('기억을 정리해 줘')라고 부탁하면 그 자리에서 실행됩니다.
+플러그인은 시각을 갖고 있지 않습니다. "**定期実行を設定して**"('정기 실행을 설정해 줘')라고 말을 걸면, 에이전트가 지금 쓰고 있는 데스크톱 앱(Claude·Codex·Antigravity)의 정기 실행에 "`dreaming の手順で夜間の整理をして`"('dreaming 절차로 밤 정리를 해')를 평일(월~금) 17:00에 실행하도록 만듭니다. 앱을 연 채로, PC를 깨워 두어야 합니다. 자세한 내용은 [docs/scheduling.md](docs/scheduling.md)를 보세요. CLI와 Cursor에서는 "記憶を整理して"('기억을 정리해 줘')라고 부탁하면 그 자리에서 실행됩니다.
 
 ## 여러 PC에서 사용하기(원장)
 
