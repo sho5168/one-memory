@@ -159,7 +159,7 @@ class Shape(unittest.TestCase):
 
     def test_how_to_read_explains_the_loop(self):
         body = text('README.md')
-        for word in ('話した', '日記ログ', '夜の整理', '次の会話の前提', '架空', '出どころ'):
+        for word in ('話した', '日記ログ', '記憶整理', '次の会話の前提', '架空', '出どころ'):
             self.assertIn(word, body)
 
     def test_fictional_and_clean(self):

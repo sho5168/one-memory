@@ -44,6 +44,6 @@ text{fill:var(--fg)}
 <text class="c b" x="805" y="192" font-size="20">夜：1台だけ合流</text>
 <text class="c m" x="805" y="218" font-size="15">ledger_fold.py</text>
 <text class="c m" x="805" y="240" font-size="15">decisions.md と diary/ へ</text>
-<text class="c m" x="805" y="262" font-size="15">（夜間の整理が行う）</text>
+<text class="c m" x="805" y="262" font-size="15">（記憶整理が行う）</text>
 <text class="c m" x="480" y="440" font-size="15">定期実行は1台にだけ設定する。合流前の行も、読む・索引・拾い直しは対象にする。</text>
 </svg>

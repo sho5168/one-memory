@@ -356,7 +356,7 @@ def preference_line(folder_name):
 
 
 def make_boot_file(vault, out):
-    """初回設定の直後に .agent/boot.md を作る（既にある手書きの版は上書きしない。夜間の整理は更新だけ）。失敗しても設定は止めない。"""
+    """初回設定の直後に .agent/boot.md を作る（既にある手書きの版は上書きしない。記憶整理は更新だけ）。失敗しても設定は止めない。"""
     try:
         import memory_boot
         path = vault_names.agent_path(vault, 'boot.md')
@@ -458,11 +458,11 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
     if not skipped:
         make_boot_file(vault, out)
     if ledger and not dry_run:
-        out('台帳モード: この端末の名前は「%s」です（設定の device か環境変数 WORK_AGENT_DEVICE で変えられます）。夜間の整理は1台だけに設定してください' % work_config.device())
+        out('台帳モード: この端末の名前は「%s」です（設定の device か環境変数 WORK_AGENT_DEVICE で変えられます）。記憶整理は1台だけに設定してください' % work_config.device())
     out('')
     out('初回設定が終わりました。記憶フォルダ: %s' % vault)
     print_preference(out, vault.name)
-    out('次は、エージェントに「設定を始める」と話しかけると、記憶の自動読み込みや夜間の整理（ドリーミング）の設定を案内します（setup 手順書）。')
+    out('次は、エージェントに「設定を始める」と話しかけると、記憶の自動読み込みや記憶整理（dreaming）の設定を案内します（setup 手順書）。')
     return vault
 
 

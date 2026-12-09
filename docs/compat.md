@@ -6,6 +6,7 @@
 |---|---|---|---|
 | 旧名の設定ファイル `設定.md`（`settings.md` が先、無ければ読む） | `scripts/vault_names.py`（`SETTINGS_NAMES`）・`vault_settings.py`・`setup.py`（あれば設定ファイルを作らない）、`skills/memory-conventions` | 0.1.0（最初から） | 未定（移行の道具へ移したあと。`settings.md` へ名前を変える段として） |
 | 設定ファイルの旧い見出し「AI利用の分類」（「ログの分類」が無いときだけ） | `scripts/usage_categories.py`（`LEGACY_HEADINGS`） | 0.9.0（推測。0.3.0 の追加時からの可能性） | 未定（移行の道具へ移したあと） |
+| 旧い表示名「夜間の整理」（0.21.0 で「記憶整理」に改名）を読む: 旧い依頼文 `dreaming の手順で夜間の整理をして` で始まる会話を、自動の実行として扱う（要約しない）。設定の欄 `夜間の整理：` を `記憶整理：` と同じ意味で読む。雛形の差し込み口は、新しい欄が無ければ旧い欄の次に足す | `skills/dreaming/SKILL.md`・`skills/setup/SKILL.md`・`docs/scheduling.md`・`scripts/memory_extension.py`（外側のプラグイン側の差し込み）・`scripts/usage_categories.py` が読む日記の行の目印 | 0.21.0 | 未定（旧い依頼文で登録した定期実行・旧い欄の設定ファイルが残らなくなってから。0.22.0 より前には外さない） |
 | 旧いプラグイン名 `agent-memory-dreaming`（入っているとみなす・導入先の探索） | `scripts/plugin_identity.py`（`LEGACY`・`KNOWN`）・`doctor.py`・`work_host.py`・`setup.py`（`OLD_AUTOLOAD_DIR_NAMES`） | 0.9.0 | 未定（旧名の利用者がいなくなってから） |
 | 旧名の導入先でも起動役が探す | `scripts/boot_launcher.py`（`OLD_NAME`） | 0.5.0 | 未定（旧い方式の登録 `--claude-autoload` をやめるときに一緒に） |
 | 旧い方式の自動読み込み（利用者の settings.json への登録）の取り外し・二重にならない判定 | `scripts/setup.py`（`--claude-autoload on/off`）・`boot_launcher.py`・`doctor.py` | 0.2.0 | 未定（利用者の登録が残っていないと分かってから） |
@@ -24,7 +25,7 @@
 | | 原本の横の要約カード | 案件の原本カード（`Source-Cards/`） |
 |---|---|---|
 | 置き場 | 原本の横の `<原本名>.<拡張子>.md`（例: `見積書.pdf.md`） | 案件フォルダの `Source-Cards/<資料ID>.md` |
-| 作り手 | 夜の整理（dreaming）が作る。枠（`type: source`・`file:`・`kind:`）つきの Markdown | `source_cards.py` が登録する。行は `- 用途:`・`- 原本:`（記憶フォルダからの相対パス）・`- 版:`・`- シート:` か `- ページ:`・`- SHA256:` |
+| 作り手 | 記憶整理（dreaming）が作る。枠（`type: source`・`file:`・`kind:`）つきの Markdown | `source_cards.py` が登録する。行は `- 用途:`・`- 原本:`（記憶フォルダからの相対パス）・`- 版:`・`- シート:` か `- ページ:`・`- SHA256:` |
 | 仕事 | 目次・検索が、md でない原本の中身を知るための要約（`vault_check` の `cards_*` が点検） | 頻用する設計 Excel・手順書 PDF の、指定シート・ページを開く前の確かめ（原本の SHA-256 が一致すれば `verified=true`。`recall_project.py search` が返す） |
 | 実装 | `scripts/memory_compile.py`・`vault_check.py`・`vault_frontmatter.py` | `scripts/source_cards.py`・`recall_project.py`・`checked_storage.py` |
 

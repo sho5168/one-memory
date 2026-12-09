@@ -1,4 +1,4 @@
-"""記憶フォルダの構造の点検（読み取り専用）。夜間の整理（dreaming）の「構造の点検」と、目次の作り直し（memory-index）の突き合わせの材料。
+"""記憶フォルダの構造の点検（読み取り専用）。記憶整理（dreaming）の「構造の点検」と、目次の作り直し（memory-index）の突き合わせの材料。
 
     python -X utf8 scripts/vault_check.py
     python -X utf8 scripts/vault_check.py --vault <記憶フォルダ> --max-lines 300 --days 31 --index-limit 40
@@ -22,9 +22,9 @@
 - index_lines: 目次の行数と、上限（--index-limit、既定40）を超えているか
 - review_open: 確認メモの「— 未解決」の行の数（矛盾・確認・提案・その他）
 - frontmatter_missing: テーマ別のファイル（README・目次・決定ログ・確認メモ・目標・日記・台帳・アーカイブを除く）のうち、冒頭の枠（種類と関係）が無いもののパス（最大 FRONTMATTER_LIMIT 件）。
-  夜間の整理が、本文を変えずに冒頭へ足す対象（ストレージが書き換えられないときは README の表の列で代える）。frontmatter_unknown_type は、種類が既定・設定の種類に無いもの（path・type）
+  記憶整理が、本文を変えずに冒頭へ足す対象（ストレージが書き換えられないときは README の表の列で代える）。frontmatter_unknown_type は、種類が既定・設定の種類に無いもの（path・type）
 - cards_missing: 要約カード（原本の横の「<原本の名前>.md」）の無い、md 以外の原本 [{path, size}]（テーマ別のフォルダの下。pdf・画像・表計算・Google の .gdoc/.gsheet/.gslides など。vault_frontmatter.ORIGINAL_EXTENSIONS）。
-  夜間の整理が、原本を読んでカードを書く対象。禁止語・設定の「記録しない作業フォルダ」「記録しない語」に当たる原本は入れない。最大 CARDS_LIMIT 件
+  記憶整理が、原本を読んでカードを書く対象。禁止語・設定の「記録しない作業フォルダ」「記録しない語」に当たる原本は入れない。最大 CARDS_LIMIT 件
 - cards_too_large: カードの無い原本のうち、上限（設定の「要約カードを作る原本の上限（MB）」。既定 20）を超えるもの [{path, size}]。cards_missing には入れない。カードは作らず、確認メモに「確認」として挙げる
 - cards_stale: 原本の更新日時がカードより新しいカード [{path（カード）, original}]。本文を消さずに更新する対象
 - cards_orphan: 原本が無くなったカード（種類が source か「<名前>.<拡張子>.md」）[{path, original}]。消さず、確認メモに「確認」として挙げる。枠の file が http(s) のリンクのものは入れない
@@ -409,7 +409,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     except Exception as error:   # 点検の追加項目。読めなくても、ほかの点検は続ける
         report['notes'].append('冒頭の枠（種類と関係）を点検できませんでした: %s' % error)
     # 他のパスの項目と同じく、禁止語を含むパス・種類は伏せる（出力に禁止語をそのまま出さない）。
-    # 伏せるのは禁止語を含むパスだけなので、含まないパスは今までどおり、夜間の整理（dreaming の冒頭の書き足し）がファイルを探すのに使える
+    # 伏せるのは禁止語を含むパスだけなので、含まないパスは今までどおり、記憶整理（dreaming の冒頭の書き足し）がファイルを探すのに使える
     if banned_words:
         missing_fm = [vault_settings.mask(path, banned_words) for path in missing_fm]
         unknown_fm = [dict(item, path=vault_settings.mask(item['path'], banned_words),
