@@ -2,6 +2,13 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.22.1
+
+- 見本の記憶フォルダの `work/README.md` から、職種の行を外した（初期インタビューで職種を聞かなくなったため）
+- `dreaming` の「書き忘れの拾い直し」から、Codex の記録漏れの確認（0.22.0 で足した分）を外した。Codex の記録漏れの確認の機能ごと、外側のプラグインから無くなったため
+- 試験 `tests/test_plugin_layout.py` の「入っていないスクリプト」の一覧から `news_freshness.py` を外した
+- 既存ユーザーへの影響: なし
+
 ## 0.22.0
 
 - `dreaming` の「書き忘れの拾い直し」に、Codex の記録漏れの確認を足した。外側のプラグイン（personal-work-agent など）の `scripts/chat_memory.py` と、`CODEX_HOME` の `work-followup-memory.json` があるときだけ行い、無ければ何も言わず飛ばす（one-memory だけでは何も変わらない）

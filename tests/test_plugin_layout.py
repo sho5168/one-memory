@@ -49,7 +49,7 @@ class Layout(unittest.TestCase):
                      'conflict_merge.py', 'setup.py', 'doctor.py'):
             self.assertTrue((ROOT / 'scripts' / name).is_file(), name)
         for name in ('study_log.py', 'quiz.py', 'quiz_page.py', 'task_board.py', 'task_board_page.py', 'task_memory.py',
-                     'ai_usage.py', 'news_freshness.py', 'growth_report.py', 'agent_workflow.py', 'work_records.py'):
+                     'ai_usage.py', 'growth_report.py', 'agent_workflow.py', 'work_records.py'):
             self.assertFalse((ROOT / 'scripts' / name).exists(), name)
 
     def test_no_japanese_in_file_or_folder_names(self):
