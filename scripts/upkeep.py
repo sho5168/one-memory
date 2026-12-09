@@ -210,17 +210,17 @@ def _starter_layout():
     """初回設定が作る記憶フォルダの中身（README・日記の例の日付を除く）。仮の空フォルダで予定だけ出す（何も書かない）。"""
     import re
     import tempfile
-    import setup
+    import starters
     with tempfile.TemporaryDirectory() as tmp:
-        created, _kept = setup.copy_starters(Path(tmp), dry_run=True)
+        created, _kept = starters.copy_starters(Path(tmp), dry_run=True)
     files = [c for c in created if not c.endswith('/') and '/' not in c]
     folders = [c for c in created if c.endswith('/')]
     return files, folders, [c for c in created if re.fullmatch(r'[^/]+/\d{4}-\d\d-\d\d\.md', c)]
 
 
 def _settings_headings():
-    import setup
-    text = setup._read_template('settings.md')
+    import starters
+    text = starters._read_template('settings.md')
     return [line[3:].strip() for line in text.splitlines() if line.startswith('## ')]
 
 

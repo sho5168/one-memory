@@ -2,6 +2,11 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.23.1
+
+- 内側の整理（動きの変更なし）。`memory_boot.py` の小さな文章の道具を `scripts/vault_text.py` に、`setup.py` の雛形を写す部分を `scripts/starters.py` に、0.2.0 より前の自動読み込みの登録を `scripts/legacy_autoload.py` に分けた。これまでの名前（`memory_boot.clip`・`setup.copy_starters`・`setup.enable_autoload` など）は元のファイルから、そのまま使える。使い方・出力・オプションは変わらない
+- 既存ユーザーへの影響: なし
+
 ## 0.23.0
 
 - 形を保つ部品（`upkeep`）を足した。更新のあとも、既存の利用者の設定・登録を、いまの既定の形に保つ（`docs/upkeep.md`）。規則は `scripts/upkeep_rules.py`（定期実行は記憶整理だけ）。`scripts/upkeep.py`（安全な自動の直し・`schedules`・`mark-seen`）と、`hook.py` の session-start の部品 `upkeep`（初回設定のあとだけ。安全な自動の直しを静かに行い、版が変わったときに1回だけ、旧い定期実行の見直しをエージェントに頼む）。止めるときは `~/.work-agent/config.json` に `{"upkeep": false}`

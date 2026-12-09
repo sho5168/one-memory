@@ -33,12 +33,12 @@ from stat import S_ISREG
 
 import file_lock
 import ledger
-import memory_boot
 import memory_hooks
 import vault_frontmatter
 import vault_graph
 import vault_names
 import vault_settings
+import vault_text
 import vault_tools
 
 VERSION = 3      # 3: meta（テーマ別ファイルの種類・関係。冒頭の枠から）を足した。2: files（行のあるファイルの更新時刻・大きさ）。古い版の索引は memory_recall.py が使わず、作り直す
@@ -264,14 +264,14 @@ def all_sources(scanned):
 
 
 def read(path):
-    return memory_boot.read_text(path)
+    return vault_text.read_text(path)
 
 
 def clean(text):
     if '](' in text:
-        text = memory_boot.LINK.sub(r'\1', text)
+        text = vault_text.LINK.sub(r'\1', text)
     if '<!--' in text:
-        text = memory_boot.COMMENT.sub('', text)
+        text = vault_text.COMMENT.sub('', text)
     return ' '.join(text.split())
 
 
@@ -289,12 +289,12 @@ def lines_of(kind, text):
         if kind == 'decisions' and not vault_tools.DATED.match(stripped):
             continue
         if stripped[0] == '|':
-            if memory_boot.TABLE_RULE.match(stripped):
+            if vault_text.TABLE_RULE.match(stripped):
                 if last_table:  # 区切り行の直前は表の見出し行
                     out.pop()
                 last_table = False
                 continue
-            body = memory_boot.table_pair(stripped)
+            body = vault_text.table_pair(stripped)
         else:
             if stripped[0] not in '-*+':
                 continue
@@ -333,7 +333,7 @@ def digest_parts(text, banned):
             if match:
                 body = clean(CHECKBOX.sub('', match.group(1)))
                 if len(body) >= MIN_ATOM_CHARS and not (banned and vault_settings.find_words(body, banned)):
-                    bullets.append(memory_boot.clip(body, 50))
+                    bullets.append(vault_text.clip(body, 50))
     if heading and banned and vault_settings.find_words(heading, banned):
         heading = ''
     return heading, bullets
@@ -363,7 +363,7 @@ def parse_source(src, banned):
     for body in lines_of(src.kind, text):
         if banned and vault_settings.find_words(body, banned):
             continue
-        clipped = memory_boot.clip(body, ATOM_CLIP)
+        clipped = vault_text.clip(body, ATOM_CLIP)
         key = line_key(src.kind, src.day, body)
         repl = ledger.replaced_ids(body) if '置換' in body else []
         items.append([clipped, key, repl] if (key or repl) else clipped)
@@ -491,7 +491,7 @@ def collect_atoms(vault, names, banned, today, scanned, reader):
             body = clean('%s %s' % (atom['date'], atom['text']) if atom['kind'] == 'decision' else atom['text'])
             if len(body) < MIN_ATOM_CHARS or (banned and vault_settings.find_words(body, banned)):
                 continue
-            last.append((_atom(atom['file'], memory_boot.clip(body, ATOM_CLIP), atom['date']), atom['id']))
+            last.append((_atom(atom['file'], vault_text.clip(body, ATOM_CLIP), atom['date']), atom['id']))
     # 残りの枠を、テーマ別の行に使う（更新の新しいファイルから）
     room = MAX_ATOMS - len(first) - len(last)
     chosen = {}
@@ -602,7 +602,7 @@ def digest_text(scanned, reader, banned):
         line = '- %s: %s' % (src.rel, heading or '（見出しなし）')
         if bullets:
             line += ' — ' + ' / '.join(bullets)
-        line = memory_boot.masked_clip(line, DIGEST_LINE, banned)   # ファイル名も含め、禁止語は切る前に伏せる
+        line = vault_text.masked_clip(line, DIGEST_LINE, banned)   # ファイル名も含め、禁止語は切る前に伏せる
         if size + len(line) + 1 > DIGEST_CAP:
             total = len(shown) + (len(theme) - number)   # 読めないファイルは、読まなかった分では数えない
             shown.append('- …ほか %d ファイル' % (total - len(shown)))

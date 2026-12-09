@@ -17,9 +17,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import legacy_autoload
 import memory_hooks
 import plugin_identity
-import setup
 import vault_format
 import vault_names
 import vault_settings
@@ -267,19 +267,19 @@ def hook_shell():
 
 
 def _unquote(text):
-    """setup.shell_quote で付けた二重引用符と、その中の \\ の打ち消しを外す。"""
+    """legacy_autoload.shell_quote で付けた二重引用符と、その中の \\ の打ち消しを外す。"""
     if len(text) >= 2 and text[0] == text[-1] == '"':
         return re.sub(r'\\(.)', r'\1', text[1:-1])
     return text
 
 
-_QUOTED = r'"(?:[^"\\$`\r\n]|\\[\\"$`])*"'   # setup.shell_quote の形（\ " $ ` は \ で打ち消してある）。シェルが展開・実行する文字を含まない
+_QUOTED = r'"(?:[^"\\$`\r\n]|\\[\\"$`])*"'   # legacy_autoload.shell_quote の形（\ " $ ` は \ で打ち消してある）。シェルが展開・実行する文字を含まない
 _WORD = re.compile(r'^(?:WORK_AGENT_ROOT=%s )?(?:%s|py -3|python3|python) -X utf8 %s 2>/dev/null$' % (_QUOTED, _QUOTED, _QUOTED))
 _PYTHON_NAME = re.compile(r'^(?:pythonw?[0-9.]*|py)(?:\.exe)?$', re.I)
 
 
 def expected_autoload_command(command):
-    """登録されたコマンドが、setup.autoload_command が作る形（「Python -X utf8 "boot.py" 2>/dev/null」を ' || ' でつなぎ、最後が true）そのものか。
+    """登録されたコマンドが、legacy_autoload.autoload_command が作る形（「Python -X utf8 "boot.py" 2>/dev/null」を ' || ' でつなぎ、最後が true）そのものか。
     Python の名前（python*・py）と起動用ファイル名（boot.py）も確かめる。ちがうものは、実行しない（シェルにも Python にも渡さない）。"""
     if not isinstance(command, str) or '\n' in command or '\r' in command:
         return False
@@ -339,8 +339,8 @@ def check_autoload(config_dir=None):
     """登録された自動読み込みのコマンド文字列そのものを調べる（Claude Code のとき）。登録が無ければ「未登録」で通す。登録されているのに動かないときは ✗。"""
     label = '会話の始めの自動読み込み（Claude Code）'
     try:
-        command = setup.registered_autoload_command(config_dir)
-    except setup.SetupError as error:
+        command = legacy_autoload.registered_autoload_command(config_dir)
+    except legacy_autoload.SetupError as error:
         return item('autoload', label, True, 'Claude の設定ファイルを読めないので確認できない（%s）' % error, required=False)
     if command is None:
         if (ROOT / 'hooks' / 'hooks.json').is_file():
