@@ -9,7 +9,7 @@
 | [settings.md](settings.md) | 呼び名・口調・実名・機密の扱いなどの設定 |
 | [GOAL.md](GOAL.md) | 目標の一覧（現在地と期限） |
 | [decisions.md](decisions.md) | 決定・好み・「覚えて」の1行（新しい順、[分野]つき） |
-| [review-notes.md](review-notes.md) | 夜間の整理で見つけた矛盾・確認（未解決を会話で聞く） |
+| [review-notes.md](review-notes.md) | 記憶整理で見つけた矛盾・確認（未解決を会話で聞く） |
 
 ## フォルダ
 | パス | 何が入っているか |

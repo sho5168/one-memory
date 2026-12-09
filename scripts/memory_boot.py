@@ -633,7 +633,7 @@ def main_cursor(host):
 
 
 def main_write_file(host):
-    """--write-file: 記憶フォルダの .agent/boot.md を作り直す（夜間の整理が使う）。結果を1行で表示する。"""
+    """--write-file: 記憶フォルダの .agent/boot.md を作り直す（記憶整理が使う）。結果を1行で表示する。"""
     try:
         vault = work_config.vault_path()
     except work_config.VaultNotConfigured:
