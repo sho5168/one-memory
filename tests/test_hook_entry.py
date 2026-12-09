@@ -29,6 +29,7 @@ import memory_compile  # noqa: E402
 import memory_hook  # noqa: E402
 import memory_hooks  # noqa: E402
 import memory_recall  # noqa: E402
+import upkeep  # noqa: E402
 
 # 前の版（0.18.0）の定義ファイル。イベントごとの部品が、新しい版でも1つも欠けていないことを確かめるために、そのまま埋め込む
 PREVIOUS_CLAUDE = r'''{
@@ -154,6 +155,8 @@ class Base(unittest.TestCase):
         shutil.copytree(str(SAMPLE), str(self.vault))
         self.assertTrue(memory_compile.compile_vault(self.vault, date(2026, 11, 28))['ok'])
         self.count = 0
+        with mock.patch.dict(os.environ, {'WORK_AGENT_CONFIG': str(self.base / 'none.json')}):
+            upkeep.write_seen()   # 更新のあとの見直しの案内（upkeep。試験は test_upkeep.py）は、ここでは出ない形にしておく
 
     def new_env(self, noisy_memory=False):
         """実際の ~/.claude に触れない、仮の HOME と設定フォルダ。noisy_memory は、Claude Code 自身のメモリに気になる点（目次の上限超過）がある状態。"""
@@ -340,10 +343,10 @@ class Components(Base):
         return json.loads(self.payload(**kw))
 
     def test_registered_components_in_order(self):
-        self.assertEqual(hook.registered('session-start', 'claude-code'), ['memory_boot', 'memory_hook:session-start'])
-        self.assertEqual(hook.registered('session-start', 'codex'), ['memory_boot'])
-        self.assertEqual(hook.registered('session-start', 'cursor'), ['memory_boot'])
-        self.assertEqual(hook.registered('session-start', 'antigravity'), ['memory_boot'])
+        self.assertEqual(hook.registered('session-start', 'claude-code'), ['memory_boot', 'upkeep', 'memory_hook:session-start'])
+        self.assertEqual(hook.registered('session-start', 'codex'), ['memory_boot', 'upkeep'])
+        self.assertEqual(hook.registered('session-start', 'cursor'), ['memory_boot', 'upkeep'])
+        self.assertEqual(hook.registered('session-start', 'antigravity'), ['memory_boot', 'upkeep'])
         self.assertEqual(hook.registered('prompt', 'claude-code'), ['memory_recall'])
         self.assertEqual(hook.registered('prompt', 'codex'), ['memory_recall'])
         self.assertEqual(hook.registered('session-end', 'claude-code'), ['memory_hook:session-end'])
@@ -430,7 +433,7 @@ class ExtensionComponents(Base):
             'not a component', {'run': 'nope'}])
         p1, p2 = self.with_ext(**ext)
         with p1, p2, mock.patch.object(memory_boot, 'combined', return_value='BOOT'):
-            self.assertEqual(hook.registered('session-start', 'codex'), ['early', 'memory_boot', 'late', '<lambda>'])
+            self.assertEqual(hook.registered('session-start', 'codex'), ['early', 'memory_boot', 'upkeep', 'late', '<lambda>'])
             texts = hook.collect('session-start', 'codex', 'claude', {'hook_event_name': 'SessionStart'})
         self.assertEqual(texts, ['EARLY', 'BOOT', 'LATE'])
 

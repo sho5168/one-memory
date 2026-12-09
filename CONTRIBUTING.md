@@ -39,6 +39,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 - 版を上げるたびに、`CHANGELOG.md` に版の見出しを足し、`- 既存ユーザーへの影響:` の行を書く（`なし` / `自動で移行` / `操作が必要（…）`）。`tests/test_changelog.py` が点検します
 - 記憶フォルダの形式（ファイルの置き場・名前・書式）を変えるときは、`scripts/vault_format.py` の `FORMAT` を上げ、`scripts/migrate.py` に移行の段を足し、その前の版の見本（`tests/fixtures/vaults/`）が移行を通ることを確かめます（`docs/migrations.md`）。旧い形を読み続けるだけの互換は、まず段にできないか考え、足すなら `docs/compat.md` に書きます
+- 既定を変える・機能を外す・名前を変える変更は、`scripts/upkeep_rules.py` に規則を足す（定期実行の名前・時刻・依頼文、設定の欄の名前、外した機能の定期実行）。更新のあとも、既存の利用者の登録・設定が、いまの既定の形に保たれる。足さないと `tests/test_upkeep.py` が落ちる。利用者が自分で変えたものは直さない（`docs/upkeep.md`）。既定を変えたら、`upkeep_rules.py` を直したあと `python -X utf8 scripts/upkeep.py defaults --write` で、この版の既定の形（手本。`docs/defaults.md`）を作り直す（手で直さない。このリポジトリは生成物なので、直すのは personal-work-agent 側）
 - 版は `.claude-plugin/plugin.json` が正本で、ほかの定義ファイルの版と揃えます（personal-work-agent の `export/one-memory/overlay/` の中で上げます）
 
 ## このリポジトリは生成物です（直さない）

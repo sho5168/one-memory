@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 import vault_format
+import upkeep_rules
 import vault_names
 import vault_tools
 import work_config
@@ -174,6 +175,44 @@ def _theme_keys_apply(vault):
         vault_tools.write_doc(path, new)   # 改行はそのまま（text に \r\n があれば残る）
 
 
+def rename_settings_labels(text):
+    """設定ファイルの本文で、プラグインが書いた旧い欄の名前（upkeep_rules.SETTINGS_RULES）を、いまの名前に直した本文を返す。
+    直す必要が無いときは None。欄の値・ほかの行・行末（\\r\\n も）は変えない。新しい名前の行がすでにあるときは直さない（二重にしない）。"""
+    lines = text.split('\n')
+    bodies = [_split_eol(line)[0].lstrip('\ufeff') for line in lines]
+    changed = False
+    for rule in upkeep_rules.SETTINGS_RULES:
+        unless = rule.get('unless_present')
+        if unless and any(body.startswith(unless) for body in bodies):
+            continue
+        for index, body in enumerate(bodies):
+            if rule['kind'] == 'line-prefix' and body.startswith(rule['old']):
+                bodies[index] = rule['new'] + body[len(rule['old']):]
+            elif rule['kind'] == 'line' and body == rule['old']:
+                bodies[index] = rule['new']
+            else:
+                continue
+            eol = _split_eol(lines[index])[1]
+            bom = '\ufeff' if lines[index].startswith('\ufeff') else ''
+            lines[index] = bom + bodies[index] + eol
+            changed = True
+    return '\n'.join(lines) if changed else None
+
+
+def _labels_needed(vault):
+    path, text = _read_settings(vault)
+    return path is not None and rename_settings_labels(text) is not None
+
+
+def _labels_apply(vault):
+    path, text = _read_settings(vault)
+    if path is None:
+        return
+    new = rename_settings_labels(text)
+    if new is not None:
+        vault_tools.write_doc(path, new)
+
+
 # 古い順。新しい段は末尾へ足す（docs/migrations.md）。
 MIGRATIONS = [
     Step('0001-format-marker', None, 1, False,
@@ -182,6 +221,9 @@ MIGRATIONS = [
     Step('0002-theme-keys', 1, 1, False,
          '設定ファイルの「テーマ別フォルダの構成」の表に、決まった名前の「キー」の列を足します（ほかの文字は変えません）',
          _theme_keys_files, _theme_keys_apply, needed=_theme_keys_needed),
+    Step('0003-schedule-labels', 1, 1, False,
+         '設定ファイルの旧い欄の名前（夜間の整理：・AI利用の分類の見出し）を、いまの名前（記憶整理：・ログの分類）に直します（欄の値は変えません。規則は scripts/upkeep_rules.py）',
+         _theme_keys_files, _labels_apply, needed=_labels_needed),
 ]
 
 

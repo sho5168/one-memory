@@ -2,6 +2,14 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.23.0
+
+- 形を保つ部品（`upkeep`）を足した。更新のあとも、既存の利用者の設定・登録を、いまの既定の形に保つ（`docs/upkeep.md`）。規則は `scripts/upkeep_rules.py`（定期実行は記憶整理だけ）。`scripts/upkeep.py`（安全な自動の直し・`schedules`・`mark-seen`）と、`hook.py` の session-start の部品 `upkeep`（初回設定のあとだけ。安全な自動の直しを静かに行い、版が変わったときに1回だけ、旧い定期実行の見直しをエージェントに頼む）。止めるときは `~/.work-agent/config.json` に `{"upkeep": false}`
+- 手本 `docs/defaults.md`（この版の既定の形: 版・記憶フォルダの形・設定の見出し・定期実行の既定・旧い形）を足した。`upkeep.py defaults [--write]` が作る生成物で、`tests/test_upkeep.py` が違いを見つける。更新のあとの見直しは、この手本と見比べる
+- 移行の段 `0003-schedule-labels`（形式は 1 のまま。足すだけの段）: 設定ファイルの旧い欄の名前 `- 夜間の整理：` を `- 記憶整理：` に、旧い見出し `## AI利用の分類（ai-usage）` を `## ログの分類（log-categories）` に直す（欄の値は変えない。控えは `archive/migrations/`）
+- `docs/compat.md` の行に `（upkeep: <id>）` を付け、`tests/test_upkeep.py` が規則との食い違いを見つける。`docs/migrations.md`・`CONTRIBUTING.md` に追記した
+- 既存ユーザーへの影響: 自動で移行（設定ファイルの旧い欄の名前だけ。控えを取る）。更新後の最初のセッションで、エージェントが登録済みの記憶整理の旧い形を見直して、1回尋ねることがある（「はい」のあとだけ直す）
+
 ## 0.22.1
 
 - 見本の記憶フォルダの `work/README.md` から、職種の行を外した（初期インタビューで職種を聞かなくなったため）

@@ -27,6 +27,7 @@ import memory_boot  # noqa: E402
 import memory_compile  # noqa: E402
 import memory_recall  # noqa: E402
 import migrate  # noqa: E402
+import upkeep_rules  # noqa: E402
 import vault_check  # noqa: E402
 import vault_format  # noqa: E402
 import vault_tools  # noqa: E402
@@ -92,7 +93,7 @@ class UpgradeFromOldVersions(Base):
                 existing = [Path(p) for step in migrate.plan(self.vault) for p in step.files(self.vault) if Path(p).is_file()]
                 first = migrate.run(self.vault)
                 self.assertTrue(first['ok'], first)
-                self.assertEqual(first['applied'], ['0001-format-marker', '0002-theme-keys'])
+                self.assertEqual(first['applied'], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels'])
                 self.assertEqual(vault_format.read_format(self.vault), 1)
                 data = json.loads((self.vault / '.agent' / 'format.json').read_text(encoding='utf-8'))
                 self.assertEqual(data['format'], 1)
@@ -130,6 +131,9 @@ class UpgradeFromOldVersions(Base):
                             # 設定の表は「キー」の列が足される。元の行が、足された行の前半として残っていればよい
                             head = line.rstrip('|').rstrip()
                             line = next((r for r in remaining if r.startswith(head)), line)
+                        for rule in upkeep_rules.SETTINGS_RULES:   # 旧い欄の名前は、規則（upkeep_rules）のとおり新しい名前に直る。値は残る
+                            if rule['kind'] == 'line-prefix' and line.startswith(rule['old']) and line not in remaining:
+                                line = rule['new'] + line[len(rule['old']):]
                         self.assertIn(line, remaining, '%s の行が消えた: %s' % (relative, line))
                         remaining.remove(line)
 
@@ -147,7 +151,7 @@ class UpgradeFromOldVersions(Base):
     def test_dry_run_writes_nothing(self):
         self.copy_fixture(fixture_names()[0])
         report = migrate.run(self.vault, dry_run=True)
-        self.assertEqual([s['id'] for s in report['pending']], ['0001-format-marker', '0002-theme-keys'])
+        self.assertEqual([s['id'] for s in report['pending']], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels'])
         self.assertEqual(report['applied'], [])
         self.assertFalse((self.vault / '.agent').exists())
 
@@ -157,7 +161,7 @@ class UpgradeFromOldVersions(Base):
         done = subprocess.run([sys.executable, '-X', 'utf8', str(SCRIPTS / 'migrate.py'), '--vault', str(self.vault), '--json'],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr.decode('utf-8', 'replace'))
-        self.assertEqual(json.loads(done.stdout.decode('utf-8'))['applied'], ['0001-format-marker', '0002-theme-keys'])
+        self.assertEqual(json.loads(done.stdout.decode('utf-8'))['applied'], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels'])
 
 
 class NewerFormat(Base):
@@ -218,7 +222,7 @@ class Locking(Base):
         self.assertTrue(report['busy'])
         self.assertEqual(report['applied'], [])
         self.assertFalse((self.vault / '.agent' / 'format.json').exists())
-        self.assertEqual(migrate.run(self.vault)['applied'], ['0001-format-marker', '0002-theme-keys'])
+        self.assertEqual(migrate.run(self.vault)['applied'], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels'])
 
 
 class ConfirmSteps(Base):

@@ -1,0 +1,160 @@
+"""形を保つ部品（upkeep）の規則。データだけ（処理は scripts/upkeep.py と scripts/migrate.py）。標準ライブラリだけ（Python 3.9 互換）。
+
+プラグインの既定を変える・機能を外す・名前を変える変更をするときは、**ここに規則を足す**（docs/upkeep.md）。足さないと
+tests/test_upkeep.py が落ちる。更新のあとも、既存の利用者の登録・設定が、いまの既定の形に保たれる。
+
+- SCHEDULES: いまの既定の定期実行（docs/scheduling.md の表と同じでなければならない。試験が照らす）。old は、このプラグインがかつて作った旧い形
+  （旧い名前・旧い依頼文・旧い時刻）。**旧い形と一字一句同じときだけ**、直す案に出す。利用者が自分で変えたもの（名前・時刻・依頼文）は直さない。
+- REMOVED_SCHEDULES: かつて登録した定期実行のうち、機能ごと外したもの。残っていれば、消す案に出す。
+- SETTINGS_RULES: 記憶フォルダの設定ファイルで、プラグインが書いた旧い欄の名前を、いまの名前へ直す規則（移行の段 0003-schedule-labels が使う）。
+- CONFIG_REMOVED_KEYS: ~/.work-agent の設定ファイル（config.json）から外す、外した機能の項目。
+- NO_RULE: docs/compat.md に載る旧い形のうち、規則が要らないもの（利用者の文章・日記など）と、その理由。
+- アプリに登録された定期実行はスクリプトからは読めない。エージェントが、`python -X utf8 scripts/upkeep.py schedules` の一覧と見比べる。
+
+規則の id は docs/compat.md の行に `（upkeep: <id>, …）` と書いて結びつける（規則が要らない行は `（upkeep: なし）`）。
+"""
+
+# 同じ手順書の定期実行が2つ以上あるとき（時刻だけ違う場合を除く）は、重複として1つにする案を出す
+DUPLICATE_RULE = '同じ依頼文の定期実行が2つ以上ある（このプラグインが重ねて作ったもの）→ 1つにする案（消すほうは、利用者に選んでもらう）'
+
+# 利用者が変えたものは、直さない（名前・時刻・依頼文のどれも、旧い形と一字一句同じときだけ直す）
+LEAVE_RULE = '旧い形と一字一句同じでないもの（利用者が自分で変えた名前・時刻・依頼文）は、直さない・一覧にも入れない'
+
+PWA = 'personal-work-agent'
+ONE = 'one-memory'
+
+# kind: name（定期実行の名前）・request（依頼文）・time（時刻）。since: 今の形に変わった版（そのプラグインの版ではなく PWA の版）。
+SCHEDULES = [
+    {
+        'id': 'memory-tidy',
+        'plugins': (PWA, ONE),
+        'name': '記憶整理',
+        'time': '月〜金 17:00',
+        'request': 'dreaming の手順で記憶整理をして',
+        'old': [
+            {'kind': 'name', 'value': '夜間の整理', 'since': '0.29.0'},
+            {'kind': 'request', 'value': 'dreaming の手順で夜間の整理をして', 'since': '0.29.0'},
+        ],
+    },
+    {
+        'id': 'briefing',
+        'plugins': (PWA,),
+        'name': '今日の予定',
+        'time': '月〜金 9:00',
+        'request': 'briefing の手順で今日の予定を作って届けて',
+        'old': [],
+    },
+    {
+        'id': 'self-improve',
+        'plugins': (PWA,),
+        'name': 'エージェント自己改善',
+        'time': '月・水・金 10:00',
+        'request': 'self-improvement の手順でエージェント自己改善をして',
+        'old': [
+            {'kind': 'name', 'value': '自己改善の点検', 'since': '0.29.0'},
+            {'kind': 'request', 'value': 'self-improvement の手順で自己改善の点検をして', 'since': '0.29.0'},
+            {'kind': 'request', 'value': 'self-improvement の手順で週次の自己改善の点検をして', 'since': '0.29.0'},
+            {'kind': 'time', 'value': '毎週土曜 8:00', 'since': '0.29.0', 'note': '旧い既定。月・水・金 10:00 へ'},
+        ],
+    },
+    {
+        'id': 'mail',
+        'plugins': (PWA,),
+        'name': 'メールの確認',
+        'time': '毎日 9:15・12:00・18:00',
+        'request': 'mail-check の手順でメールを確認して',
+        'old': [],
+    },
+    {
+        'id': 'weekly-report',
+        'plugins': (PWA,),
+        'name': '週次活動レポート',
+        'time': '毎週金曜 16:15',
+        'request': 'ai-usage の手順で週次活動レポートを作って',
+        'old': [
+            {'kind': 'name', 'value': 'AI利用の図', 'since': '0.29.0'},
+            {'kind': 'request', 'value': 'ai-usage の手順で今週のAI利用の図を作って', 'since': '0.29.0'},
+            {'kind': 'time', 'value': '毎週日曜 20:00', 'since': '0.29.0', 'note': '旧い既定。毎週金曜 16:15 へ'},
+        ],
+    },
+    {
+        'id': 'monthly-report',
+        'plugins': (PWA,),
+        'name': '月次活動レポート',
+        'time': '毎月の最後の平日 16:30',
+        'request': 'ai-usage の手順で月次活動レポートを作って（今月の最後の平日だけ）',
+        'old': [
+            {'kind': 'name', 'value': 'AI利用の図', 'since': '0.29.0'},
+            {'kind': 'request', 'value': 'ai-usage の手順で今月のAI利用の図を作って（今月の最後の平日だけ）', 'since': '0.29.0'},
+        ],
+    },
+]
+
+# 機能ごと外した定期実行。request_equals は一字一句同じ依頼文、request_contains はその語を含む依頼文（承認済みの利用者の文面で作られたもの）
+REMOVED_SCHEDULES = [
+    {
+        'id': 'daily-check',
+        'plugins': (PWA,),
+        'names': ('日次点検', 'Daily record check'),
+        'time': '月〜金 16:45',
+        'request_equals': ('定期実行ガイドの日次点検に従い、チャットの記録漏れを確認して',),
+        'request_contains': (),
+        'removed': '0.31.0',
+        'action': 'delete',
+        'reason': '日次点検は記憶整理に統合され（0.30.0）、チャットの記録漏れの確認は外した（0.31.0）。動くのは日記の拾い直しだけで、記憶整理が同じことをする',
+    },
+    {
+        'id': 'task-completion-check',
+        'plugins': (PWA,),
+        'names': ('定期完了確認',),
+        'time': '',
+        'request_equals': (),
+        'request_contains': ('定期完了確認',),
+        'removed': '0.31.0',
+        'action': 'delete',
+        'reason': '定期のタスク完了確認は外した（手順が無い）。タスク管理は残り、朝の今日の予定に今日のタスクを渡す',
+    },
+]
+
+# 記憶フォルダの設定ファイルの旧い欄。kind: line-prefix（行の頭が old の行の頭を new にする。値は利用者のものなので変えない）
+# ・line（行が old と一字一句同じとき、new にする）。unless_present: 設定ファイルにこの頭の行がすでにあるときは直さない。
+SETTINGS_RULES = [
+    {
+        'id': 'settings-label-memory-tidy',
+        'kind': 'line-prefix',
+        'old': '- 夜間の整理：',
+        'new': '- 記憶整理：',
+        'unless_present': '- 記憶整理：',
+        'since': '0.29.0',
+    },
+    {
+        'id': 'settings-heading-log-categories',
+        'kind': 'line',
+        'old': '## AI利用の分類（ai-usage）',
+        'new': '## ログの分類（log-categories）',
+        'unless_present': '## ログの分類',
+        'since': '0.9.0',
+    },
+]
+
+# ~/.work-agent の設定ファイル（config.json）の最上位から外す項目。いまは無い
+# （外した機能の設定は、記憶フォルダの設定ファイルの欄か Codex の設定フォルダにあり、config.json には書かれていなかった）。
+CONFIG_REMOVED_KEYS = ()
+
+# docs/compat.md の行のうち、規則が要らないもの。id（compat の行の `upkeep: なし` と別に、理由を残す）: 理由
+NO_RULE = {
+    'diary-old-names': '日記のログの旧い名前の行は、利用者のデータ。書き換えない（数えない行として読み続ける）',
+    'removed-news': '設定に残ったニュースの欄は、読まないだけ。利用者の文章なので消さない',
+    'removed-domain-modules': '設定に残った表・職種の行は、読まないだけ。利用者の文章なので消さない',
+}
+
+
+def rule_ids():
+    """規則の id（compat の行の `upkeep:` が指してよい名前）。"""
+    ids = {s['id'] for s in SCHEDULES} | {s['id'] for s in REMOVED_SCHEDULES} | {r['id'] for r in SETTINGS_RULES} | set(NO_RULE)
+    return ids
+
+
+def for_plugin(items, plugin):
+    """plugins に plugin を含む項目だけ（plugins の無い項目は全部のプラグイン向け）。"""
+    return [i for i in items if 'plugins' not in i or plugin in i['plugins']]
