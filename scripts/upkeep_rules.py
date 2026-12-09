@@ -137,14 +137,15 @@ SETTINGS_RULES = [
     },
 ]
 
-# ~/.work-agent の設定ファイル（config.json）の最上位から外す項目。いまは無い
-# （外した機能の設定は、記憶フォルダの設定ファイルの欄か Codex の設定フォルダにあり、config.json には書かれていなかった）。
-CONFIG_REMOVED_KEYS = ()
+# ~/.work-agent の設定ファイル（config.json）の最上位から外す項目。calendar_url は、外したタスクの画面（0.34.0）の「予定を開く」リンクの上書きだった。
+# （paths の中の calendar_events は、最上位ではないので外さない。読まれないだけで害はない）
+CONFIG_REMOVED_KEYS = ('calendar_url',)
 
 # docs/compat.md の行のうち、規則が要らないもの。id（compat の行の `upkeep: なし` と別に、理由を残す）: 理由
 NO_RULE = {
     'diary-old-names': '日記のログの旧い名前の行は、利用者のデータ。書き換えない（数えない行として読み続ける）',
     'removed-news': '設定に残ったニュースの欄は、読まないだけ。利用者の文章なので消さない',
+    'removed-task-screen': 'タスクの画面は、規則の対象になる定期実行を持たなかった。設定の calendar_url は CONFIG_REMOVED_KEYS で外す。記憶フォルダの予定ファイルは、利用者のファイルなので消さない（読まないだけ）',
     'removed-domain-modules': '設定に残った表・職種の行は、読まないだけ。利用者の文章なので消さない',
 }
 

@@ -2,6 +2,11 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.23.2
+
+- personal-work-agent 0.34.0 を写した: 更新のあとの自動の直し（`upkeep`）が、設定ファイル（`~/.work-agent/config.json`）の最上位の `calendar_url`（personal-work-agent のタスク画面を外したときの項目）を、控えを取ってから外す規則（`scripts/upkeep_rules.py` の `CONFIG_REMOVED_KEYS`）を足した。one-memory は、この項目を書いたことがないので、通常は何も起きない
+- 既存ユーザーへの影響: なし
+
 ## 0.23.1
 
 - 内側の整理（動きの変更なし）。`memory_boot.py` の小さな文章の道具を `scripts/vault_text.py` に、`setup.py` の雛形を写す部分を `scripts/starters.py` に、0.2.0 より前の自動読み込みの登録を `scripts/legacy_autoload.py` に分けた。これまでの名前（`memory_boot.clip`・`setup.copy_starters`・`setup.enable_autoload` など）は元のファイルから、そのまま使える。使い方・出力・オプションは変わらない

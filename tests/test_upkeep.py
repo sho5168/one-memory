@@ -303,8 +303,8 @@ class ConfigKeys(Base):
             self.assertEqual(upkeep.fix_config()['removed'], [])
         self.assertEqual(self.config.read_text(encoding='utf-8'), '{ not json')
 
-    def test_there_are_no_removed_keys_yet(self):
-        self.assertEqual(tuple(upkeep_rules.CONFIG_REMOVED_KEYS), ())
+    def test_removed_keys_are_only_the_task_screen_calendar_url(self):
+        self.assertEqual(tuple(upkeep_rules.CONFIG_REMOVED_KEYS), ('calendar_url',))
 
 
 class Proposals(unittest.TestCase):

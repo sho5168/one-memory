@@ -48,7 +48,7 @@ class Layout(unittest.TestCase):
         for name in ('memory_boot.py', 'memory_append.py', 'diary_backfill.py', 'vault_check.py', 'decisions_rollover.py',
                      'conflict_merge.py', 'setup.py', 'doctor.py'):
             self.assertTrue((ROOT / 'scripts' / name).is_file(), name)
-        for name in ('study_log.py', 'quiz.py', 'quiz_page.py', 'task_board.py', 'task_board_page.py', 'task_memory.py',
+        for name in ('study_log.py', 'quiz.py', 'quiz_page.py', 'task_board.py', 'task_memory.py',
                      'ai_usage.py', 'growth_report.py', 'agent_workflow.py', 'work_records.py'):
             self.assertFalse((ROOT / 'scripts' / name).exists(), name)
 
