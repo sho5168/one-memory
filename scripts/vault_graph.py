@@ -15,6 +15,7 @@ from urllib.parse import unquote
 import vault_frontmatter
 import vault_names
 import vault_settings
+import vault_text
 
 GRAPH_VERSION = 1
 GRAPH_NAME = 'graph.json'
@@ -209,8 +210,7 @@ def map_text(graph, banned=None):
                 line += '\n  関係: ' + '、'.join(rels)
             blocks.append((None, line))
     out = list(head)
-    import memory_boot
-    size = sum(len(x) + 1 for x in out) + len(memory_boot.wrap_data('')) + 2     # 囲みの分を先に引く
+    size = sum(len(x) + 1 for x in out) + len(vault_text.wrap_data('')) + 2     # 囲みの分を先に引く
     total = sum(1 for h, _ in blocks if h is None)
     shown = 0
     reserve = 60
@@ -236,7 +236,6 @@ def map_text(graph, banned=None):
 
 def _frame_map(lines):
     """map.md の本文（題名・パスはファイルから読んだ内容）を、boot.md と同じデータの区切りで囲む。先頭の見出しと説明は囲みの外。"""
-    import memory_boot      # 区切りの文言を1か所にそろえる（循環を避けるため、ここで読む）
     head = lines[:HEAD_LINES]
     body = '\n'.join(lines[HEAD_LINES:])
-    return '\n'.join(head) + '\n\n' + memory_boot.wrap_data(body) + '\n'
+    return '\n'.join(head) + '\n\n' + vault_text.wrap_data(body) + '\n'

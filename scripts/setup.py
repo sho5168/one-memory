@@ -24,34 +24,29 @@
 import argparse
 import json
 import os
-import re
-import shutil
 import sys
 import tempfile
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
 import memory_hooks
-import plugin_identity
 import storage_roots
 import vault_format
 import vault_names
 import work_config
+# 旧い自動読み込み（0.2.0 より前の方式）は legacy_autoload.py へ移した。これまでの名前（setup.enable_autoload など）のまま使える
+from legacy_autoload import (AUTOLOAD_DIR_NAME, AUTOLOAD_FILE_NAME, LAUNCHER_SOURCE, OLD_AUTOLOAD_DIR_NAMES, _our_hooks,  # noqa: F401
+                             _read_settings, _remove_old_launcher, _write_settings, autoload_command, autoload_paths,
+                             autoload_status, claude_config_dir, disable_autoload, enable_autoload, is_autoload_command,
+                             plugin_findable_by_launcher, registered_autoload_command, shell_quote, usable_python)
+# 雛形を写す部分は starters.py へ移した。これまでの名前（setup.copy_starters など）のまま使えるように、ここから読み込み直している
+from starters import (DEFAULT_THEMES, LEDGER_TEMPLATE, SETTINGS_NAMES, STARTER_FILES, STARTER_FOLDERS, TEMPLATES, SetupError,  # noqa: F401
+                      _index_text, _read_template, _rename_text, copy_starters)
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATES = ROOT / 'templates'
 EXAMPLE_CONFIG = ROOT / 'examples' / 'config.example.json'
 
-# 記憶フォルダの直下に置く雛形（雛形の名前, 記憶フォルダでの名前）。設定ファイルは、旧名の 設定.md が既にあれば作らない。
-STARTER_FILES = [('index.md', 'index.md'), ('decisions.md', 'decisions.md'), ('review-notes.md', 'review-notes.md'),
-                 ('GOAL.md', 'GOAL.md'), ('settings.md', 'settings.md')]
-SETTINGS_NAMES = ('settings.md', '設定.md')
-
-# 記憶フォルダの中に作るフォルダ（templates/folders/<名前>/README.md が雛形）
-STARTER_FOLDERS = ('diary', 'profile', 'work', 'research', 'archive')
-DEFAULT_THEMES = vault_names.DEFAULT_THEME_FOLDERS
 VAULT_FOLDER_NAME = memory_hooks.get('VAULT_FOLDER_NAME') or 'AgentMemory'   # 外側のプラグインが決めてよい（memory_extension.VAULT_FOLDER_NAME）
-LEDGER_TEMPLATE = 'ledger'   # 台帳フォルダの README の雛形（フォルダの実名は設定の「台帳フォルダ」）
 
 
 def sync_roots(home=None, windows_drives=None):
@@ -96,10 +91,6 @@ def choose_vault_text(input_fn=input, out=print, home=None, work_pc=None):
             return answer
         out('場所が選ばれていません。番号かパスを入力してください。')
     raise SetupError('記憶フォルダの場所が決まりませんでした。場所を決めてから、もう一度実行してください（--vault PATH でも指定できます）')
-
-
-class SetupError(ValueError):
-    pass
 
 
 def ask(question, input_fn=input):
@@ -229,118 +220,6 @@ def write_connector_config(path, hint, host, assume_yes=False, overwrite=False, 
     data['vault_hint'] = hint
     save_config(path, data)
     return '%s: %s' % (action, path)
-
-
-def _read_template(template_name, names=None):
-    """雛形の本文。外側のプラグインが加工できる（memory_extension.starter_text）。改行はそのまま。"""
-    text = (TEMPLATES / template_name).read_bytes().decode('utf-8')
-    changed = memory_hooks.call('starter_text', template_name, text, names or vault_names.parse(''))
-    return changed if isinstance(changed, str) else text
-
-
-def _rename_text(text, names):
-    """雛形の本文の既定名を、設定の実名に置き換える（目次の雛形用）。"""
-    for default, key in (('review-notes.md', 'review'), ('decisions.md', 'decisions'), ('GOAL.md', 'goal'),
-                         ('index.md', 'index')):
-        text = text.replace(default, names[key])
-    text = text.replace('| diary/ |', '| %s/ |' % names['diary']).replace('| archive/ |', '| %s/ |' % names['archive'])
-    text = text.replace('へ archive/', 'へ %s/' % names['archive'])
-    return text
-
-
-def _index_text(names, custom):
-    text = _read_template('index.md', names)
-    if not custom:
-        return text
-    text = _rename_text(text, names)
-    if names['has_theme_table']:
-        rows = []
-        for line in text.splitlines():
-            if any(line.startswith('| %s/ |' % f) for f in STARTER_FOLDERS if f in DEFAULT_THEMES):
-                continue
-            rows.append(line)
-            if line.startswith('| %s/ |' % names['diary']):
-                for folder in names['themes']:
-                    rows.append('| %s/ | 設定の「テーマ別フォルダの構成」にあるフォルダ |' % folder)
-        text = '\n'.join(rows) + '\n'
-    return text
-
-
-def copy_starters(vault, names=None, dry_run=False, ledger=False):
-    """雛形を、無いときだけ記憶フォルダへ写す。(作ったもの, 既にあって残したもの) を返す。dry_run なら何も書かず、作る予定を返す。
-
-    記憶フォルダに設定ファイルがあれば、その「起点ファイルの実名」「テーマ別フォルダの構成」に従う（既定名のファイル・フォルダは作らない）。
-    ledger=True のときだけ、台帳フォルダ（と README）も作る。
-    """
-    names = names or vault_names.load(vault)
-    custom = names['settings_file'] is not None
-    created, kept = [], []
-
-    def write(target, text):
-        if not dry_run:
-            target.write_text(text, encoding='utf-8')
-
-    starters = [('index.md', names['index']), ('decisions.md', names['decisions']), ('review-notes.md', names['review']),
-                ('GOAL.md', names['goal']), ('settings.md', 'settings.md')]
-    for source_name, target_name in starters:
-        target = vault_names.inside(vault, target_name)
-        if source_name == 'settings.md' and names['settings_file'] is not None:
-            kept.append(names['settings_file'].name)
-            continue
-        if target.exists():
-            kept.append(target_name)
-            continue
-        if not dry_run:
-            target.parent.mkdir(parents=True, exist_ok=True)
-        if source_name == 'index.md':
-            write(target, _index_text(names, custom))
-        elif custom and source_name in ('decisions.md', 'review-notes.md', 'GOAL.md'):
-            write(target, _rename_text(_read_template(source_name, names), names))
-        elif not dry_run:
-            target.write_bytes(_read_template(source_name, names).encode('utf-8'))
-        created.append(target_name)
-    # フォルダ: (実名, 雛形のフォルダ名, 既存のフォルダにも README を足すか)
-    folders = [(names['diary'], 'diary'), (names['archive'], 'archive')]
-    folders += [(real, template) for real, template in (memory_hooks.call('starter_folders', names) or [])]   # 外側のプラグインが足すフォルダ
-    if names['has_theme_table']:
-        folders += [(f, f if f in DEFAULT_THEMES else None) for f in names['themes']]
-    else:
-        folders += [(f, f) for f in DEFAULT_THEMES]
-    if ledger:
-        folders.append((names['ledger'], LEDGER_TEMPLATE))
-    for real, template in folders:
-        target = vault_names.inside(vault, real)
-        if target.exists() and not target.is_dir():
-            raise SetupError('フォルダを作れません（同名のファイルがあります）: %s' % target)
-        is_new = not target.is_dir()
-        if is_new:
-            if not dry_run:
-                target.mkdir(parents=True, exist_ok=True)
-            created.append(real + '/')
-        source = TEMPLATES / 'folders' / template / 'README.md' if template else None
-        readme = target / 'README.md'
-        if source is None or not source.is_file():
-            continue
-        if custom and not is_new:
-            continue
-        if os.path.lexists(str(readme)):   # リンク（切れたものも）があれば、あるものとして書かない（リンク先へ書き出さない）
-            kept.append(real + '/README.md')
-        else:
-            if not dry_run:
-                shutil.copyfile(str(source), str(readme))
-            created.append(real + '/README.md')
-    diary = vault_names.inside(vault, names['diary'])
-    today = datetime.now().astimezone().date().isoformat()
-    example = diary / (today + '.md')
-    if os.path.lexists(str(example)):
-        kept.append('%s/%s.md' % (names['diary'], today))
-    elif not custom or not diary.is_dir():
-        text = _read_template('diary.md', names).replace('YYYY-MM-DD', today, 1)
-        if not dry_run:
-            diary.mkdir(parents=True, exist_ok=True)
-            example.write_text(text, encoding='utf-8')
-        created.append('%s/%s.md' % (names['diary'], today))
-    return created, kept
 
 
 def has_content(vault):
@@ -481,207 +360,6 @@ def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, inp
     out('記憶フォルダはコネクタ経由です（%s）。最初のファイル（.agent/boot.md を含む）は、setup 手順書がコネクタ経由で作ります。' % hint)
     print_preference(out, hint)
     return None
-
-
-# --- Claude Code: 会話の始めの自動読み込み（利用者の settings.json に登録する。任意） ---
-LAUNCHER_SOURCE = ROOT / 'scripts' / 'boot_launcher.py'
-AUTOLOAD_DIR_NAME = plugin_identity.name()                                  # 旧方式の登録先のフォルダ名（プラグインの名前）
-OLD_AUTOLOAD_DIR_NAMES = plugin_identity.LEGACY.get(AUTOLOAD_DIR_NAME, ())   # 旧名（one-memory の agent-memory-dreaming）。既存の登録を見分けて新しい名前に置き換える
-AUTOLOAD_FILE_NAME = 'boot.py'
-
-
-def claude_config_dir():
-    env = os.environ.get('CLAUDE_CONFIG_DIR')
-    return Path(env) if env else Path.home() / '.claude'
-
-
-def autoload_paths(config_dir=None):
-    base = Path(config_dir) if config_dir else claude_config_dir()
-    return base / 'settings.json', base / AUTOLOAD_DIR_NAME / AUTOLOAD_FILE_NAME
-
-
-def plugin_findable_by_launcher(config_dir=None, root=None):
-    """起動役（boot_launcher.py）が、このプラグインを自力で見つけられる場所か。
-    Claude のプラグインのキャッシュか、マーケットプレイスの下なら True。クローンやリンクで入れた（方法B など）ときは False。"""
-    base = (Path(config_dir) if config_dir else claude_config_dir()) / 'plugins'
-    target = Path(root or ROOT).resolve()
-    for sub in ('cache', 'marketplaces'):
-        try:
-            target.relative_to((base / sub).resolve())
-            return True
-        except ValueError:
-            continue
-    return False
-
-
-def usable_python(executable=None):
-    """フックに埋め込む Python の絶対パス（/ 区切り）。実在しない・Windows の Microsoft Store の「別名」（本物ではない）なら None。"""
-    exe = executable if executable is not None else sys.executable
-    if not exe:
-        return None
-    try:
-        path = Path(exe)
-        if not path.is_file():
-            return None
-    except OSError:
-        return None
-    lowered = str(path).replace('\\', '/').lower()
-    if '/windowsapps/' in lowered and 'pythonsoftwarefoundation' not in lowered:
-        return None
-    return path.as_posix()
-
-
-def shell_quote(text):
-    """bash の二重引用符の中で、そのままの文字として読まれるようにした文字列（\\ \" $ ` は \\ で打ち消す）。両端の " は付ける。"""
-    return '"%s"' % re.sub(r'([\\"$`])', r'\\\1', str(text))
-
-
-def autoload_command(script, root=None, python_exe=None):
-    """Windows（Git for Windows の bash）でも通るよう、区切りは / にして二重引用符で囲む（空白・日本語のフォルダ名でも通る）。
-    使う Python は、この設定を行っている Python の絶対パスを先頭に埋め込み、だめなら py -3・python3・python の順に試す
-    （`py` だけが入っている PC・Microsoft Store の別名だけがある PC でも、何も起きないまま終わらない）。
-    root を渡すと、起動役にプラグインの場所を環境変数 WORK_AGENT_ROOT で教える（キャッシュの外に入れたとき用）。"""
-    quoted = shell_quote(Path(script).as_posix())
-    prefix = 'WORK_AGENT_ROOT=%s ' % shell_quote(Path(root).as_posix()) if root else ''
-    interpreters = []
-    exe = usable_python(python_exe)
-    if exe:
-        interpreters.append(shell_quote(exe))
-    interpreters.extend(['python3', 'py -3', 'python'])
-    parts = ['%s%s -X utf8 %s 2>/dev/null' % (prefix, name, quoted) for name in interpreters]
-    return ' || '.join(parts + ['true'])
-
-
-def is_autoload_command(command):
-    text = str(command).replace('\\', '/')
-    return any(d + '/' + AUTOLOAD_FILE_NAME in text for d in (AUTOLOAD_DIR_NAME,) + tuple(OLD_AUTOLOAD_DIR_NAMES))
-
-
-def _remove_old_launcher(config_dir=None):
-    base = Path(config_dir) if config_dir else claude_config_dir()
-    for name in OLD_AUTOLOAD_DIR_NAMES:
-        old = base / name / AUTOLOAD_FILE_NAME
-        if old.is_file():
-            try:
-                old.unlink()
-                old.parent.rmdir()
-            except OSError:
-                pass
-
-
-def _read_settings(path):
-    if not path.exists():
-        return {}
-    try:
-        data = json.loads(path.read_text(encoding='utf-8-sig'))
-    except (OSError, ValueError) as error:
-        raise SetupError('Claude の設定ファイルを読めないので、触らずに止めました: %s（%s）' % (path, error))
-    if not isinstance(data, dict):
-        raise SetupError('Claude の設定ファイルの形が想定と違うので、触らずに止めました: %s' % path)
-    return data
-
-
-def _write_settings(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    backup = path.with_name(path.name + '.bak')
-    if path.exists() and not backup.exists():
-        shutil.copy2(str(path), str(backup))
-    tmp = path.with_name(path.name + '.tmp')
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    os.replace(str(tmp), str(path))
-
-
-def _our_hooks(groups):
-    """SessionStart のグループの中の、このプラグインのフック [(グループ, フック)]。"""
-    found = []
-    for group in groups:
-        if isinstance(group, dict) and isinstance(group.get('hooks'), list):
-            for hook in group['hooks']:
-                if isinstance(hook, dict) and is_autoload_command(hook.get('command', '')):
-                    found.append((group, hook))
-    return found
-
-
-def registered_autoload_command(config_dir=None):
-    """登録されているフックのコマンド文字列。登録が無ければ None。設定ファイルを読めないときは SetupError。"""
-    settings, _ = autoload_paths(config_dir)
-    data = _read_settings(settings)
-    hooks = data.get('hooks')
-    groups = hooks.get('SessionStart') if isinstance(hooks, dict) else None
-    found = _our_hooks(groups) if isinstance(groups, list) else []
-    return str(found[0][1].get('command', '')) if found else None
-
-
-def autoload_status(config_dir=None):
-    """登録されているか（True/False）。設定ファイルが読めないときは None。"""
-    settings, _ = autoload_paths(config_dir)
-    try:
-        data = _read_settings(settings)
-    except SetupError:
-        return None
-    hooks = data.get('hooks')
-    groups = hooks.get('SessionStart') if isinstance(hooks, dict) else None
-    return bool(isinstance(groups, list) and _our_hooks(groups))
-
-
-def enable_autoload(config_dir=None, out=print):
-    settings, script = autoload_paths(config_dir)
-    if not LAUNCHER_SOURCE.is_file():
-        raise SetupError('起動役が見つかりません: %s' % LAUNCHER_SOURCE)
-    data = _read_settings(settings)
-    hooks = data.setdefault('hooks', {})
-    if not isinstance(hooks, dict):
-        raise SetupError('Claude の設定ファイルの hooks の形が想定と違うので、触らずに止めました: %s' % settings)
-    groups = hooks.setdefault('SessionStart', [])
-    if not isinstance(groups, list):
-        raise SetupError('Claude の設定ファイルの hooks.SessionStart の形が想定と違うので、触らずに止めました: %s' % settings)
-    script.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(str(LAUNCHER_SOURCE), str(script))
-    command = autoload_command(script, None if plugin_findable_by_launcher(config_dir) else ROOT)
-    ours = _our_hooks(groups)
-    if ours:
-        for _, hook in ours:
-            hook['command'] = command
-            hook['type'] = 'command'
-            hook['timeout'] = 5
-        for group, hook in ours[1:]:  # 重複は1件にする
-            group['hooks'].remove(hook)
-        groups[:] = [g for g in groups if not (isinstance(g, dict) and g.get('hooks') == [])]
-    else:
-        groups.append({'hooks': [{'type': 'command', 'command': command, 'timeout': 5}]})
-    _write_settings(settings, data)
-    _remove_old_launcher(config_dir)
-    out('会話の始めに記憶フォルダの要点を自動で読み込む設定を登録しました（Claude Code。新しい会話から効きます）: %s' % settings)
-    return script
-
-
-def disable_autoload(config_dir=None, out=print):
-    settings, script = autoload_paths(config_dir)
-    removed = False
-    if settings.exists():
-        data = _read_settings(settings)
-        hooks = data.get('hooks')
-        groups = hooks.get('SessionStart') if isinstance(hooks, dict) else None
-        if isinstance(groups, list):
-            for group, hook in _our_hooks(groups):
-                group['hooks'].remove(hook)
-                removed = True
-            groups[:] = [g for g in groups if not (isinstance(g, dict) and g.get('hooks') == [])]
-            if not groups:
-                del hooks['SessionStart']
-            if not hooks:
-                del data['hooks']
-        if removed:
-            _write_settings(settings, data)
-    if script.is_file():
-        script.unlink()
-        try:
-            script.parent.rmdir()
-        except OSError:
-            pass
-    _remove_old_launcher(config_dir)
-    out('自動読み込みの登録を外しました: %s' % settings if removed else '自動読み込みは登録されていませんでした')
-    return removed
 
 
 def self_test():

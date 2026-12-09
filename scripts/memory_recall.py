@@ -21,6 +21,7 @@ import memory_compile
 import vault_graph
 import vault_names
 import vault_settings
+import vault_text
 import work_config
 
 LIMIT = 3
@@ -166,7 +167,7 @@ def related_line(vault, index, atoms, banned=None):
                 continue
             if vault_names.safe_inside(vault, *path.split('/')) is None or not os.path.isfile(os.path.join(str(vault), *path.split('/'))):
                 continue
-            parts.append('%s（%s）' % (memory_boot.clip(title, 30), label))
+            parts.append('%s（%s）' % (vault_text.clip(title, 30), label))
             if len(parts) >= NEIGHBORS:
                 break
         return RELATED_HEAD + '・'.join(parts) if parts else ''
@@ -178,7 +179,7 @@ def context_text(atoms, banned=None, related=''):
     """atom から注入する文章。全体で約 TOTAL_CAP 文字まで。空なら空文字。related は関連の1行（収まるときだけ足す）。"""
     lines, size = [], len(HEADER)
     for atom in atoms:
-        line = '- %s（%s）' % (memory_boot.clip(atom['text'], LINE_CAP), atom['file'])
+        line = '- %s（%s）' % (vault_text.clip(atom['text'], LINE_CAP), atom['file'])
         if banned:   # 念のため（recall が除いているはず）
             line = vault_settings.mask(line, banned)
         if lines and size + len(line) + 1 > TOTAL_CAP:
@@ -193,7 +194,7 @@ def context_text(atoms, banned=None, related=''):
         if size + len(related) + 1 <= TOTAL_CAP:
             lines.append(related)
     # 規則（見出し）は囲みの外、記憶フォルダから読んだ行（関連の行も）はデータの区切りで囲む。囲みの分は上限の外
-    return HEADER + '\n' + memory_boot.wrap_data('\n'.join(lines))
+    return HEADER + '\n' + vault_text.wrap_data('\n'.join(lines))
 
 
 def build_context(prompt):
