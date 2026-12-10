@@ -108,7 +108,7 @@ class PluginHook(unittest.TestCase):
             versions.add(json.loads((ROOT / relative).read_text(encoding='utf-8'))['version'])
         market = json.loads((ROOT / '.claude-plugin' / 'marketplace.json').read_text(encoding='utf-8'))
         versions.add(market['plugins'][0]['version'])
-        self.assertEqual(versions, {'0.24.8'})
+        self.assertEqual(versions, {'0.24.9'})
 
 
 if __name__ == '__main__':
