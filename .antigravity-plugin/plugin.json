@@ -2,7 +2,7 @@
   "name": "one-memory",
   "displayName": "One Memory",
   "description": "会話を記憶に変え、夜のあいだに育てる。決まったこと・好み・仕事の進め方を自分のフォルダに読み書きし、書き忘れを拾い直し、記憶整理で目次まで作り直す。「設定を始める」と話しかければ数分で使い始められる。Claude Code では、Claude 自身のメモリ（auto memory）の整理（dream）も同梱。",
-  "version": "0.24.12",
+  "version": "0.24.13",
   "author": {
     "name": "one-memory maintainers"
   },

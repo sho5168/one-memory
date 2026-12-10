@@ -2,6 +2,11 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.24.13
+
+- PWA 0.38.0 からの書き出し。one-memory に入るファイルは変わらない（PWA 側のスキル・スクリプトの直しは同梱しない）。`docs/defaults.md` の版だけが変わる
+- 既存ユーザーへの影響: なし
+
 ## 0.24.12
 
 - PWA 0.37.0 からの書き出し。同梱の `dream`（エージェント自身のメモリの整理）が Codex のメモリも対象にした（`scripts/claude_memory.py`・`memory_*.py`・`skills/dream/SKILL.md`）。one-memory の既定の定期実行（記憶整理）は変わらない。`docs/defaults.md` の版だけが変わる
