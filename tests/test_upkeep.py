@@ -141,7 +141,7 @@ class RulesAgreeWithDocs(unittest.TestCase):
     def test_compat_rows_are_tied_to_rules(self):
         """compat の「外した機能」の全行と、旧い名前・欄・依頼文を扱う行は、`（upkeep: <規則の id>）` で規則に結びつく。"""
         text = read('docs/compat.md')
-        keywords = re.compile('旧い表示名|旧い依頼文|旧い欄|旧い見出し|旧い名前|外した|改名')
+        keywords = re.compile('旧い既定の時刻|旧い表示名|旧い依頼文|旧い欄|旧い見出し|旧い名前|外した|改名')
         valid = upkeep_rules.rule_ids()
         tagged = set()
         required = []

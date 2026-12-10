@@ -64,20 +64,23 @@ SCHEDULES = [
         'id': 'mail',
         'plugins': (PWA,),
         'name': 'メールの確認',
-        'time': '毎日 9:15・12:00・18:00',
+        'time': '毎日 9:00・12:00・15:00・18:00',
         'request': 'mail-check の手順でメールを確認して',
-        'old': [],
+        'old': [
+            {'kind': 'time', 'value': '毎日 9:15・12:00・18:00', 'since': '0.35.5', 'note': '旧い既定。毎日 9:00・12:00・15:00・18:00 へ'},
+        ],
     },
     {
         'id': 'weekly-report',
         'plugins': (PWA,),
         'name': '週次活動レポート',
-        'time': '毎週金曜 16:15',
+        'time': '毎週金曜 16:30',
         'request': 'ai-usage の手順で週次活動レポートを作って',
         'old': [
             {'kind': 'name', 'value': 'AI利用の図', 'since': '0.29.0'},
             {'kind': 'request', 'value': 'ai-usage の手順で今週のAI利用の図を作って', 'since': '0.29.0'},
-            {'kind': 'time', 'value': '毎週日曜 20:00', 'since': '0.29.0', 'note': '旧い既定。毎週金曜 16:15 へ'},
+            {'kind': 'time', 'value': '毎週日曜 20:00', 'since': '0.29.0', 'note': '旧い既定。毎週金曜 16:30 へ'},
+            {'kind': 'time', 'value': '毎週金曜 16:15', 'since': '0.35.5', 'note': '旧い既定。毎週金曜 16:30 へ'},
         ],
     },
     {
