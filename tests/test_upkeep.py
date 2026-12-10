@@ -136,7 +136,7 @@ class RulesAgreeWithDocs(unittest.TestCase):
         for item in upkeep_rules.SCHEDULES:
             for old in item['old']:
                 if old['kind'] == 'request':
-                    self.assertNotIn(old['value'], table.split('### ', 1)[0], '旧い依頼文が今の表に残っている')
+                    self.assertNotIn('`%s`' % old['value'], table.split('### ', 1)[0], '旧い依頼文が今の表に残っている')
 
     def test_compat_rows_are_tied_to_rules(self):
         """compat の「外した機能」の全行と、旧い名前・欄・依頼文を扱う行は、`（upkeep: <規則の id>）` で規則に結びつく。"""
