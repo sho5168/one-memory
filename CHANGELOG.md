@@ -2,6 +2,11 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.24.14
+
+- PWA 0.40.0 からの書き出し。共有スクリプトに、外側のプラグインが「記憶フォルダの直下に、無いときだけ作るファイル」を足す差し込み口 `starter_files` と、移行の段 `0004-starter-files`（足すだけの段）を足した（`starters.py`・`migrate.py`・`memory_hooks.py`・`upkeep.py`・`upkeep_rules.py`、`docs/extension.md`・`docs/migrations.md`）。one-memory 単体には差し込みが無いので、作るファイルも、予定に出る段も無い（動きは変わらない）
+- 既存ユーザーへの影響: なし
+
 ## 0.24.13
 
 - PWA 0.38.0 からの書き出し。one-memory に入るファイルは変わらない（PWA 側のスキル・スクリプトの直しは同梱しない）。`docs/defaults.md` の版だけが変わる

@@ -254,6 +254,12 @@ def defaults_text(plugin=None):
               '| 旧い行 | いまの行 | 変えた版 |', '|---|---|---|']
     for rule in upkeep_rules.SETTINGS_RULES:
         lines.append('| %s | %s | %s |' % (_cell(rule['old']), _cell(rule['new']), rule['since']))
+    file_rules = upkeep_rules.for_plugin(upkeep_rules.VAULT_FILE_RULES, plugin)
+    if file_rules:
+        lines += ['', '無いときだけ作るファイル（移行の段 `0004-starter-files`。既にあるファイルには触らない・上書きしない）:', '',
+                  '| id | ファイル | 役割 | 中身 | 足した版 |', '|---|---|---|---|---|']
+        for rule in file_rules:
+            lines.append('| %s | %s | %s | %s | %s |' % (rule['id'], rule['file'], _cell(rule['role']), _cell(rule['content']), rule['since']))
     schedules = upkeep_rules.for_plugin(upkeep_rules.SCHEDULES, plugin)
     lines += ['', '## 定期実行の既定', '',
               '依頼文が同じなら、名前が利用者の言葉でも同じ定期実行とみなす（依頼文は後ろに宛先などが続いてよい）。', '',

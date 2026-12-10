@@ -11,6 +11,7 @@
 - doctor_items(host): doctor の点検項目のリスト
 - add_arguments(parser) / prepare_setup(args): setup.py の引数を足す・指定の検査と、設定を書く関数（config_file, out を受ける）を返す
 - starter_folders(names): setup.py が作るフォルダ [(実名, 雛形のフォルダ名)] を足す
+- starter_files(names): 記憶フォルダの直下に、無いときだけ作るファイル [(実名, 本文)]（setup.py と、定期の直し migrate.py の段 0004-starter-files）
 - starter_text(template_name, text, names): setup.py が写す雛形の本文を加工する
 - VAULT_FOLDER_NAME: setup.py が新しく作るときの既定のフォルダ名
 """

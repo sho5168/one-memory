@@ -66,6 +66,12 @@ def _index_text(names, custom):
     return text
 
 
+def extra_files(names):
+    """外側のプラグインが、直下に無いときだけ作るファイル [(実名, 本文)]（memory_extension.starter_files）。無い・壊れているときは空。"""
+    items = memory_hooks.call('starter_files', names) or []
+    return [(n, x) for n, x in items if isinstance(n, str) and n and isinstance(x, str)]
+
+
 def copy_starters(vault, names=None, dry_run=False, ledger=False):
     """雛形を、無いときだけ記憶フォルダへ写す。(作ったもの, 既にあって残したもの) を返す。dry_run なら何も書かず、作る予定を返す。
 
@@ -98,6 +104,15 @@ def copy_starters(vault, names=None, dry_run=False, ledger=False):
             write(target, _rename_text(_read_template(source_name, names), names))
         elif not dry_run:
             target.write_bytes(_read_template(source_name, names).encode('utf-8'))
+        created.append(target_name)
+    for target_name, text in extra_files(names):   # 外側のプラグインが足すファイル（例: 空のタスク一覧）。既にあれば上書きしない
+        target = vault_names.inside(vault, target_name)
+        if target.exists():
+            kept.append(target_name)
+            continue
+        if not dry_run:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(text.encode('utf-8'))
         created.append(target_name)
     # フォルダ: (実名, 雛形のフォルダ名, 既存のフォルダにも README を足すか)
     folders = [(names['diary'], 'diary'), (names['archive'], 'archive')]

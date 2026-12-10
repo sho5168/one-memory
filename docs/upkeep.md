@@ -51,6 +51,7 @@ python -X utf8 scripts/upkeep.py mark-seen        # いまの版を見た版と�
 |---|---|
 | 定期実行の名前・時刻・依頼文を変えた | `SCHEDULES` の現在の値（`docs/scheduling.md` の表と同じにする）を書き換え、前の値を `old` に足す（`kind` は name・request・time。`since` は変えた版） |
 | 定期実行の機能を外した | `REMOVED_SCHEDULES` に、旧い名前・依頼文・外した版を足す（`action` は `delete`） |
+| 記憶フォルダの直下に、無いときだけ作るファイルを足した（例: 空のタスク一覧） | `VAULT_FILE_RULES` に足す（移行の段 `0004-starter-files` が使う。中身は外側のプラグインの `memory_extension.starter_files`。既にあるファイルには触らない） |
 | 設定ファイルの欄・見出しの名前を変えた | `SETTINGS_RULES` に旧い行と新しい行を足す（移行の段 `0003-schedule-labels` が使う。値は変えない。新しい欄がすでにあれば直さない） |
 | `~/.work-agent/config.json` の項目を外した | `CONFIG_REMOVED_KEYS` にキーを足す |
 | 規則が要らない（利用者の文章・日記。読むだけで足りる） | `NO_RULE` に理由を足す |
