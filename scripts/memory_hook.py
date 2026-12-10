@@ -203,10 +203,31 @@ def is_hard(lines, nbytes):
     return lines > cm.INDEX_MAX_LINES or nbytes > cm.INDEX_MAX_BYTES
 
 
+HOST_LABELS = {'claude': 'Claude Code', 'codex': 'Codex'}
+
+
+def locate_for(event, host):
+    """hook を呼んだ入口（host）自身のメモリ。claude-code は locate()、codex は ~/.codex/memories（あれば）。
+    Cursor は組み込みのメモリを廃止、Antigravity の Knowledge は形が違う（あとの版）ので、いまは対象なし（None）。"""
+    if host == 'codex':
+        found = cm.codex_projects()
+        return dict(found[0]) if found else None
+    if host in (None, 'claude-code'):
+        return locate(event)
+    return None
+
+
 def findings(report):
     """案内に値する問題の [(重さ, 文)] と、実際に案内するかどうか。"""
     ix = report['index']
     items = []
+    if report.get('host') == 'codex':  # Codex のメモリは生成物。目次の上限・frontmatter・孤立は見ない。重複と大きすぎるものだけ
+        dups = [d for d in report['duplicates'] if d['kind'] == 'duplicate']
+        if dups:
+            items.append((3, '重複ファイル %d 組' % len(dups)))
+        if report['oversized']:
+            items.append((6, '大きすぎるファイル %d 件' % len(report['oversized'])))
+        return sorted(items), bool(items)
     if ix['over_limit']:
         items.append((0, '目次 MEMORY.md が上限超過（起動時に%s）' % mc.over_text(ix)))
     elif ix['near_limit']:
@@ -227,20 +248,25 @@ def findings(report):
     return sorted(items), notify
 
 
-def build_context(items, mode, pending):
+def build_context(items, mode, pending, host='claude'):
+    label = HOST_LABELS.get(host, host)
     total = len(items)
     top = '、'.join(text for _, text in items[:3])
     parts = []
     if pending:
         # 承認待ちの計画は、mode が auto でも必ず承認を取る（自動適用の指示は出さない）
         if total:
-            parts.append('[memory-dreaming] Claude Code のメモリに気になる点が %d 種類ある（%s）。' % (total, top))
+            parts.append('[memory-dreaming] %s のメモリに気になる点が %d 種類ある（%s）。' % (label, total, top))
         else:
             parts.append('[memory-dreaming]')
         parts.append('定期実行が作った承認待ちの計画がある（%s）。dream スキルで差分を見せ、承認を取る。承認なしでは適用しない。' % pending)
         return ' '.join(parts)[:MAX_CONTEXT_CHARS]
-    parts.append('[memory-dreaming] Claude Code のメモリに気になる点が %d 種類ある（%s）。' % (total, top))
-    if mode == 'auto':
+    parts.append('[memory-dreaming] %s のメモリに気になる点が %d 種類ある（%s）。' % (label, total, top))
+    if host == 'codex':
+        parts.append('Codex のメモリは Codex が作る生成物で、直しても上書きされうる。読むだけが基本。利用者の依頼を妨げず、区切りのよいところで一言'
+                     '「Codex のメモリを点検しましょうか」と尋ねる。承諾されたら dream スキルで点検から始め、適用は承認の印を付けて、毎回承認を取る'
+                     '（設定が auto でも）。断られたら、その会話では触れない。')
+    elif mode == 'auto':
         parts.append('設定は auto。いまの依頼が一段落したら、dream スキルの手順で点検し、安全な変更だけを適用する'
                      '（統合・目次の短縮・リンク切れの修正・frontmatter の補完。矛盾の解決はしない。控えと archive は必ず使う）。'
                      '終わったら3行で報告する。')
@@ -257,13 +283,13 @@ def emit(context):
     sys.stdout.write('\n')
 
 
-def session_start(event, now=None):
+def session_start(event, now=None, host='claude-code'):
     if not hooks_enabled():
         return
-    if not claim(event, 'session-start'):
-        return
-    found = locate(event)
+    found = locate_for(event, host)
     if found is None:
+        return
+    if not claim(event, 'session-start' if host in (None, 'claude-code') else 'session-start-' + host):
         return
     now = time.time() if now is None else now
     name, memory_dir = found['name'], found['memory_dir']
@@ -284,7 +310,7 @@ def session_start(event, now=None):
             items = [(0, '目次 MEMORY.md が上限超過（%d 行・%d バイト）' % (lines, nbytes))]
             notify = True
     elif not recent_check or hard:
-        report = mc.analyze(memory_dir, now=now)
+        report = mc.analyze(memory_dir, now=now, host=cm.host_of(found))
         items, notify = findings(report)
         evaluated = True
     if evaluated:
@@ -293,7 +319,7 @@ def session_start(event, now=None):
         except OSError:
             pass
     if notify or pending:
-        emit(build_context(items, cm.dream_mode(), pending))
+        emit(build_context(items, cm.dream_mode(), pending, cm.host_of(found)))
 
 
 def session_end(event, now=None):

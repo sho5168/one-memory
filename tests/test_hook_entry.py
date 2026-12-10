@@ -344,12 +344,14 @@ class Components(Base):
 
     def test_registered_components_in_order(self):
         self.assertEqual(hook.registered('session-start', 'claude-code'), ['memory_boot', 'upkeep', 'memory_hook:session-start'])
-        self.assertEqual(hook.registered('session-start', 'codex'), ['memory_boot', 'upkeep'])
+        self.assertEqual(hook.registered('session-start', 'codex'), ['memory_boot', 'upkeep', 'memory_hook:session-start'])
         self.assertEqual(hook.registered('session-start', 'cursor'), ['memory_boot', 'upkeep'])
         self.assertEqual(hook.registered('session-start', 'antigravity'), ['memory_boot', 'upkeep'])
         self.assertEqual(hook.registered('prompt', 'claude-code'), ['memory_recall'])
         self.assertEqual(hook.registered('prompt', 'codex'), ['memory_recall'])
         self.assertEqual(hook.registered('session-end', 'claude-code'), ['memory_hook:session-end'])
+        self.assertEqual(hook.registered('session-start', 'codex')[-1], 'memory_hook:session-start')   # Codex 自身のメモリの点検
+        self.assertNotIn('memory_hook:session-start', hook.registered('session-start', 'antigravity'))
         self.assertEqual(hook.registered('session-end', 'codex'), [])
         self.assertEqual(hook.registered('stop', 'codex'), [])
 
@@ -433,7 +435,7 @@ class ExtensionComponents(Base):
             'not a component', {'run': 'nope'}])
         p1, p2 = self.with_ext(**ext)
         with p1, p2, mock.patch.object(memory_boot, 'combined', return_value='BOOT'):
-            self.assertEqual(hook.registered('session-start', 'codex'), ['early', 'memory_boot', 'upkeep', 'late', '<lambda>'])
+            self.assertEqual(hook.registered('session-start', 'codex'), ['early', 'memory_boot', 'upkeep', 'memory_hook:session-start', 'late', '<lambda>'])
             texts = hook.collect('session-start', 'codex', 'claude', {'hook_event_name': 'SessionStart'})
         self.assertEqual(texts, ['EARLY', 'BOOT', 'LATE'])
 

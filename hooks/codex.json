@@ -1,5 +1,5 @@
 {
-  "description": "セッション開始で、記憶フォルダの要点と書く規則と出力形式の規則を入れる。依頼ごとに、関係しそうな記憶を最大3行だけ先回りで渡す（Codex 用。イベントごとに scripts/hook.py を1回呼ぶ。どの失敗でも会話を止めない）。",
+  "description": "セッション開始で、記憶フォルダの要点と書く規則と出力形式の規則を入れる。依頼ごとに、関係しそうな記憶を最大3行だけ先回りで渡す。あわせて、Codex 自身のメモリ（~/.codex/memories/）を読み取り専用で点検し、重複などがあるときだけ案内する（20時間に1回。止めるときは ~/.claude/memory-dreaming/settings.json に {\"hooks\": false}）（Codex 用。イベントごとに scripts/hook.py を1回呼ぶ。どの失敗でも会話を止めない）。",
   "hooks": {
     "SessionStart": [
       {

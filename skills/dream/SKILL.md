@@ -1,11 +1,11 @@
 ---
 name: dream
-description: Claude のメモリ整理。Claude Code 自身のメモリ（~/.claude/projects/ 以下のプロジェクトごとの memory フォルダの MEMORY.md とトピックファイル）を整理する手順。「メモリを整理して」「記憶を掃除して」「メモリを点検して」と言われたとき、または定期実行から呼ばれたときに使う。記憶フォルダの整理（one-memory の dreaming スキル）ではない。点検 → 計画 → 承認 → 適用。適用の前に必ず控えを取り、ファイルは消さず archive/ へ移す。
+description: エージェント自身のメモリの整理。Claude Code のメモリ（~/.claude/projects/ 以下のプロジェクトごとの memory フォルダの MEMORY.md とトピックファイル）と、Codex のメモリ（~/.codex/memories/）を整理する手順。「メモリを整理して」「記憶を掃除して」「メモリを点検して」と言われたとき、または定期実行から呼ばれたときに使う。記憶フォルダの整理（one-memory の dreaming スキル）ではない。点検 → 計画 → 承認 → 適用。適用の前に必ず控えを取り、ファイルは消さず archive/ へ移す。
 ---
 
-# dream — Claude Code のメモリを安全に整える
+# dream — エージェント自身のメモリを安全に整える
 
-対象は、Claude Code の組み込みメモリ（auto memory）。記憶フォルダ（one-memory など）は対象外。
+対象は、Claude Code の組み込みメモリ（auto memory）と、Codex のメモリ（`$CODEX_HOME` か `~/.codex` の下の `memories/`、無ければ `memories_v2/`）。記憶フォルダ（one-memory など）は対象外。ホストごとの違いは、下の「Codex のメモリのとき」。
 **数えるのは Python、判断は LLM。** 事実の数え上げ・差分・控え・適用はスクリプトに任せ、何を統合し何を残すかだけを自分で決める。
 
 ## 守ること
@@ -17,6 +17,19 @@ description: Claude のメモリ整理。Claude Code 自身のメモリ（~/.cla
 - 目次に書く説明や統合後の文章は、元の事実を落とさない。迷ったら残す
 
 スクリプトは、プラグインのフォルダの `scripts/` にある（Python 3.9 以上・標準ライブラリだけ）。以下の `<scripts>` はそのパス。
+
+## Codex のメモリのとき
+
+`claude_memory.py list` の3列目が `codex` の行（名前は `codex` か `codex-v2`）。手順は Claude Code のメモリと同じ（点検 → 計画 → 差分 → 承認 → 適用）。違うのは次の点だけ。
+
+- **Codex のメモリは Codex が作る生成物。** 公式の説明でも、手で直すことを主な手段にしないよう勧めている。直しても、Codex の次の整理（統合）で上書きされうる。だから**読むだけが基本**で、計画に入れるのは、重複・矛盾・古い記録・秘密らしい文字列のように、利用者が見て直したいと思ったものだけにする。消したい記憶は、Codex の `/m_drop <語>` を案内するほうが確実
+- **触らないもの。** `rollout_summaries/`（Codex が集めた根拠）・`skills/`・`raw_memories.md`・`memory_summary.md` は、読むだけ（`memory_apply.py` も拒否する）。整理できるのは `MEMORY.md`（`update_index`）と、そのほかの `.md`
+- **frontmatter と目次の上限は当てない。** 点検は Claude Code 用の決まり（name・description・type、200行・25KB）を Codex に当てず、重複・矛盾の候補・古い日付・大きさだけを見る
+- **`auto` モードでも、適用には承認の印が毎回要る。** `mode: auto` は Claude Code のメモリだけに効く。差分の先頭に `# host: codex` が出る。利用者の CLAUDE.md（`target: "user_claude_md"`）は Codex の計画では使えない
+- **Codex が動いているときは待つ。** Codex は会話が止まってから裏でメモリを書く。直近10分以内の更新があれば、これまでどおり適用を見送る
+- 控えは `~/.claude/memory-dreaming/backups/codex/<日時>/`。戻すときは、そこからコピーする
+- Codex のメモリを対象から外すには、`~/.claude/memory-dreaming/settings.json` に `{"codex": false}`
+- セッション開始時のフックは、Codex でも Claude Code と同じように動く（`hook.py` が入口ごとに、その入口自身のメモリを読み取り専用で点検する。20時間に1回。重複・大きすぎるファイルがあるときだけ案内。`{"hooks": false}` で止まる）。案内が出たら、一言尋ねて、承諾されたら上の手順で進める。Cursor は組み込みのメモリが無く、Antigravity の Knowledge は形が違うため、いまは対象外（フックは何もしない）
 
 ## 手順
 

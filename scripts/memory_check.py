@@ -99,11 +99,12 @@ def is_inside(memory_dir, rel):
         return False
 
 
-def analyze(memory_dir, today=None, now=None, claude_md=None):
+def analyze(memory_dir, today=None, now=None, claude_md=None, host='claude'):
     memory_dir = Path(memory_dir)
     now = time.time() if now is None else now
     today = today or datetime.fromtimestamp(now).date()
-    report = {'memory_dir': str(memory_dir), 'today': today.isoformat()}
+    report = {'memory_dir': str(memory_dir), 'today': today.isoformat(), 'host': host}
+    codex = host == 'codex'  # Codex のメモリは Codex が作る生成物。目次の上限・frontmatter の決まりは当てない
 
     index_path = memory_dir / cm.INDEX_NAME
     raw = index_path.read_bytes() if index_path.is_file() else b''
@@ -113,13 +114,13 @@ def analyze(memory_dir, today=None, now=None, claude_md=None):
     report['index'] = {
         'exists': index_path.is_file(), 'lines': len(lines), 'bytes': len(raw), 'entries': len(entries),
         'max_lines': cm.INDEX_MAX_LINES, 'max_bytes': cm.INDEX_MAX_BYTES,
-        'over_limit': len(lines) > cm.INDEX_MAX_LINES or len(raw) > cm.INDEX_MAX_BYTES,
-        'dropped_lines': dropped_lines(raw),
-        'dropped_bytes': max(len(raw) - cm.INDEX_MAX_BYTES, 0),
-        'near_limit': len(lines) > cm.INDEX_MAX_LINES * 0.8 or len(raw) > cm.INDEX_MAX_BYTES * 0.8,
+        'over_limit': not codex and (len(lines) > cm.INDEX_MAX_LINES or len(raw) > cm.INDEX_MAX_BYTES),
+        'dropped_lines': 0 if codex else dropped_lines(raw),
+        'dropped_bytes': 0 if codex else max(len(raw) - cm.INDEX_MAX_BYTES, 0),
+        'near_limit': not codex and (len(lines) > cm.INDEX_MAX_LINES * 0.8 or len(raw) > cm.INDEX_MAX_BYTES * 0.8),
     }
 
-    files = cm.topic_files(memory_dir)
+    files = cm.topic_files(memory_dir, host)
     linked = set()
     broken = []
     for e in entries:
@@ -133,10 +134,10 @@ def analyze(memory_dir, today=None, now=None, claude_md=None):
         if rel not in files and not (memory_dir / rel).is_file():
             broken.append({'line': e['line'], 'title': e['title'], 'target': e['target']})
     report['broken_links'] = broken
-    report['orphans'] = sorted(set(files) - linked)
+    report['orphans'] = [] if codex else sorted(set(files) - linked)  # Codex の目次は、リンクで並べる形とは限らない
 
     missing = []
-    for rel, info in files.items():
+    for rel, info in ({} if codex else files).items():
         front = info['frontmatter']
         if front is None:
             missing.append({'file': rel, 'problem': 'no_frontmatter'})
@@ -176,7 +177,7 @@ def analyze(memory_dir, today=None, now=None, claude_md=None):
     report['contradiction_candidates'] = sorted(contra, key=lambda x: -x['overlap'])[:20]
     contra = report['contradiction_candidates']
 
-    recent = cm.recently_modified(cm.all_files(memory_dir), now=now)
+    recent = cm.recently_modified(cm.all_files(memory_dir), now=now)  # Codex は裏で書くので、整理の対象外のファイルも含めて見る
     report['recently_modified'] = sorted(Path(p).relative_to(memory_dir).as_posix() for p in recent)
     report['active'] = bool(recent)
 
@@ -195,12 +196,17 @@ def analyze(memory_dir, today=None, now=None, claude_md=None):
 
 def render_text(r):
     ix = r['index']
-    out = ['メモリの点検: %s' % r['memory_dir'],
-           '- 目次 MEMORY.md: %d 行 / %d バイト / %d 項目（上限 %d 行・%dKB。超えた分は起動時に読まれない）%s' % (
-               ix['lines'], ix['bytes'], ix['entries'], ix['max_lines'], ix['max_bytes'] // 1024,
-               ' → 超過（%s）' % over_text(ix) if ix['over_limit']
-               else (' → 上限に近い' if ix['near_limit'] else '')),
-           '- トピックファイル: %d 件' % r['counts']['topic_files']]
+    codex = r.get('host') == 'codex'
+    out = ['メモリの点検: %s' % r['memory_dir']]
+    if codex:
+        out.append('- Codex のメモリ（Codex が作る生成物。手で直しても、次の整理で上書きされうる。読むだけが基本で、適用は承認が毎回要る）')
+        out.append('- 目次 MEMORY.md: %d 行 / %d バイト' % (ix['lines'], ix['bytes']))
+    else:
+        out.append('- 目次 MEMORY.md: %d 行 / %d バイト / %d 項目（上限 %d 行・%dKB。超えた分は起動時に読まれない）%s' % (
+            ix['lines'], ix['bytes'], ix['entries'], ix['max_lines'], ix['max_bytes'] // 1024,
+            ' → 超過（%s）' % over_text(ix) if ix['over_limit']
+            else (' → 上限に近い' if ix['near_limit'] else '')))
+    out.append('- トピックファイル: %d 件' % r['counts']['topic_files'])
     if not ix['exists']:
         out.append('- 目次 MEMORY.md が無い')
     for b in r['broken_links']:
@@ -230,8 +236,8 @@ def render_text(r):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Claude Code のメモリの点検（読み取り専用）')
-    ap.add_argument('--project', help='プロジェクト名（projects/ の下のフォルダ名）')
+    ap = argparse.ArgumentParser(description='Claude Code・Codex のメモリの点検（読み取り専用）')
+    ap.add_argument('--project', help='プロジェクト名（projects/ の下のフォルダ名。Codex は codex か codex-v2）')
     ap.add_argument('--memory-dir', help='メモリフォルダを直接指定')
     ap.add_argument('--json', action='store_true')
     args = ap.parse_args(argv)
@@ -240,7 +246,8 @@ def main(argv=None):
         if problem:
             print(problem, file=sys.stderr)
             return 2
-        targets = [{'name': Path(args.memory_dir).parent.name, 'memory_dir': Path(args.memory_dir)}]
+        found = cm.project_for_dir(args.memory_dir)
+        targets = [dict(found, memory_dir=Path(args.memory_dir))]
     elif args.project:
         p = cm.resolve_project(args.project)
         if not p:
@@ -251,13 +258,14 @@ def main(argv=None):
         targets = cm.projects()
     reports = []
     for t in targets:
-        r = analyze(t['memory_dir'], claude_md=cm.user_claude_md())
+        host = cm.host_of(t)
+        r = analyze(t['memory_dir'], claude_md=cm.user_claude_md() if host == 'claude' else None, host=host)
         r['project'] = t['name']
         reports.append(r)
     if args.json:
         print(json.dumps(reports, ensure_ascii=False, indent=2))
     elif not reports:
-        print('Claude Code のメモリが見つからない（%s）' % cm.config_dir())
+        print('Claude Code・Codex のメモリが見つからない（%s ・ %s）' % (cm.config_dir(), cm.codex_home()))
     else:
         print('\n\n'.join('[%s]\n%s' % (r['project'], render_text(r)) for r in reports))
     return 0

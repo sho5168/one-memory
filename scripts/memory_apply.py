@@ -23,7 +23,7 @@ base_hashes は `memory_apply.py snapshot` で取る。利用者の CLAUDE.md（
 
 承認の印: dry-run が出す印（差分の全文の sha256 の先頭16桁）を `--approval` に付けたときだけ適用する。
 利用者が見た差分と、これから書く差分が同じだと確かめるため。印が無い・違うときは拒否する。
-例外は、利用者が ~/.claude/memory-dreaming/settings.json に {"mode": "auto"} を書いたとき（印なしで適用できる）。
+例外は、利用者が ~/.claude/memory-dreaming/settings.json に {"mode": "auto"} を書いたとき（印なしで適用できる）。ただし auto でも、Codex のメモリ（host: codex）は印が毎回要る。
 """
 import argparse
 import contextlib
@@ -87,7 +87,7 @@ def check_inside(memory_dir, path):
         raise PlanError('メモリフォルダの外を指している: %s' % rel.as_posix())
 
 
-def safe_relative(memory_dir, rel):
+def safe_relative(memory_dir, rel, host='claude'):
     if not isinstance(rel, str) or not rel or '\\' in rel or rel.startswith('/') or ':' in rel:
         raise PlanError('不正なパス: %r' % (rel,))
     if CONTROL_CHARS.search(rel):
@@ -101,6 +101,8 @@ def safe_relative(memory_dir, rel):
         raise PlanError('archive/ へは直接書けない: %s' % rel)
     if not rel.endswith('.md'):
         raise PlanError('Markdown（.md）だけ扱う: %s' % rel)
+    if cm.is_protected(host, '/'.join(p.strip(' .') for p in parts)):
+        raise PlanError('Codex が作り直す・材料にするファイルは触らない（rollout_summaries/・skills/・raw_memories.md・memory_summary.md）: %s' % rel)
     if rel.casefold() == cm.INDEX_NAME.casefold():
         raise PlanError('MEMORY.md は update_index で書く（write_file / archive_file では触れない）')
     path = Path(memory_dir).joinpath(*parts)
@@ -119,7 +121,7 @@ def read_text_or_empty(path, label=None):
         raise PlanError('UTF-8 として読めないので触らない: %s' % (label or path.name))
 
 
-def build_changes(plan, memory_dir, today):
+def build_changes(plan, memory_dir, today, host='claude'):
     """計画を検証して、[{'kind','key','path','old','new', ...}] にする。何も書かない。"""
     memory_dir = Path(memory_dir)
     changes, seen, dests = [], set(), set()
@@ -134,11 +136,13 @@ def build_changes(plan, memory_dir, today):
             if kind == 'update_index':
                 key, path = cm.INDEX_NAME, memory_dir / cm.INDEX_NAME
             elif op.get('target') == 'user_claude_md':
+                if host != 'claude':
+                    raise PlanError('利用者の CLAUDE.md は、Claude Code のメモリの整理でだけ触る')
                 key, path = CLAUDE_MD_KEY, cm.user_claude_md()
                 if path.is_symlink():
                     raise PlanError('シンボリックリンクは扱わない: CLAUDE.md')
             else:
-                key, path = op.get('path'), safe_relative(memory_dir, op.get('path'))
+                key, path = op.get('path'), safe_relative(memory_dir, op.get('path'), host)
             if str(key).casefold() in seen:
                 raise PlanError('同じファイルを2回触っている: %s' % key)
             seen.add(str(key).casefold())
@@ -150,7 +154,7 @@ def build_changes(plan, memory_dir, today):
             rel = op.get('path')
             if isinstance(rel, str) and rel.casefold() == cm.INDEX_NAME.casefold():
                 raise PlanError('MEMORY.md は移せない')
-            path = safe_relative(memory_dir, rel)
+            path = safe_relative(memory_dir, rel, host)
             if not path.is_file():
                 raise PlanError('移すファイルが無い: %s' % rel)
             if rel.casefold() in seen:
@@ -173,11 +177,13 @@ def build_changes(plan, memory_dir, today):
     return changes
 
 
-def render_diff(changes, memory_dir, project=None):
+def render_diff(changes, memory_dir, project=None, host='claude'):
     memory_dir = Path(memory_dir)
     out = ['# memory_dir: %s' % memory_dir.resolve()]
     if project is not None:
         out.append('# backup project: %s' % project)
+    if host != 'claude':
+        out.append('# host: %s（%s）' % (host, 'Codex が作る生成物。手で直しても、Codex の次の整理で上書きされうる。適用は毎回承認が要る'))
     for c in changes:
         if c['kind'] == 'archive_file':
             out.append('# archive: %s -> %s' % (c['key'], Path(c['dest']).relative_to(memory_dir).as_posix()))
@@ -297,15 +303,9 @@ def run(plan, memory_dir=None, apply=False, idle_minutes=cm.RECENT_MINUTES, now=
     problem = cm.memory_dir_problem(memory_dir)
     if problem:
         raise PlanError(problem)
-    project = None
-    target = memory_dir.resolve()
-    for p in cm.projects():
-        try:
-            if Path(p['memory_dir']).resolve() == target:
-                project = p['name']
-                break
-        except (OSError, RuntimeError):
-            continue
+    found = cm.project_for_dir(memory_dir)
+    project = found['name'] if found else None
+    host = cm.host_of(found)
     if project is None:
         raise PlanError('メモリフォルダに対応するプロジェクトが見つからない: %s' % memory_dir)
     claimed = plan.get('project')
@@ -316,14 +316,15 @@ def run(plan, memory_dir=None, apply=False, idle_minutes=cm.RECENT_MINUTES, now=
     except memory_backup.ProjectNameError as e:
         raise PlanError(str(e))
     today = datetime.fromtimestamp(now).strftime('%Y-%m-%d')
-    changes = build_changes(plan, memory_dir, today)
-    body = render_diff(changes, memory_dir, project)
+    changes = build_changes(plan, memory_dir, today, host)
+    body = render_diff(changes, memory_dir, project, host)
     token = approval_token(body)
     result = {'status': 'dry-run', 'diff': body + '\n# approval: %s\n' % token, 'reason': None, 'backup': None,
               'approval': token}
     if not apply:
         return result
-    if cm.dream_mode() != 'auto' or approval:
+    # auto は Claude Code のメモリだけ。Codex の分は、印つきの承認が毎回要る
+    if cm.dream_mode() != 'auto' or host != 'claude' or approval:
         if not isinstance(approval, str) or not approval.strip():
             result.update(status='refused', reason='承認の印が無い。dry-run の「# approval: <印>」を利用者に見せて承認を得てから、--approval <印> を付けて適用する')
             return result
