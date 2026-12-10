@@ -213,6 +213,30 @@ def _labels_apply(vault):
         vault_tools.write_doc(path, new)
 
 
+def _starter_files_missing(vault):
+    """外側のプラグインが足すファイル（例: 空のタスク一覧）のうち、無いもの。無ければ空（one-memory 単体は常に空）。"""
+    import starters
+    names = vault_names.load(vault)
+    try:
+        return [n for n, _ in starters.extra_files(names) if not vault_names.inside(vault, n).exists()]
+    except ValueError:
+        return []   # 記憶フォルダの外を指すパスは、作らない
+
+
+def _starter_files_needed(vault):
+    return bool(_starter_files_missing(vault))
+
+
+def _starter_files_apply(vault):
+    import starters
+    names = vault_names.load(vault)
+    for name, text in starters.extra_files(names):
+        target = vault_names.inside(vault, name)
+        if not target.exists():   # 既にあるファイルには触らない
+            target.parent.mkdir(parents=True, exist_ok=True)
+            vault_tools.write_doc(target, text)
+
+
 # 古い順。新しい段は末尾へ足す（docs/migrations.md）。
 MIGRATIONS = [
     Step('0001-format-marker', None, 1, False,
@@ -224,6 +248,9 @@ MIGRATIONS = [
     Step('0003-schedule-labels', 1, 1, False,
          '設定ファイルの旧い欄の名前（夜間の整理：・AI利用の分類の見出し）を、いまの名前（記憶整理：・ログの分類）に直します（欄の値は変えません。規則は scripts/upkeep_rules.py）',
          _theme_keys_files, _labels_apply, needed=_labels_needed),
+    Step('0004-starter-files', 1, 1, False,
+         '外側のプラグインが足す、記憶フォルダ直下のファイル（例: 空のタスク一覧 tasks.md）を、無いときだけ作ります（既にあるファイルには触りません）',
+         lambda vault: [], _starter_files_apply, needed=_starter_files_needed),
 ]
 
 

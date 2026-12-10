@@ -25,6 +25,7 @@ one-memory の `scripts/` は、入れ子の外側のプラグイン（personal-
 | `add_arguments(parser)` | 引数を足す | `setup`（one-memory） | `setup.py` に引数を足す |
 | `prepare_setup(args)` | `(config_file, out)` を受ける関数か `None` を返す | `setup`（one-memory） | 引数の検査（`SetupError` で止める）と、設定ファイルへ書く処理。設定ファイルを書いたあとに呼ばれる |
 | `starter_folders(names)` | `[(実名, 雛形のフォルダ名)]` を返す | `setup`（one-memory） | 新しい記憶フォルダに作るフォルダを足す（雛形は `templates/folders/<雛形>/README.md`） |
+| `starter_files(names)` | `[(実名, 本文)]` を返す | `starters`（`setup`・移行の段 `0004-starter-files`） | 記憶フォルダの直下に、**無いときだけ**作るファイルを足す（既にあれば読まず・上書きしない）。新しい記憶フォルダの作成と、既存の記憶フォルダへの定期の直しの両方で使う。one-memory 単体は差し込みが無いので何も作らない |
 | `starter_text(template_name, text, names)` | 文字列を返す | `setup`（one-memory） | 写す雛形（`index.md`・`settings.md`・`diary.md` など）の本文を加工する |
 | `VAULT_FOLDER_NAME` | 文字列 | `setup`（one-memory） | 新しく作る記憶フォルダの既定の名前 |
 | `business_root(vault, names)` | 記憶フォルダからの相対フォルダ（`/` 区切り）か `None` を返す | `vault_names.business_folder`（`recall_project`・`source_cards`） | 案件・業務のフォルダを、外側の設定（例: `paths.business_root`）で決める。`None`（や絶対パス・`..` を含む値）なら、設定の表のキー `business` → ラベルの推定 → `work` の順で決まる。`vault` が `None`（記憶フォルダが未設定）のときも呼ばれる |

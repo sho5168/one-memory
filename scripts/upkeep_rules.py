@@ -9,6 +9,7 @@ tests/test_upkeep.py が落ちる。更新のあとも、既存の利用者の�
 - SETTINGS_RULES: 記憶フォルダの設定ファイルで、プラグインが書いた旧い欄の名前を、いまの名前へ直す規則（移行の段 0003-schedule-labels が使う）。
 - CONFIG_REMOVED_KEYS: ~/.work-agent の設定ファイル（config.json）から外す、外した機能の項目。
 - VAULT_FOLDER_NAME / LEGACY_VAULT_FOLDER_NAMES: 初回設定が**新しく**作る記憶フォルダの既定の名前と、旧い既定の名前。既にある記憶フォルダは、名前を変えない・動かさない（候補では、旧い名前のフォルダが既にあればそれを使う）。
+- VAULT_FILE_RULES: 記憶フォルダの直下に、無いときだけ作るファイル（移行の段 0004-starter-files が行う。既にあるファイルには触らない）。plugins に挙げたプラグインだけ。
 - NO_RULE: docs/compat.md に載る旧い形のうち、規則が要らないもの（利用者の文章・日記など）と、その理由。
 - アプリに登録された定期実行はスクリプトからは読めない。エージェントが、`python -X utf8 scripts/upkeep.py schedules` の一覧と見比べる。
 
@@ -159,6 +160,20 @@ SETTINGS_RULES = [
 # （paths の中の calendar_events は、最上位ではないので外さない。読まれないだけで害はない）
 CONFIG_REMOVED_KEYS = ('calendar_url',)
 
+# 記憶フォルダの直下に、無いときだけ作るファイル（初回設定と、更新のあとの自動の直しの両方。中身は外側のプラグインの差し込み memory_extension.starter_files）。
+# 既にあるファイル（利用者が書いたもの・名前を変えたもの）は、読みもしない・書き換えもしない。one-memory 単体には差し込みが無いので、何も作らない。
+VAULT_FILE_RULES = [
+    {
+        'id': 'task-list-created',
+        'plugins': (PWA,),
+        'file': 'tasks.md',
+        'role': 'タスク管理ファイル（設定の「起点ファイルの実名」で名前を変えてよい）',
+        'content': '空のタスク一覧（先頭の行が `<!-- task-memory:v1 -->` の形式と、短い説明）',
+        'since': '0.40.0',
+        'note': '朝の今日の予定が、無いファイルを読んで止まらないようにするため。設定の paths.task_list で別の置き場を決めている人には作らない',
+    },
+]
+
 # 初回設定が新しく作る記憶フォルダの名前（0.35.0 から。Sho の決定 2026-12-10）。旧い既定の名前（one-memory は AgentMemory、PWA は PersonalAgent。agent-memory は、手で付けた名前の例）
 # のフォルダが同じ場所に既にあれば、そのフォルダを使う。利用者が自分で付けた名前も、そのまま使う。名前を変える移行・直しの規則は無い。
 VAULT_FOLDER_NAME = 'Agent Memory'
@@ -176,7 +191,7 @@ NO_RULE = {
 
 def rule_ids():
     """規則の id（compat の行の `upkeep:` が指してよい名前）。"""
-    ids = {s['id'] for s in SCHEDULES} | {s['id'] for s in REMOVED_SCHEDULES} | {r['id'] for r in SETTINGS_RULES} | set(NO_RULE)
+    ids = {s['id'] for s in SCHEDULES} | {s['id'] for s in REMOVED_SCHEDULES} | {r['id'] for r in SETTINGS_RULES} | {r['id'] for r in VAULT_FILE_RULES} | set(NO_RULE)
     return ids
 
 
