@@ -93,7 +93,7 @@ def main(argv=None):
         if problem:
             print(problem, file=sys.stderr)
             return 2
-        project = args.project or memory.parent.name
+        project = args.project or (cm.project_for_dir(memory) or {}).get('name') or memory.parent.name
     else:
         p = cm.resolve_project(args.project or '')
         if not p:

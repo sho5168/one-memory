@@ -3,6 +3,9 @@
 - 設定フォルダ: 環境変数 CLAUDE_CONFIG_DIR、無ければ ~/.claude
 - メモリの場所: <設定フォルダ>/projects/<project>/memory/。settings.json の autoMemoryDirectory があればそれ
 - 目次: MEMORY.md（1行1件、トピックファイルへのリンク）。トピックファイルは Markdown（先頭に YAML の frontmatter があってもよい）
+- Codex（host: codex）: <CODEX_HOME か ~/.codex>/memories（無ければ memories_v2）。Codex が作る「生成された状態」で、
+  再生成で上書きされうる。frontmatter・目次の上限は Claude Code のものを当てない。rollout_summaries/・skills/・
+  raw_memories.md・memory_summary.md は Codex の材料・出力なので、整理の対象にしない（読むだけ）
 """
 import argparse
 import json
@@ -45,6 +48,40 @@ def auto_memory_override():
     return None
 
 
+def codex_home():
+    env = os.environ.get('CODEX_HOME')
+    if env:
+        return Path(os.path.expanduser(env))
+    return Path(os.path.expanduser('~')) / '.codex'
+
+
+# Codex の記憶フォルダの名前（CLI は memories/ があればそれを使い続け、無ければ memories_v2/）→ 点検・控えでの名前
+CODEX_DIRS = (('memories', 'codex'), ('memories_v2', 'codex-v2'))
+# Codex が自分で作り直す・材料にするもの。整理の対象にしない（フォルダ直下の名前）
+CODEX_PROTECTED_DIRS = ('rollout_summaries', 'skills')
+CODEX_PROTECTED_FILES = ('raw_memories.md', 'memory_summary.md')
+
+
+def codex_enabled():
+    """~/.claude/memory-dreaming/settings.json の {"codex": false} で、Codex のメモリを対象から外せる。"""
+    return read_settings(dream_settings_path()).get('codex') is not False
+
+
+def codex_projects():
+    root = codex_home()
+    found = []
+    if codex_enabled():
+        for dirname, name in CODEX_DIRS:
+            d = root / dirname
+            if d.is_dir():
+                found.append({'name': name, 'memory_dir': d, 'host': 'codex'})
+    return found
+
+
+def host_of(project):
+    return (project or {}).get('host', 'claude')
+
+
 def user_claude_md():
     return config_dir() / 'CLAUDE.md'
 
@@ -59,8 +96,8 @@ def dream_mode():
     return 'auto' if mode == 'auto' else 'propose'
 
 
-def projects():
-    """[{'name', 'memory_dir'}]。autoMemoryDirectory があれば、それ1つだけ。"""
+def claude_projects():
+    """Claude Code のプロジェクト [{'name', 'memory_dir'}]。autoMemoryDirectory があれば、それ1つだけ。"""
     override = auto_memory_override()
     if override is not None:
         return [{'name': 'custom', 'memory_dir': override}] if override.is_dir() else []
@@ -72,6 +109,37 @@ def projects():
             if memory.is_dir():
                 found.append({'name': p.name, 'memory_dir': memory})
     return found
+
+
+def projects():
+    """整理できるメモリフォルダ [{'name', 'memory_dir'(, 'host': 'codex')}]。Claude Code のあとに、あれば Codex の分が続く。"""
+    return claude_projects() + codex_projects()
+
+
+def project_for_dir(path):
+    """memory_dir（実体で突き合わせる）に対応する projects() の項目。無ければ None。"""
+    try:
+        target = Path(path).resolve()
+    except (OSError, RuntimeError):
+        return None
+    for p in projects():
+        cand = Path(p['memory_dir'])
+        if cand.is_symlink():
+            continue
+        try:
+            if cand.resolve() == target:
+                return p
+        except (OSError, RuntimeError):
+            continue
+    return None
+
+
+def is_protected(host, rel):
+    """host のメモリフォルダの中の rel（/ 区切りの相対パス）が、整理の対象にしないものか。"""
+    if host != 'codex':
+        return False
+    parts = [x.casefold() for x in rel.split('/')]
+    return parts[0] in CODEX_PROTECTED_DIRS or (len(parts) == 1 and parts[0] in CODEX_PROTECTED_FILES)
 
 
 def memory_dir_problem(path):
@@ -86,16 +154,9 @@ def memory_dir_problem(path):
         target = path.resolve()
     except (OSError, RuntimeError):
         return 'メモリフォルダを解決できない: %s' % path
-    for p in projects():
-        cand = Path(p['memory_dir'])
-        if cand.is_symlink():
-            continue
-        try:
-            if cand.resolve() == target:
-                return None
-        except (OSError, RuntimeError):
-            continue
-    return 'Claude Code のメモリフォルダではない（projects/<名前>/memory か autoMemoryDirectory だけ）: %s' % path
+    if project_for_dir(target) is not None:
+        return None
+    return 'Claude Code か Codex のメモリフォルダではない（projects/<名前>/memory・autoMemoryDirectory・Codex の memories/ だけ）: %s' % path
 
 
 def resolve_project(name):
@@ -181,13 +242,13 @@ def normalize_target(target):
     return target
 
 
-def topic_files(memory_dir):
-    """MEMORY.md と archive/ を除く *.md。{相対パス: 情報}。"""
+def topic_files(memory_dir, host='claude'):
+    """MEMORY.md と archive/ を除く *.md（host が codex なら、整理の対象にしないものも除く）。{相対パス: 情報}。"""
     memory_dir = Path(memory_dir)
     files = {}
     for path in sorted(memory_dir.rglob('*.md')):
         rel = path.relative_to(memory_dir).as_posix()
-        if rel == INDEX_NAME or rel.split('/')[0] == ARCHIVE_DIR:
+        if rel == INDEX_NAME or rel.split('/')[0] == ARCHIVE_DIR or is_protected(host, rel):
             continue
         try:
             raw = path.read_bytes()
@@ -218,14 +279,14 @@ def all_files(memory_dir):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Claude Code のメモリの場所を表示する')
+    ap = argparse.ArgumentParser(description='Claude Code と Codex のメモリの場所を表示する（名前<TAB>フォルダ<TAB>host）')
     ap.add_argument('what', nargs='?', default='list', choices=['list', 'mode'])
     args = ap.parse_args(argv)
     if args.what == 'mode':
         print(dream_mode())
         return 0
     for p in projects():
-        print('%s\t%s' % (p['name'], p['memory_dir']))
+        print('%s\t%s\t%s' % (p['name'], p['memory_dir'], host_of(p)))
     return 0
 
 

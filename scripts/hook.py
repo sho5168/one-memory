@@ -33,7 +33,8 @@ import memory_hooks
 EVENTS = ('session-start', 'prompt', 'session-end')
 HOOK_EVENT_NAMES = {'session-start': 'SessionStart', 'prompt': 'UserPromptSubmit', 'session-end': 'SessionEnd'}
 SEPARATOR = '\n\n'
-DREAM_HOST = 'claude-code'                     # Claude Code 自身のメモリを点検するのは、この入口だけ
+DREAM_HOST = 'claude-code'                     # セッション終了の時刻の記録をするのは、この入口だけ
+DREAM_START_HOSTS = ('claude-code', 'codex')   # 自分自身のメモリを点検する入口（Cursor は組み込みのメモリが無く、Antigravity の Knowledge は形が違うので、あとの版）
 DREAM_SOURCES = ('startup', 'resume')          # SessionStart の起動の種類。clear・compact では点検しない（これまでの matcher と同じ）
 # 部品を動かし始めてよい時間（秒）。超えたら、残りの部品は動かさない（フックの上限を超えないように）
 BUDGETS = {'session-start': 8.0, 'prompt': 4.0, 'session-end': 4.0}
@@ -91,13 +92,13 @@ def run_upkeep(ctx):
 
 
 def run_dream_start(ctx):
-    """Claude Code 自身のメモリの点検（memory_hook の session-start。claims で二重起動を防ぐ）。気になる点があるときだけ文を返す。"""
+    """入口（Claude Code・Codex）自身のメモリの点検（memory_hook の session-start。claims で二重起動を防ぐ）。気になる点があるときだけ文を返す。"""
     if not isinstance(ctx.payload, dict) or ctx.source not in (None,) + DREAM_SOURCES:
         return None
     import memory_hook
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
-        memory_hook.session_start(ctx.payload)
+        memory_hook.session_start(ctx.payload, host=ctx.host)
     text = buffer.getvalue().strip()
     if not text:
         return None
@@ -123,7 +124,7 @@ def run_recall(ctx):
 def builtin_components(event, host):
     if event == 'session-start':
         found = [Component('memory_boot', run_boot), Component('upkeep', run_upkeep)]
-        if host == DREAM_HOST:
+        if host in DREAM_START_HOSTS:
             found.append(Component('memory_hook:session-start', run_dream_start))
         return found
     if event == 'prompt':
