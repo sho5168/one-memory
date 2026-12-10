@@ -244,6 +244,9 @@ def defaults_text(plugin=None):
              '初回設定（`scripts/setup.py`）が、無いときだけ作る。名前は設定ファイルの「起点ファイルの実名」「テーマ別フォルダの構成」で変えてよい（変えたものは直さない）。', '',
              '- ファイル: ' + '・'.join(files),
              '- フォルダ（それぞれに README.md と、日記には日付の例のファイル）: ' + '・'.join(folders), '',
+             '## 新しく作る記憶フォルダの名前', '',
+             '- 初回設定が**新しく**作る記憶フォルダの既定の名前は `%s`' % upkeep_rules.VAULT_FOLDER_NAME,
+             '- 同じ場所に旧い名前（%s）のフォルダが既にあれば、そのフォルダを使う。既にある記憶フォルダの名前は、変えない・動かさない（直す規則は無い）' % '・'.join('`%s`' % n for n in upkeep_rules.LEGACY_VAULT_FOLDER_NAMES), '',
              '## 設定ファイルの欄・見出し', '',
              '設定ファイル（既定 `settings.md`）の、いまの見出し（`## `）:', '']
     lines += ['- %s' % h for h in _settings_headings()]

@@ -2,7 +2,7 @@
 
     python -X utf8 scripts/setup.py                       # 対話で行う（見つかった場所の一覧から、利用者が選ぶ）
     python -X utf8 scripts/setup.py --vault PATH --host claude-code --yes   # 対話なし
-    python -X utf8 scripts/setup.py --connector "Google Drive の AgentMemory/" --yes   # コネクタ経由の記憶フォルダを設定に書く
+    python -X utf8 scripts/setup.py --connector "Google Drive の Agent Memory/" --yes   # コネクタ経由の記憶フォルダを設定に書く
     python -X utf8 scripts/setup.py --vault PATH --dry-run   # 何も書かず、作る予定だけを表示する
     python -X utf8 scripts/setup.py --claude-autoload on    # （0.2.0 以降は何もしない。プラグインのフック hooks/hooks.json が読み込む）旧い方式（利用者の settings.json への登録）用
     python -X utf8 scripts/setup.py --claude-autoload off   # 旧い方式で登録したものを外す（やめるとき・移るとき）
@@ -31,6 +31,7 @@ from pathlib import Path
 
 import memory_hooks
 import storage_roots
+import upkeep_rules
 import vault_format
 import vault_names
 import work_config
@@ -46,12 +47,25 @@ from starters import (DEFAULT_THEMES, LEDGER_TEMPLATE, SETTINGS_NAMES, STARTER_F
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE_CONFIG = ROOT / 'examples' / 'config.example.json'
 
-VAULT_FOLDER_NAME = memory_hooks.get('VAULT_FOLDER_NAME') or 'AgentMemory'   # 外側のプラグインが決めてよい（memory_extension.VAULT_FOLDER_NAME）
+VAULT_FOLDER_NAME = memory_hooks.get('VAULT_FOLDER_NAME') or upkeep_rules.VAULT_FOLDER_NAME   # 新しく作るときの既定の名前（Agent Memory）。外側のプラグインが決めてよい（memory_extension.VAULT_FOLDER_NAME）
+LEGACY_FOLDER_NAMES = upkeep_rules.LEGACY_VAULT_FOLDER_NAMES   # 旧い既定の名前。同じ場所にあれば、そのフォルダを使う（名前を変えない）
 
 
 def sync_roots(home=None, windows_drives=None):
     """見つかった同期フォルダ [(ラベル, フォルダ)]。会社のものが先（storage_roots）。"""
     return [(item['label'], item['path']) for item in storage_roots.find_roots(home, windows_drives)]
+
+
+def existing_or_default(parent):
+    """parent の中の記憶フォルダの場所。すでに旧い既定の名前（AgentMemory・PersonalAgent）のフォルダがあればそれ（名前を変えない）、無ければ新しい既定の名前。"""
+    parent = Path(parent)
+    default = parent / VAULT_FOLDER_NAME
+    if default.exists():
+        return default
+    for name in LEGACY_FOLDER_NAMES:
+        if (parent / name).is_dir():
+            return parent / name
+    return default
 
 
 def vault_candidates(home=None, windows_drives=None, work_pc=None):
@@ -60,13 +74,13 @@ def vault_candidates(home=None, windows_drives=None, work_pc=None):
     home = Path(home) if home else Path.home()
     roots = storage_roots.find_roots(home, windows_drives)
     documents = home / 'Documents'
-    local = documents / VAULT_FOLDER_NAME if documents.is_dir() else home / VAULT_FOLDER_NAME
+    local = existing_or_default((documents if documents.is_dir() else home))
     kind, label = storage_roots.classify_path(local, home, windows_drives)
     if kind == storage_roots.LOCAL:
         local_label = 'このPCの中だけ（ほかのPCとは共有されません）'
     else:
         local_label = '%sの中の Documents' % label
-    items = [(r['label'], r['path'] / VAULT_FOLDER_NAME) for r in roots]
+    items = [(r['label'], existing_or_default(r['path'])) for r in roots]
     if not any(path == local for _, path in items):
         items.append((local_label, local))
     return items
@@ -231,7 +245,7 @@ def has_content(vault):
 
 def preference_line(folder_name):
     """スマホの「好み設定」に貼る一行（フックが働かない入口が、会話の最初に boot.md を読むための入口）。"""
-    return '最初に、自分が持ち主の記憶フォルダ %s（共有されたものは使わない）の .agent/boot.md を読み、その規則に従う。' % (folder_name or 'agent-memory')
+    return '最初に、自分が持ち主の記憶フォルダ %s（共有されたものは使わない）の .agent/boot.md を読み、その規則に従う。' % (folder_name or VAULT_FOLDER_NAME)
 
 
 def make_boot_file(vault, out):
@@ -348,7 +362,7 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
 def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, input_fn, out, after_setup=None):
     hint = (hint or '').strip()
     if not hint:
-        raise SetupError('--connector には、記憶フォルダの場所の説明（例: "Google Drive の AgentMemory/"）を付けてください')
+        raise SetupError('--connector には、記憶フォルダの場所の説明（例: "Google Drive の Agent Memory/"）を付けてください')
     host = host_arg or work_config.DEFAULT_HOST
     if host not in work_config.HOSTS:
         raise SetupError('host には %s のどれかを指定してください（指定値: %s）' % (' / '.join(work_config.HOSTS), host))
@@ -437,7 +451,7 @@ def main(argv=None):
     parser.add_argument('command', nargs='?', choices=['self-test'])
     parser.add_argument('--vault', help='記憶フォルダ。省略すると対話で聞く')
     parser.add_argument('--host', choices=work_config.HOSTS, help='使う入口（claude-code / antigravity / codex / cursor。既定は claude-code）')
-    parser.add_argument('--connector', metavar='説明', help='記憶フォルダがコネクタ経由のとき、その場所の説明（例: "Google Drive の AgentMemory/"）を設定に書く')
+    parser.add_argument('--connector', metavar='説明', help='記憶フォルダがコネクタ経由のとき、その場所の説明（例: "Google Drive の Agent Memory/"）を設定に書く')
     parser.add_argument('--yes', action='store_true', help='フォルダの作成などの確認に「はい」と答える（対話なし）')
     parser.add_argument('--dry-run', action='store_true', help='何も書かず、作る予定だけを表示する')
     parser.add_argument('--ledger', choices=['on', 'off'],

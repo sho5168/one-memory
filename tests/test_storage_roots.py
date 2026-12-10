@@ -45,7 +45,7 @@ class Roots(unittest.TestCase):
         self.mk('OneDrive')
         company = self.mk('OneDrive - 株式会社 サンプル')
         items = self.labels()
-        self.assertIn(('会社の OneDrive（株式会社 サンプル）', company / 'AgentMemory'), items)
+        self.assertIn(('会社の OneDrive（株式会社 サンプル）', company / 'Agent Memory'), items)
         self.assertIn('個人の OneDrive', [l for l, _ in items])
         self.assertIn('このPCの中だけ', items[-1][0])
 
@@ -54,21 +54,21 @@ class Roots(unittest.TestCase):
         self.mk('Library', 'CloudStorage', 'OneDrive-Personal')
         self.mk('Library', 'CloudStorage', 'OneDrive-SharedLibraries-Contoso')
         items = self.labels()
-        self.assertIn(('会社の OneDrive（Contoso）', company / 'AgentMemory'), items)
+        self.assertIn(('会社の OneDrive（Contoso）', company / 'Agent Memory'), items)
         self.assertEqual(len([1 for label, _ in items if 'OneDrive' in label]), 2)
 
     def test_sharepoint_synced_folder_is_listed_but_not_recommended(self):
         onedrive = self.mk('OneDrive - Contoso')
         library = self.mk('Contoso', '営業部 - 共有ドキュメント')
         items = self.labels()
-        self.assertTrue(any(p == library / 'AgentMemory' and label.startswith('会社の SharePoint') for label, p in items))
+        self.assertTrue(any(p == library / 'Agent Memory' and label.startswith('会社の SharePoint') for label, p in items))
         # 会社の OneDrive が無いときは、SharePoint の同期フォルダを探さない（名前だけでは判別できない）
 
     def test_dropbox_business(self):
         company = self.mk('Dropbox (サンプル社)')
         self.mk('Dropbox')
         items = self.labels()
-        self.assertIn(('会社の Dropbox（サンプル社）', company / 'AgentMemory'), items)
+        self.assertIn(('会社の Dropbox（サンプル社）', company / 'Agent Memory'), items)
         self.assertIn('個人の Dropbox', [l for l, _ in items])
 
     def test_documents_under_onedrive_is_labeled(self):
@@ -78,7 +78,7 @@ class Roots(unittest.TestCase):
             (self.home / 'Documents').symlink_to(onedrive / 'Documents', target_is_directory=True)
         except (OSError, NotImplementedError):
             self.skipTest('シンボリックリンクを作れない環境')
-        kind, label = storage_roots.classify_path(self.home / 'Documents' / 'AgentMemory', self.home, [])
+        kind, label = storage_roots.classify_path(self.home / 'Documents' / 'Agent Memory', self.home, [])
         self.assertEqual(kind, storage_roots.COMPANY)
         self.assertIn('会社の OneDrive', label)
         # 候補の重複は出さない
@@ -90,16 +90,16 @@ class Roots(unittest.TestCase):
         company = self.mk('OneDrive - Contoso')
         lines = []
         chosen = setup_module.choose_vault_text(lambda _q: '1', lines.append, self.home)
-        self.assertEqual(chosen, str(company / 'AgentMemory'))
+        self.assertEqual(chosen, str(company / 'Agent Memory'))
         self.assertFalse(any('おすすめ' in l for l in lines))
         self.assertEqual(setup_module.choose_vault_text(lambda _q: '/some/where', lambda _l: None, self.home), '/some/where')
 
     def test_classify_path(self):
         company = self.mk('OneDrive - Contoso')
         personal = self.mk('OneDrive')
-        self.assertEqual(storage_roots.classify_path(company / 'AgentMemory', self.home, [])[0], storage_roots.COMPANY)
-        self.assertEqual(storage_roots.classify_path(personal / 'x' / 'AgentMemory', self.home, [])[0], storage_roots.PERSONAL)
-        self.assertEqual(storage_roots.classify_path(self.home / 'AgentMemory', self.home, [])[0], storage_roots.LOCAL)
+        self.assertEqual(storage_roots.classify_path(company / 'Agent Memory', self.home, [])[0], storage_roots.COMPANY)
+        self.assertEqual(storage_roots.classify_path(personal / 'x' / 'Agent Memory', self.home, [])[0], storage_roots.PERSONAL)
+        self.assertEqual(storage_roots.classify_path(self.home / 'Agent Memory', self.home, [])[0], storage_roots.LOCAL)
 
     def test_macos_layout(self):
         cloud = ('Library', 'CloudStorage')
@@ -112,12 +112,12 @@ class Roots(unittest.TestCase):
         self.mk('Documents')
         items = setup_module.vault_candidates(self.home, [])
         labels = [l for l, _ in items]
-        self.assertIn(('会社の OneDrive（株式会社サンプル）', company / 'AgentMemory'), items)
+        self.assertIn(('会社の OneDrive（株式会社サンプル）', company / 'Agent Memory'), items)
         for expected in ('個人の OneDrive', '個人の iCloud Drive', '個人の Dropbox', 'このPCの中だけ（ほかのPCとは共有されません）'):
             self.assertIn(expected, labels)
         self.assertTrue(any(l.startswith('Google ドライブ（会社のアカウントらしい') for l in labels))
         self.assertTrue(any(l.startswith('Box') for l in labels))
-        self.assertEqual(items[-1][1], self.home / 'Documents' / 'AgentMemory')
+        self.assertEqual(items[-1][1], self.home / 'Documents' / 'Agent Memory')
         for label, _ in items:
             self.assertNotIn('Windows', label)
 
@@ -129,13 +129,13 @@ class Roots(unittest.TestCase):
         drive.mkdir(parents=True)
         items = setup_module.vault_candidates(self.home, [str(drive)])
         labels = [l for l, _ in items]
-        self.assertIn(('会社の OneDrive（会社 名）', company / 'AgentMemory'), items)
+        self.assertIn(('会社の OneDrive（会社 名）', company / 'Agent Memory'), items)
         self.assertTrue(any(l.startswith('Google ドライブ') for l in labels))
         self.assertIn('Box（会社か個人かは、ここでは分かりません）', labels)
 
     def test_linux_has_only_local_and_typed_path(self):
         lines = []
-        self.assertEqual(setup_module.vault_candidates(self.home, []), [('このPCの中だけ（ほかのPCとは共有されません）', self.home / 'AgentMemory')])
+        self.assertEqual(setup_module.vault_candidates(self.home, []), [('このPCの中だけ（ほかのPCとは共有されません）', self.home / 'Agent Memory')])
         answers = iter(['2', '/mnt/shared/AgentMemory'])
         self.assertEqual(setup_module.choose_vault_text(lambda _q: next(answers), lines.append, self.home), '/mnt/shared/AgentMemory')
         self.assertTrue(any('別の場所を入力する' in l for l in lines))

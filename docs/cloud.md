@@ -11,7 +11,7 @@
 claude plugin marketplace add sho5168/one-memory
 claude plugin install one-memory@one-memory
 dir="$(ls -d "$HOME"/.claude/plugins/cache/one-memory/one-memory/*/ | sort -V | tail -n 1)"
-python3 -X utf8 "${dir}scripts/setup.py" --connector "Google Drive の AgentMemory/" --yes
+python3 -X utf8 "${dir}scripts/setup.py" --connector "Google Drive の Agent Memory/" --yes
 ```
 
 - `--connector` の引数は、記憶フォルダの場所の説明。claude.ai でそのドライブのコネクタを追加しておく

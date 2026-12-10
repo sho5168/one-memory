@@ -62,7 +62,7 @@ class Extension(unittest.TestCase):
     def test_no_extension_ships_here_and_defaults_hold(self):
         self.assertFalse((ROOT / 'scripts' / 'memory_extension.py').exists())
         self.assertFalse(memory_hooks.has_extension())
-        self.assertEqual(setup.VAULT_FOLDER_NAME, 'AgentMemory')
+        self.assertEqual(setup.VAULT_FOLDER_NAME, 'Agent Memory')
         self.assertEqual(plugin_identity.name(), 'one-memory')
         self.assertEqual(doctor.PLUGIN_ID, 'one-memory@one-memory')
         self.assertIn('agent-memory-dreaming@agent-memory-dreaming', doctor.ACCEPTED_IDS)
