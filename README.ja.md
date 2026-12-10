@@ -33,7 +33,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 | `memory-conventions` | どこに・どう書き・どの順に読むかの唯一の決まり |
 | `memory-index` | 記憶フォルダの目次を作る・更新する |
 | `dreaming` | 記憶整理（拾い直し・学びの移し替え・掃除・確認メモ・目次の作り直し） |
-| `dream` | Claude Code 自身のメモリ（auto memory）の整理（同梱の memory-dreaming）。記憶フォルダの `dreaming` とは別 |
+| `dream` | Claude Code・Codex 自身のメモリ（auto memory）の整理（同梱の memory-dreaming）。記憶フォルダの `dreaming` とは別 |
 
 ## personal-work-agent との関係（入れ子）
 
@@ -43,14 +43,15 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini 
 - **正本は personal-work-agent**。`dreaming` も共有のスクリプトも personal-work-agent で直し、one-memory へは `tools/export_plugin.py` で書き出す。この one-memory のリポジトリは生成物なので、ここでは直さない
 - 外側だけの機能は、小さな差し込み口（`scripts/memory_extension.py`。契約は `docs/extension.md`）から足す
 
-## Claude のメモリ整理（memory-dreaming を同梱）
+## エージェント自身のメモリ整理（memory-dreaming を同梱）
 
-Claude Code 自身のメモリ（auto memory。`~/.claude/projects/` の `MEMORY.md` とトピックファイル）を整える [memory-dreaming](https://github.com/sho5168/memory-dreaming) を同梱している。記憶フォルダの整理（`dreaming`）とは別もの。
+Claude Code 自身のメモリ（auto memory。`~/.claude/projects/` の `MEMORY.md` とトピックファイル）と、Codex のメモリ（`~/.codex/memories/`）を整える [memory-dreaming](https://github.com/sho5168/memory-dreaming) を同梱している。記憶フォルダの整理（`dreaming`）とは別もの。
 
 - スキル `dream`：点検 → 計画 → 承認 → 適用。既定は、提案して承認を待つ
 - セッション開始に読み取り専用の点検をして、気になる点があるときだけ案内する。セッション終了は時刻を記録するだけ
 - 変更の前に必ず控えを取る。ファイルは消さず、`archive/` へ移す
 - 止めるときは `~/.claude/memory-dreaming/settings.json` に `{"hooks": false}`。memory-dreaming も personal-work-agent から書き出した生成物で、ここでは直さない
+- Codex のメモリは Codex が作る生成物。手で直しても次の整理で上書きされうるので、読むだけが基本。適用は `auto` でも毎回承認が要り、`rollout_summaries/`・`skills/` は触らない。対象から外すときは同じ `settings.json` に `{"codex": false}`。セッション開始の案内は Claude Code と Codex（Cursor は組み込みのメモリが無く、Antigravity の Knowledge は、あとの版）
 
 以前に単体の memory-dreaming を入れていたら、外す（入れたままでも、フックは同じセッションで二重には案内しないが、1つあれば足りる）。
 

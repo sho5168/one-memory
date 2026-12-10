@@ -35,7 +35,7 @@
 | `memory-conventions` | कहाँ लिखना है, कैसे लिखना है और किस क्रम में पढ़ना है, इसका एकमात्र नियम |
 | `memory-index` | मेमोरी फ़ोल्डर की सूची बनाता और अपडेट करता है |
 | `dreaming` | रात की व्यवस्था (फिर बटोरना, सीखी बातें ले जाना, सफ़ाई, पुष्टि-नोट, सूची फिर से बनाना) |
-| `dream` | Claude Code की अपनी मेमोरी (auto memory) की सफ़ाई, शामिल memory-dreaming से। मेमोरी फ़ोल्डर के `dreaming` से अलग |
+| `dream` | Claude Code・Codex की अपनी मेमोरी (auto memory) की सफ़ाई, शामिल memory-dreaming से। मेमोरी फ़ोल्डर के `dreaming` से अलग |
 
 ## personal-work-agent से संबंध (भीतर समाया हुआ)
 
@@ -45,14 +45,15 @@
 - **मूल personal-work-agent है।** `dreaming` और साझा स्क्रिप्ट personal-work-agent में सुधारें और `tools/export_plugin.py` से one-memory में एक्सपोर्ट करें। यह one-memory रिपॉज़िटरी जनरेट की गई है, इसलिए यहाँ नहीं बदलें
 - सिर्फ़ बाहरी प्लगइन की सुविधाएँ कुछ छोटे एक्सटेंशन बिंदुओं (`scripts/memory_extension.py`; अनुबंध `docs/extension.md` में) से जोड़ी जाती हैं
 
-## Claude की अपनी मेमोरी की सफ़ाई (memory-dreaming शामिल)
+## एजेंट की अपनी मेमोरी की सफ़ाई (memory-dreaming शामिल)
 
-इस प्लगइन में [memory-dreaming](https://github.com/sho5168/memory-dreaming) शामिल है, जो Claude Code की अपनी मेमोरी (auto memory: `~/.claude/projects/` के नीचे `MEMORY.md` और विषय फ़ाइलें) को सँवारता है। यह मेमोरी फ़ोल्डर की सफ़ाई (`dreaming`) से अलग है।
+इस प्लगइन में [memory-dreaming](https://github.com/sho5168/memory-dreaming) शामिल है, जो Claude Code की अपनी मेमोरी (auto memory: `~/.claude/projects/` के नीचे `MEMORY.md` और विषय-फ़ाइलें) और Codex की मेमोरी (`~/.codex/memories/`) को व्यवस्थित करता है। यह मेमोरी फ़ोल्डर की सफ़ाई (`dreaming`) से अलग है।
 
 - स्किल `dream`: जाँच → योजना → मंज़ूरी → लागू करना। डिफ़ॉल्ट रूप से यह सुझाव देकर आपकी मंज़ूरी का इंतज़ार करता है
 - सेशन शुरू होने पर यह केवल-पढ़ने वाली जाँच करता है और ध्यान देने लायक बात होने पर ही बताता है। सेशन ख़त्म होने पर सिर्फ़ समय दर्ज करता है
 - कुछ भी बदलने से पहले हमेशा बैकअप लेता है। फ़ाइलें कभी नहीं मिटाता, `archive/` में ले जाता है
 - हुक बंद करने के लिए `~/.claude/memory-dreaming/settings.json` में `{"hooks": false}` लिखें। memory-dreaming भी personal-work-agent से जनरेट होता है, इसलिए यहाँ नहीं बदलें
+- Codex की मेमोरी Codex खुद बनाता है, इसलिए हाथ से किया बदलाव अगली सफ़ाई में मिट सकता है: डिफ़ॉल्ट सिर्फ़ पढ़ना है। लागू करने के लिए `auto` में भी हर बार मंज़ूरी चाहिए, और `rollout_summaries/` व `skills/` को कभी नहीं छुआ जाता। Codex को बाहर रखने के लिए उसी `settings.json` में `{"codex": false}` लिखें। सत्र शुरू होने की सूचना Claude Code और Codex में चलती है (Cursor में अंतर्निहित मेमोरी नहीं है; Antigravity का Knowledge बाद के संस्करण में)
 
 अगर आपने पहले अलग से memory-dreaming इंस्टॉल किया था तो उसे हटा दें (दोनों इंस्टॉल हों तब भी हुक एक ही सेशन में दो बार सूचना नहीं देते, पर एक कॉपी काफ़ी है)।
 

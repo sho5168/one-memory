@@ -35,7 +35,7 @@ Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist 
 | `memory-conventions` | Die einzige Regel dafür, wo und wie geschrieben und in welcher Reihenfolge gelesen wird |
 | `memory-index` | Erstellt und aktualisiert das Inhaltsverzeichnis des Gedächtnisordners |
 | `dreaming` | Die nächtliche Aufräumarbeit (Nachholen, Erkenntnisse verschieben, Bereinigen, Prüfnotizen, Index neu erstellen) |
-| `dream` | Claude Codes eigenes Gedächtnis (Auto Memory) aufräumen, über das enthaltene memory-dreaming. Getrennt vom `dreaming` des Gedächtnisordners |
+| `dream` | Claude Code・Codexs eigenes Gedächtnis (Auto Memory) aufräumen, über das enthaltene memory-dreaming. Getrennt vom `dreaming` des Gedächtnisordners |
 
 ## Verhältnis zu personal-work-agent (verschachtelt)
 
@@ -45,14 +45,15 @@ Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist 
 - **Maßgebliche Quelle ist personal-work-agent.** `dreaming` und die gemeinsamen Skripte werden in personal-work-agent korrigiert und mit `tools/export_plugin.py` nach one-memory exportiert. Dieses one-memory-Repository ist erzeugt und wird hier nicht bearbeitet
 - Funktionen, die nur das äußere Plugin hat, kommen über wenige Erweiterungspunkte hinzu (`scripts/memory_extension.py`; der Vertrag steht in `docs/extension.md`)
 
-## Claudes eigenes Gedächtnis aufräumen (memory-dreaming enthalten)
+## Das eigene Gedächtnis des Agenten aufräumen (memory-dreaming enthalten)
 
-Dieses Plugin enthält [memory-dreaming](https://github.com/sho5168/memory-dreaming), das Claude Codes eigenes Gedächtnis aufräumt (Auto Memory: `MEMORY.md` und Themendateien unter `~/.claude/projects/`). Das ist etwas anderes als das Aufräumen des Gedächtnisordners (`dreaming`).
+Dieses Plugin enthält [memory-dreaming](https://github.com/sho5168/memory-dreaming), das das eigene Gedächtnis von Claude Code (Auto Memory: `MEMORY.md` und Themendateien unter `~/.claude/projects/`) und das von Codex (`~/.codex/memories/`) aufräumt. Es ist etwas anderes als das Aufräumen des Gedächtnisordners (`dreaming`).
 
 - Der Skill `dream`: prüfen, planen, genehmigen, anwenden. Standardmäßig schlägt er vor und wartet auf Ihre Genehmigung
 - Beim Sitzungsstart macht er eine schreibgeschützte Prüfung und meldet sich nur, wenn etwas auffällt. Beim Sitzungsende speichert er nur die Uhrzeit
 - Vor jeder Änderung legt er immer eine Sicherung an. Er löscht keine Dateien, sondern verschiebt sie nach `archive/`
 - Zum Abschalten der Hooks schreiben Sie `{"hooks": false}` in `~/.claude/memory-dreaming/settings.json`. memory-dreaming wird ebenfalls aus personal-work-agent erzeugt und hier nicht bearbeitet
+- Das Gedächtnis von Codex wird von Codex erzeugt, eine manuelle Änderung kann beim nächsten Durchlauf überschrieben werden: Standard ist daher nur Lesen. Das Anwenden braucht immer eine Freigabe, auch in `auto`, und `rollout_summaries/` und `skills/` werden nie angefasst. Um Codex auszunehmen, schreiben Sie `{"codex": false}` in dieselbe `settings.json`. Der Hinweis beim Sitzungsstart läuft in Claude Code und Codex (Cursor hat kein eingebautes Gedächtnis; das Knowledge von Antigravity folgt in einer späteren Version)
 
 Falls Sie das eigenständige memory-dreaming installiert hatten, deinstallieren Sie es (auch mit beiden installiert weisen die Hooks in derselben Sitzung nicht doppelt hin, aber eine Kopie genügt).
 
