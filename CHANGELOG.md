@@ -2,6 +2,18 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.24.0
+
+- 初回設定が**新しく**作る記憶フォルダの既定の名前を `Agent Memory` にした（旧い既定: `AgentMemory`）。候補の一覧（同期フォルダごと・このPCの中）のパスも `Agent Memory`。同じ場所に旧い名前（`AgentMemory`・`PersonalAgent`・`agent-memory`）のフォルダが既にあれば、そのフォルダを候補に出す（名前を変えない）。`--vault` で指したパス・設定の `vault`・コネクタ先に既にある記憶フォルダは、名前も場所も変えない・動かさない。スマホの好み設定の一行の名前の既定も `Agent Memory`
+- `scripts/upkeep_rules.py` に `VAULT_FOLDER_NAME`・`LEGACY_VAULT_FOLDER_NAMES` と規則 `vault-folder-name`（直す処理は無い。既存のフォルダに触れないための明記）を足し、`docs/defaults.md` に「新しく作る記憶フォルダの名前」の節を足して作り直した。`docs/compat.md` に行を足した
+- README（日本語版が正本・11の翻訳版）・`install.ps1`・`install.sh`・`docs/cloud.md`・`skills/setup` の例の名前を `Agent Memory` に直した
+- 既存ユーザーへの影響: なし（既にある記憶フォルダは名前も場所もそのまま。新しく作るときの既定だけが変わる）
+
+## 0.23.3
+
+- 定期実行の登録で、エージェントが画面を操作しない決まりを `skills/setup`（「定期実行の設定」）に足した。実機の Codex で、初期設定がコンピューター操作（computer use）で登録し始めたため。定期実行は、チャットの中で内部的に作る。コンピューター操作・画面の撮影・マウスの代行・ブラウザの操作での登録はしない。内部で作れないアプリでは、利用者に最少の手順を見せるだけ
+- 既存ユーザーへの影響: なし
+
 ## 0.23.2
 
 - personal-work-agent 0.34.0 を写した: 更新のあとの自動の直し（`upkeep`）が、設定ファイル（`~/.work-agent/config.json`）の最上位の `calendar_url`（personal-work-agent のタスク画面を外したときの項目）を、控えを取ってから外す規則（`scripts/upkeep_rules.py` の `CONFIG_REMOVED_KEYS`）を足した。one-memory は、この項目を書いたことがないので、通常は何も起きない

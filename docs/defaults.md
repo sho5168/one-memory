@@ -2,13 +2,13 @@
 
 <!-- このファイルは scripts/upkeep.py が作る。手で直さない（直すのは scripts/upkeep_rules.py と雛形。そのあと `python -X utf8 scripts/upkeep.py defaults --write`）。 -->
 
-いまの版（one-memory 0.23.2）の既定の形。すでに使っている人の設定・登録・記憶フォルダを、この手本と見比べて、旧い形だけを直す案にする（`docs/upkeep.md`）。機械で読む形は `python -X utf8 scripts/upkeep.py schedules --json`。
+いまの版（one-memory 0.24.0）の既定の形。すでに使っている人の設定・登録・記憶フォルダを、この手本と見比べて、旧い形だけを直す案にする（`docs/upkeep.md`）。機械で読む形は `python -X utf8 scripts/upkeep.py schedules --json`。
 
 **利用者が自分で変えたもの（手本にも旧い形にも一致しないもの）は直さない。**
 
 ## 版
 
-- プラグイン: one-memory 0.23.2
+- プラグイン: one-memory 0.24.0
 - 記憶フォルダの形式: 1（`.agent/format.json` に記録。変えるときは `scripts/migrate.py` の移行の段）
 
 ## 記憶フォルダの既定の形
@@ -17,6 +17,11 @@
 
 - ファイル: index.md・decisions.md・review-notes.md・GOAL.md・settings.md
 - フォルダ（それぞれに README.md と、日記には日付の例のファイル）: diary/・archive/・profile/・work/・research/
+
+## 新しく作る記憶フォルダの名前
+
+- 初回設定が**新しく**作る記憶フォルダの既定の名前は `Agent Memory`
+- 同じ場所に旧い名前（`AgentMemory`・`PersonalAgent`・`agent-memory`）のフォルダが既にあれば、そのフォルダを使う。既にある記憶フォルダの名前は、変えない・動かさない（直す規則は無い）
 
 ## 設定ファイルの欄・見出し
 

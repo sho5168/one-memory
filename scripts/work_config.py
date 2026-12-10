@@ -5,7 +5,7 @@
 - 記憶フォルダ: 環境変数 WORK_AGENT_VAULT、または設定ファイルの "vault"。どちらも無いときは既定の場所を決めずに
   VaultNotConfigured で止まる（初回設定: python -X utf8 scripts/setup.py、または setup 手順書）。
 - 記憶フォルダがクラウドドライブにあり、コネクタ経由でしか読み書きできないときは、設定に "vault_access": "connector" と
-  "vault_hint"（場所の説明。例: "Google Drive の AgentMemory/"）を書く（scripts/setup.py --connector で書ける）。
+  "vault_hint"（場所の説明。例: "Google Drive の Agent Memory/"）を書く（scripts/setup.py --connector で書ける）。
   このときスクリプトはローカルのフォルダを持たないので vault_path() は VaultNotConfigured になる。
 - 雛形は examples/config.example.json。書いた項目だけが既定値を上書きする。
 - 実行環境（host）: 環境変数 WORK_AGENT_HOST、または設定の "host"（"claude-code"・"antigravity"・"codex"・"cursor" のどれか。既定は claude-code）。

@@ -22,7 +22,7 @@ usage() {
 使い方: bash install.sh [オプション]
   --local              GitHub ではなく、いまのクローン（このスクリプトのあるフォルダ）から入れる
   --vault PATH         記憶フォルダ（対話なしで決める）
-  --connector 説明     記憶フォルダがコネクタ経由のとき、その場所の説明（例: "Google Drive の AgentMemory/"）
+  --connector 説明     記憶フォルダがコネクタ経由のとき、その場所の説明（例: "Google Drive の Agent Memory/"）
   --host NAME          使う入口（claude-code / antigravity / codex / cursor。既定は claude-code）
   --yes                確認に「はい」と答える（対話なし。場所は --vault PATH で必ず指定する）
   --overwrite-config   既存の設定ファイルの記憶フォルダを書き換える

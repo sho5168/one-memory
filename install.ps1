@@ -4,7 +4,7 @@
 #   .\install.ps1 [-Local] [-Vault PATH] [-Connector 説明] [-Entrance claude-code|antigravity|codex|cursor] [-Yes] [-OverwriteConfig] [-NoDoctor] [-NoAutoload]
 #
 # 引数を付けて GitHub から直接実行するとき:
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1))) -Vault "$HOME\Documents\AgentMemory" -Yes
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1))) -Vault "$HOME\Documents\Agent Memory" -Yes
 #
 # 入口は -Entrance で選ぶ（claude-code が既定。antigravity・codex・cursor も選べる。-Host は PowerShell の自動変数と紛らわしいので使わない。旧名 -HostName も同じ意味）。
 # やること: 入口にプラグインを入れる（入っていれば更新）→ 初回設定（scripts/setup.py）→ 点検（scripts/doctor.py）。

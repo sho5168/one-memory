@@ -8,6 +8,7 @@ tests/test_upkeep.py が落ちる。更新のあとも、既存の利用者の�
 - REMOVED_SCHEDULES: かつて登録した定期実行のうち、機能ごと外したもの。残っていれば、消す案に出す。
 - SETTINGS_RULES: 記憶フォルダの設定ファイルで、プラグインが書いた旧い欄の名前を、いまの名前へ直す規則（移行の段 0003-schedule-labels が使う）。
 - CONFIG_REMOVED_KEYS: ~/.work-agent の設定ファイル（config.json）から外す、外した機能の項目。
+- VAULT_FOLDER_NAME / LEGACY_VAULT_FOLDER_NAMES: 初回設定が**新しく**作る記憶フォルダの既定の名前と、旧い既定の名前。既にある記憶フォルダは、名前を変えない・動かさない（候補では、旧い名前のフォルダが既にあればそれを使う）。
 - NO_RULE: docs/compat.md に載る旧い形のうち、規則が要らないもの（利用者の文章・日記など）と、その理由。
 - アプリに登録された定期実行はスクリプトからは読めない。エージェントが、`python -X utf8 scripts/upkeep.py schedules` の一覧と見比べる。
 
@@ -141,11 +142,17 @@ SETTINGS_RULES = [
 # （paths の中の calendar_events は、最上位ではないので外さない。読まれないだけで害はない）
 CONFIG_REMOVED_KEYS = ('calendar_url',)
 
+# 初回設定が新しく作る記憶フォルダの名前（0.35.0 から。Sho の決定 2026-12-10）。旧い既定の名前（one-memory は AgentMemory、PWA は PersonalAgent。agent-memory は、手で付けた名前の例）
+# のフォルダが同じ場所に既にあれば、そのフォルダを使う。利用者が自分で付けた名前も、そのまま使う。名前を変える移行・直しの規則は無い。
+VAULT_FOLDER_NAME = 'Agent Memory'
+LEGACY_VAULT_FOLDER_NAMES = ('AgentMemory', 'PersonalAgent', 'agent-memory')
+
 # docs/compat.md の行のうち、規則が要らないもの。id（compat の行の `upkeep: なし` と別に、理由を残す）: 理由
 NO_RULE = {
     'diary-old-names': '日記のログの旧い名前の行は、利用者のデータ。書き換えない（数えない行として読み続ける）',
     'removed-news': '設定に残ったニュースの欄は、読まないだけ。利用者の文章なので消さない',
     'removed-task-screen': 'タスクの画面は、規則の対象になる定期実行を持たなかった。設定の calendar_url は CONFIG_REMOVED_KEYS で外す。記憶フォルダの予定ファイルは、利用者のファイルなので消さない（読まないだけ）',
+    'vault-folder-name': '新しく作る記憶フォルダの既定の名前を Agent Memory にした（旧い既定は AgentMemory・PersonalAgent）。既にある記憶フォルダの名前は変えない・動かさない。候補の一覧では、同じ場所に旧い名前のフォルダがあればそれを出す。直す規則は無い',
     'removed-domain-modules': '設定に残った表・職種の行は、読まないだけ。利用者の文章なので消さない',
 }
 
