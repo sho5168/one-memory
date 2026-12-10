@@ -311,7 +311,7 @@ class Proposals(unittest.TestCase):
     def test_old_forms_are_proposed_and_custom_ones_are_not(self):
         registered = [
             {'name': '夜間の整理', 'request': 'dreaming の手順で夜間の整理をして', 'time': '毎日 3:00'},
-            {'name': '私の自己改善', 'request': 'self-improvement の手順でエージェント自己改善をして', 'time': '毎週土曜 9:00'},
+            {'name': '私の自己改善', 'request': 'self-improvement の手順でAgent自己改善をして', 'time': '毎週土曜 9:00'},
             {'name': '自分用', 'request': '自分で書いた依頼文'},
             {'name': '朝', 'request': 'briefing の手順で今日の予定を作って届けて。宛先は本人のアドレスだけ', 'time': '毎日 7:20'},
         ]

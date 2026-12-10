@@ -48,10 +48,12 @@ SCHEDULES = [
     {
         'id': 'self-improve',
         'plugins': (PWA,),
-        'name': 'エージェント自己改善',
+        'name': 'Agent自己改善',
         'time': '月・水・金 10:00',
-        'request': 'self-improvement の手順でエージェント自己改善をして',
+        'request': 'self-improvement の手順でAgent自己改善をして',
         'old': [
+            {'kind': 'name', 'value': 'エージェント自己改善', 'since': '0.35.2'},
+            {'kind': 'request', 'value': 'self-improvement の手順でエージェント自己改善をして', 'since': '0.35.2'},
             {'kind': 'name', 'value': '自己改善の点検', 'since': '0.29.0'},
             {'kind': 'request', 'value': 'self-improvement の手順で自己改善の点検をして', 'since': '0.29.0'},
             {'kind': 'request', 'value': 'self-improvement の手順で週次の自己改善の点検をして', 'since': '0.29.0'},
