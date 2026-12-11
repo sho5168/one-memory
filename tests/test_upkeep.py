@@ -241,6 +241,17 @@ class SettingsLabels(Base):
         out = migrate.rename_settings_labels('## AI利用の分類（ai-usage）\n\n- 家事: レシピ\n')
         self.assertEqual(out, '## ログの分類（log-categories）\n\n- 家事: レシピ\n')
 
+    def test_keep_days_default_changes_only_the_exact_template_line(self):
+        old = '- 残す日数：2（既定。これより新しい定期実行の会話は残す）'
+        new = '- 残す日数：1（既定。これより新しい定期実行の会話は残す）'
+        text = '# 設定\n\n%s\n- 使うアプリ：Claude\n' % old
+        self.assertEqual(migrate.rename_settings_labels(text), text.replace(old, new))
+        self.assertIsNone(migrate.rename_settings_labels(new))   # 何度でも同じ
+        for kept in ('- 残す日数：5（既定。これより新しい定期実行の会話は残す）', '- 残す日数：2\n', '- 残す日数：2（既定）', '- 残す日数：3'):
+            with self.subTest(kept=kept):
+                self.assertIsNone(migrate.rename_settings_labels('# 設定\n\n%s\n' % kept))
+        self.assertEqual(migrate.rename_settings_labels(text.replace('\n', '\r\n')), text.replace(old, new).replace('\n', '\r\n'))
+
     def test_step_applies_with_backup_and_log_and_is_idempotent(self):
         self.put_scheduling_lines(self.OLD)
         original = self.settings.read_bytes()

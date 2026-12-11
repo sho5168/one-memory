@@ -2,13 +2,13 @@
 
 <!-- このファイルは scripts/upkeep.py が作る。手で直さない（直すのは scripts/upkeep_rules.py と雛形。そのあと `python -X utf8 scripts/upkeep.py defaults --write`）。 -->
 
-いまの版（one-memory 0.24.15）の既定の形。すでに使っている人の設定・登録・記憶フォルダを、この手本と見比べて、旧い形だけを直す案にする（`docs/upkeep.md`）。機械で読む形は `python -X utf8 scripts/upkeep.py schedules --json`。
+いまの版（one-memory 0.24.16）の既定の形。すでに使っている人の設定・登録・記憶フォルダを、この手本と見比べて、旧い形だけを直す案にする（`docs/upkeep.md`）。機械で読む形は `python -X utf8 scripts/upkeep.py schedules --json`。
 
 **利用者が自分で変えたもの（手本にも旧い形にも一致しないもの）は直さない。**
 
 ## 版
 
-- プラグイン: one-memory 0.24.15
+- プラグイン: one-memory 0.24.16
 - 記憶フォルダの形式: 1（`.agent/format.json` に記録。変えるときは `scripts/migrate.py` の移行の段）
 
 ## 記憶フォルダの既定の形
@@ -45,6 +45,7 @@
 |---|---|---|
 | - 夜間の整理： | - 記憶整理： | 0.29.0 |
 | ## AI利用の分類（ai-usage） | ## ログの分類（log-categories） | 0.9.0 |
+| - 残す日数：2（既定。これより新しい定期実行の会話は残す） | - 残す日数：1（既定。これより新しい定期実行の会話は残す） | 0.41.1 |
 
 ## 定期実行の既定
 
