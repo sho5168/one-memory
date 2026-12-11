@@ -4,7 +4,7 @@
     python -X utf8 scripts/run_chat_cleanup.py --vault <記憶フォルダ> --apply    # アーカイブする
 
 - Codex の公式の `codex app-server`（標準入出力の JSON-RPC）に、`thread/list` で会話を尋ね、`thread/archive` でアーカイブする。画面操作はしない。削除（`codex delete`・`thread/delete`）はしない（アーカイブは戻せる: `codex unarchive <ID>`）。
-- 対象: 最初の依頼（preview）が、このプラグインの定期実行の依頼文（scripts/upkeep_rules.py の SCHEDULES の、いまの依頼文と旧い依頼文、REMOVED_SCHEDULES の依頼文）で始まる会話のうち、最後の更新が「残す日数」（既定2日）より古く、動作中でないもの。
+- 対象: 最初の依頼（preview）が、このプラグインの定期実行の依頼文（scripts/upkeep_rules.py の SCHEDULES の、いまの依頼文と旧い依頼文、REMOVED_SCHEDULES の依頼文）で始まる会話のうち、最後の更新が「残す日数」（既定1日）より古く、動作中でないもの。
   Codex は、実行の会話の中で利用者が返信したかどうかを教えない。返信した会話も対象になりうるので、戻せることを前提にしている。
 - 設定ファイルの「古い定期実行の会話のアーカイブ：しない」なら何もしない（skipped）。「残す日数」は設定から読む（`--keep-days` を明示したときだけ上書き）。
 - 失敗（codex が無い・app-server が応えない など）は ok=false と reason を出して、終了コード 0 で終わる（記憶整理を止めない）。終了コード 2 は引数の誤りだけ。
@@ -30,7 +30,7 @@ import work_config
 
 PWA = upkeep_rules.PWA
 ONE = upkeep_rules.ONE
-DEFAULT_KEEP_DAYS = 2
+DEFAULT_KEEP_DAYS = 1
 PAGE_LIMIT = 100
 MAX_PAGES = 20
 MAX_ARCHIVE = 50
@@ -257,7 +257,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description='古い定期実行の会話を、Codex の公式の app-server でアーカイブする（既定は一覧だけ）')
     parser.add_argument('--apply', action='store_true', help='アーカイブする（削除はしない）')
     parser.add_argument('--plugin', choices=(PWA, ONE), default=None, help='対象のプラグインの定期実行（既定は入れているプラグイン）')
-    parser.add_argument('--keep-days', type=int, default=None, help='残す日数（既定: 設定の「残す日数」、無ければ 2）')
+    parser.add_argument('--keep-days', type=int, default=None, help='残す日数（既定: 設定の「残す日数」、無ければ 1）')
     parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から。無くても動く）')
     parser.add_argument('--codex', help='codex の実行ファイル（既定は PATH の codex）')
     parser.add_argument('--codex-cmd', help=argparse.SUPPRESS)   # 試験用: app-server を起こすコマンドの JSON の配列
