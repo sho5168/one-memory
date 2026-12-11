@@ -2,6 +2,12 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.24.15
+
+- PWA 0.41.0 からの書き出し。`dreaming` は、定期実行から始まって変更が無かった夜は、何も出さずに静かに終える（会話で頼まれたときは「変更なし」の1行）。`docs/scheduling.md` に「定期実行の会話を溜めない」を足した（アプリごとに古い実行の会話を隠す・片づける方法）。Claude デスクトップ（Code タブ）と Codex では、`dreaming` の最後（手順7）で、残す日数（既定2日）より古い記憶整理の定期実行の会話をアーカイブする（Codex は新しい `scripts/run_chat_cleanup.py`。`codex unarchive <ID>` で戻せる）（削除はしない。設定で止められる）
+- 既存ユーザーへの影響: なし（Claude デスクトップと Codex では、記憶整理の定期実行が、2日より古い定期実行の会話をアーカイブするようになる。Claude は Auto モード以外は承認カードが出る。削除はせず、Archived タブから戻せる。設定で止められる）
+
+
 ## 0.24.14
 
 - PWA 0.40.0 からの書き出し。共有スクリプトに、外側のプラグインが「記憶フォルダの直下に、無いときだけ作るファイル」を足す差し込み口 `starter_files` と、移行の段 `0004-starter-files`（足すだけの段）を足した（`starters.py`・`migrate.py`・`memory_hooks.py`・`upkeep.py`・`upkeep_rules.py`、`docs/extension.md`・`docs/migrations.md`）。one-memory 単体には差し込みが無いので、作るファイルも、予定に出る段も無い（動きは変わらない）
