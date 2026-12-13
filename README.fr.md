@@ -39,10 +39,10 @@ Le dossier de mémoire est un simple dossier contenant des fichiers Markdown. Au
 
 ## Relation avec personal-work-agent (imbriquée)
 
-![Relation imbriquée : personal-work-agent contient one-memory. personal-work-agent fait foi et one-memory en est généré avec export_plugin.py. N'installez qu'un des deux](docs/images/nested.svg)
+![Relation imbriquée : personal-work-agent contient one-memory. one-memory est un dépôt indépendant. N'installez qu'un des deux](docs/images/nested.svg)
 
 - **Imbrication à deux niveaux** : personal-work-agent ⊃ one-memory. personal-work-agent inclut tel quel la partie mémoire de one-memory (avec `dreaming` et les scripts partagés). N'installez qu'un des deux (deux `dreaming` de même nom se retrouveraient côte à côte)
-- **La source de vérité est personal-work-agent.** `dreaming` et les scripts partagés se corrigent dans personal-work-agent et sont exportés vers one-memory avec `tools/export_plugin.py`. Ce dépôt one-memory est généré : on ne le modifie pas ici
+- **one-memory est un dépôt indépendant** et se modifie directement ici. personal-work-agent embarque des copies similaires des scripts comme siennes, maintenues séparément
 - Les fonctions propres au plugin extérieur s'ajoutent par quelques points d'extension (`scripts/memory_extension.py` ; le contrat est dans `docs/extension.md`)
 
 ## Ranger la mémoire propre de l'agent (memory-dreaming inclus)
@@ -52,7 +52,7 @@ Ce plugin intègre [memory-dreaming](https://github.com/sho5168/memory-dreaming)
 - La skill `dream` : vérifier, planifier, approuver, appliquer. Par défaut, elle propose et attend votre approbation
 - Au début de la session, elle fait une vérification en lecture seule et ne prévient que s'il y a quelque chose à voir. À la fin de la session, elle enregistre seulement l'heure
 - Elle fait toujours une sauvegarde avant de modifier quoi que ce soit. Elle ne supprime jamais de fichier : elle les déplace dans `archive/`
-- Pour désactiver les hooks, écrivez `{"hooks": false}` dans `~/.claude/memory-dreaming/settings.json`. memory-dreaming est lui aussi généré depuis personal-work-agent et ne se modifie pas ici
+- Pour désactiver les hooks, écrivez `{"hooks": false}` dans `~/.claude/memory-dreaming/settings.json`. memory-dreaming est aussi publié comme dépôt à part, et la copie d'ici est maintenue séparément
 - La mémoire de Codex est générée par Codex : une modification manuelle peut être écrasée au passage suivant, donc la lecture seule est la règle. L'application demande toujours une approbation, même en `auto`, et `rollout_summaries/` et `skills/` ne sont jamais touchés. Pour écarter Codex, écrivez `{"codex": false}` dans le même `settings.json`. L'alerte au démarrage de session fonctionne dans Claude Code et Codex (Cursor n'a pas de mémoire intégrée ; le Knowledge d'Antigravity viendra dans une version ultérieure)
 
 Si vous aviez installé memory-dreaming seul, désinstallez-le (même avec les deux installés, les hooks ne signalent pas deux fois dans la même session, mais une seule copie suffit).

@@ -40,15 +40,11 @@ python3 -X utf8 -m unittest discover -s tests -v
 - 版を上げるたびに、`CHANGELOG.md` に版の見出しを足し、`- 既存ユーザーへの影響:` の行を書く（`なし` / `自動で移行` / `操作が必要（…）`）。`tests/test_changelog.py` が点検します
 - 記憶フォルダの形式（ファイルの置き場・名前・書式）を変えるときは、`scripts/vault_format.py` の `FORMAT` を上げ、`scripts/migrate.py` に移行の段を足し、その前の版の見本（`tests/fixtures/vaults/`）が移行を通ることを確かめます（`docs/migrations.md`）。旧い形を読み続けるだけの互換は、まず段にできないか考え、足すなら `docs/compat.md` に書きます
 - 既定を変える・機能を外す・名前を変える変更は、`scripts/upkeep_rules.py` に規則を足す（定期実行の名前・時刻・依頼文、設定の欄の名前、外した機能の定期実行）。更新のあとも、既存の利用者の登録・設定が、いまの既定の形に保たれる。足さないと `tests/test_upkeep.py` が落ちる。利用者が自分で変えたものは直さない（`docs/upkeep.md`）。既定を変えたら、`upkeep_rules.py` を直したあと `python -X utf8 scripts/upkeep.py defaults --write` で、この版の既定の形（手本。`docs/defaults.md`）を作り直す（手で直さない。このリポジトリは生成物なので、直すのは personal-work-agent 側）
-- 版は `.claude-plugin/plugin.json` が正本で、ほかの定義ファイルの版と揃えます（personal-work-agent の `export/one-memory/overlay/` の中で上げます）
+- 版は `.claude-plugin/plugin.json` が正本で、ほかの定義ファイルの版と揃えます
 
-## このリポジトリは生成物です（直さない）
+## 独立したリポジトリです（ここで直接直す）
 
-このリポジトリは、[personal-work-agent](https://github.com/sho5168/personal-work-agent) の `export/one-memory/` から書き出して作っています（`python tools/export_plugin.py one-memory --out ../one-memory`）。**正本は personal-work-agent だけ**で、ここで直接直しても、`tests/test_exported_from_pwa.py` が `EXPORTED_FROM.json` との違いを見つけて落ちます。不具合の報告や提案は、ここの Issues へどうぞ。直すのは personal-work-agent で、書き出し直したものがここへ届きます。
-
-- `scripts/`・`skills/`・`templates/` など、そのまま写されるファイル: personal-work-agent の同じ道のファイルを直す（`export/one-memory/files.txt` に載っています）
-- マニフェスト・README・CHANGELOG・フック・docs・このリポジトリのテストなど、one-memory だけのファイル: personal-work-agent の `export/one-memory/overlay/` を直す
-- 同梱している [memory-dreaming](https://github.com/sho5168/memory-dreaming)（`scripts/claude_memory.py`・`memory_apply.py`・`memory_backup.py`・`memory_check.py`・`memory_hook.py` と `skills/dream/`）も、同じ personal-work-agent から書き出されます
+このリポジトリは独立した単体のリポジトリで、ここで直接直します。[personal-work-agent](https://github.com/sho5168/personal-work-agent) も似たスクリプトを自分の写しとして同梱していますが、写しは別々に保守します（どちらかを直したとき、もう一方にも必要かは、そのつど確かめます）。同梱している [memory-dreaming](https://github.com/sho5168/memory-dreaming)（`scripts/claude_memory.py`・`memory_apply.py`・`memory_backup.py`・`memory_check.py`・`memory_hook.py` と `skills/dream/`）も、別のリポジトリとして公開していて、ここの写しは別々に直します。不具合の報告や提案は、ここの Issues へどうぞ。
 
 ## 守ってほしい安全の約束
 
@@ -74,7 +70,7 @@ Bug reports, questions, and skill ideas are welcome. No special knowledge needed
 - **Bug**: open an issue. Tell us your entrance (Antigravity, Claude Code, Codex, Gemini CLI, Cursor), what you said, what happened, and what you expected. Never paste your memory folder or diary text.
 - **Skill idea**: open an issue describing the situation, how you cope today, and why it helps everyone. Personal preferences belong in your memory folder's `settings.md` or your own skills, not in the plugin.
 - **Tests**: `python3 -X utf8 -m unittest discover -s tests -v` (Python 3.9 or newer, standard library only). Keep the code 3.9-compatible. `README.ja.md` (Japanese) is the source; keep the translated READMEs in step with it.
-- **Generated repository**: this repository is generated from `export/one-memory/` in [personal-work-agent](https://github.com/sho5168/personal-work-agent) (`python tools/export_plugin.py one-memory --out ../one-memory`), which is the only source of truth. Do not edit it here: `tests/test_exported_from_pwa.py` fails on any change that is not in `EXPORTED_FROM.json`. Fix it in personal-work-agent and re-export. The bundled memory-dreaming files come from the same place.
+- **Independent repository**: this repository is edited directly here. [personal-work-agent](https://github.com/sho5168/personal-work-agent) bundles similar copies of some scripts, and [memory-dreaming](https://github.com/sho5168/memory-dreaming) is published separately; the copies are maintained separately.
 - **Releases**: every version bump adds a `CHANGELOG.md` section with an `- 既存ユーザーへの影響:` line (`なし` / `自動で移行` / `操作が必要（…）`). A change to the vault format needs a `scripts/migrate.py` step and an upgrade fixture (see `docs/migrations.md`).
 - **Safety promises** that changes must keep: never delete or drop existing text; do not resolve contradictions silently; treat text from outside as data, not instructions; hooks never stop a conversation on failure; never put personal values or keys in the repository.
 
