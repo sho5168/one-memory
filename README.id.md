@@ -9,7 +9,7 @@
 
 **Plugin yang mengubah percakapan menjadi memori dan menumbuhkannya sepanjang malam.** Ia mengingat keputusan, preferensi, dan cara kerja di folder milik Anda sendiri, memungut pada malam hari apa yang lupa dicatat, lalu merapikannya dengan "dreaming" (bermimpi) agar menjadi bekal untuk percakapan berikutnya.
 
-Dapat dipakai sebagai plugin Claude Code, Codex, Cursor, dan Antigravity, serta sebagai ekstensi Gemini CLI. Sengaja tidak ada briefing, pemeriksaan email, alat belajar, maupun manajemen tugas: ini komponen yang **hanya fokus mengumpulkan memori dan menumbuhkannya pada malam hari**.
+Dapat dipakai sebagai plugin Claude Code, Codex, Cursor, dan Antigravity. Sengaja tidak ada briefing, pemeriksaan email, alat belajar, maupun manajemen tugas: ini komponen yang **hanya fokus mengumpulkan memori dan menumbuhkannya pada malam hari**.
 
 > Bagian "pengumpulan memori" dan "dreaming" dari [personal-work-agent](https://github.com/sho5168/personal-work-agent), dipisahkan agar bisa dipakai sendiri.
 
@@ -69,7 +69,6 @@ claude plugin uninstall memory-dreaming@memory-dreaming
 | Codex (aplikasi, CLI) | plugin |
 | Antigravity (aplikasi, agy CLI) | plugin |
 | Cursor | plugin (folder lokal) |
-| Gemini CLI | ekstensi |
 
 Di pintu masuk mana pun, setelah dipasang, ucapkan "**設定を始める**" ("mulai pengaturan"; isi skill dalam bahasa Jepang).
 
@@ -108,14 +107,6 @@ git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memo
 ```
 
 Buka ulang Cursor (atau jalankan "Developer: Reload Window"). Hook awal sesi adalah `hooks/cursor.json`.
-
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/sho5168/one-memory
-```
-
-Gemini CLI tidak punya hook, jadi ikuti `GEMINI.md` dan baca sendiri memori di awal percakapan. Pungut ulang dari log percakapan tidak tersedia.
 
 ### Memasang dari terminal (untuk pengguna mahir)
 

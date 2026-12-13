@@ -6,7 +6,7 @@
 
 [Issues](https://github.com/sho5168/one-memory/issues) に書いてください。次の4つがあると直しやすくなります。
 
-- 使っている入口（Antigravity・Claude Code・Codex・Gemini CLI・Cursor）
+- 使っている入口（Antigravity・Claude Code・Codex・Cursor）
 - やったこと（話しかけた言葉）
 - 起きたこと
 - 本当はどうなってほしかったか
@@ -67,7 +67,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 Bug reports, questions, and skill ideas are welcome. No special knowledge needed.
 
-- **Bug**: open an issue. Tell us your entrance (Antigravity, Claude Code, Codex, Gemini CLI, Cursor), what you said, what happened, and what you expected. Never paste your memory folder or diary text.
+- **Bug**: open an issue. Tell us your entrance (Antigravity, Claude Code, Codex, Cursor), what you said, what happened, and what you expected. Never paste your memory folder or diary text.
 - **Skill idea**: open an issue describing the situation, how you cope today, and why it helps everyone. Personal preferences belong in your memory folder's `settings.md` or your own skills, not in the plugin.
 - **Tests**: `python3 -X utf8 -m unittest discover -s tests -v` (Python 3.9 or newer, standard library only). Keep the code 3.9-compatible. `README.ja.md` (Japanese) is the source; keep the translated READMEs in step with it.
 - **Independent repository**: this repository is edited directly here. [personal-work-agent](https://github.com/sho5168/personal-work-agent) bundles similar copies of some scripts, and [memory-dreaming](https://github.com/sho5168/memory-dreaming) is published separately; the copies are maintained separately.

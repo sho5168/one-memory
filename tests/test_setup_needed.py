@@ -104,11 +104,11 @@ class PluginHook(unittest.TestCase):
     def test_versions_are_consistent(self):
         versions = set()
         for relative in ('.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', '.codex-plugin/plugin.json',
-                         '.antigravity-plugin/plugin.json', 'gemini-extension.json'):
+                         '.antigravity-plugin/plugin.json'):
             versions.add(json.loads((ROOT / relative).read_text(encoding='utf-8'))['version'])
         market = json.loads((ROOT / '.claude-plugin' / 'marketplace.json').read_text(encoding='utf-8'))
         versions.add(market['plugins'][0]['version'])
-        self.assertEqual(versions, {'0.25.0'})
+        self.assertEqual(versions, {'0.26.0'})
 
 
 if __name__ == '__main__':

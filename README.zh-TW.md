@@ -9,7 +9,7 @@
 
 **把對話變成記憶，並在夜間讓它成長的外掛。** 把決定、偏好與工作方式記在你自己的資料夾裡，夜裡補記漏寫的內容，再透過「做夢（dreaming）」加以整理，作為下一次對話的前提。
 
-可作為 Claude Code、Codex、Cursor、Antigravity 的外掛使用，也可作為 Gemini CLI 的擴充功能使用。它不提供簡報、郵件檢查、學習、任務管理等功能，**只專注於收集記憶與夜間讓記憶成長**。
+可作為 Claude Code、Codex、Cursor、Antigravity 的外掛使用。它不提供簡報、郵件檢查、學習、任務管理等功能，**只專注於收集記憶與夜間讓記憶成長**。
 
 > 從 [personal-work-agent](https://github.com/sho5168/personal-work-agent) 中取出「記憶收集」與「做夢（dreaming）」的部分，讓它可以單獨使用。
 
@@ -69,7 +69,6 @@ claude plugin uninstall memory-dreaming@memory-dreaming
 | Codex (應用程式、CLI) | 外掛 |
 | Antigravity (應用程式、agy CLI) | 外掛 |
 | Cursor | 外掛（本機資料夾） |
-| Gemini CLI | 擴充功能 |
 
 無論哪個入口，安裝之後都對它說「**設定を始める**」（「開始設定」。技能的內文是日文）。
 
@@ -108,14 +107,6 @@ git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memo
 ```
 
 重新開啟 Cursor（或執行「Developer: Reload Window」）。工作階段開始的 hook 是 `hooks/cursor.json`。
-
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/sho5168/one-memory
-```
-
-Gemini CLI 沒有 hook，所以依照 `GEMINI.md` 在工作階段開始時自己讀取記憶。無法使用對話日誌的補記。
 
 ### 從終端機安裝（進階使用者）
 

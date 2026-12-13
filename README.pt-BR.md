@@ -9,7 +9,7 @@
 
 **Um plugin que transforma conversas em memória e a faz crescer durante a noite.** Ele guarda decisões, preferências e o seu jeito de trabalhar em uma pasta sua, recolhe à noite o que ficou sem registro e arruma tudo com o "dreaming" (sonhar), para servir de ponto de partida da próxima conversa.
 
-Funciona como plugin do Claude Code, Codex, Cursor e Antigravity, e como extensão do Gemini CLI. Ele não tem briefings, verificação de e-mail, estudo nem gerenciamento de tarefas: é uma peça focada **apenas em coletar memória e fazê-la crescer à noite**.
+Funciona como plugin do Claude Code, Codex, Cursor e Antigravity. Ele não tem briefings, verificação de e-mail, estudo nem gerenciamento de tarefas: é uma peça focada **apenas em coletar memória e fazê-la crescer à noite**.
 
 > As partes de "coleta de memória" e de "dreaming" do [personal-work-agent](https://github.com/sho5168/personal-work-agent), extraídas para poderem ser usadas sozinhas.
 
@@ -69,7 +69,6 @@ claude plugin uninstall memory-dreaming@memory-dreaming
 | Codex (aplicativo, CLI) | plugin |
 | Antigravity (aplicativo, agy CLI) | plugin |
 | Cursor | plugin (pasta local) |
-| Gemini CLI | extensão |
 
 Em qualquer entrada, depois de instalar, diga "**設定を始める**" ("começar a configuração"; o texto das skills está em japonês).
 
@@ -108,14 +107,6 @@ git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memo
 ```
 
 Reabra o Cursor (ou execute "Developer: Reload Window"). O hook de início de sessão é `hooks/cursor.json`.
-
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/sho5168/one-memory
-```
-
-O Gemini CLI não tem hooks, então siga o `GEMINI.md` e leia a memória por conta própria no início da conversa. Não é possível recolher a partir dos logs de conversa.
 
 ### Instalar pelo terminal (para usuários avançados)
 

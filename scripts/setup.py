@@ -433,7 +433,7 @@ def self_test():
             run(input_fn=lambda _q: next(answers), out=lines.append)
             assert work_config.vault_path() == base / 'ask'
             try:
-                run(str(base / 'x'), 'gemini', assume_yes=True, out=lines.append)
+                run(str(base / 'x'), 'unknown-host', assume_yes=True, out=lines.append)
                 raise AssertionError('不正な host が通った')
             except SetupError:
                 pass

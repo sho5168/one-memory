@@ -9,7 +9,7 @@
 
 **Plugin biến các cuộc trò chuyện thành bộ nhớ và nuôi lớn nó trong đêm.** Nó ghi nhớ các quyết định, sở thích và cách làm việc vào một thư mục của riêng bạn, ban đêm nhặt lại những gì quên ghi, rồi sắp xếp bằng "dreaming" (mơ) để làm tiền đề cho cuộc trò chuyện kế tiếp.
 
-Dùng được như plugin của Claude Code, Codex, Cursor, Antigravity và như tiện ích mở rộng của Gemini CLI. Nó cố ý không có bản tin tổng hợp, kiểm tra thư, học tập hay quản lý công việc: đây là một bộ phận **chỉ tập trung vào việc thu thập bộ nhớ và nuôi lớn nó vào ban đêm**.
+Dùng được như plugin của Claude Code, Codex, Cursor và Antigravity. Nó cố ý không có bản tin tổng hợp, kiểm tra thư, học tập hay quản lý công việc: đây là một bộ phận **chỉ tập trung vào việc thu thập bộ nhớ và nuôi lớn nó vào ban đêm**.
 
 > Phần "thu thập bộ nhớ" và "dreaming" của [personal-work-agent](https://github.com/sho5168/personal-work-agent), được tách ra để dùng độc lập.
 
@@ -69,7 +69,6 @@ claude plugin uninstall memory-dreaming@memory-dreaming
 | Codex (ứng dụng, CLI) | plugin |
 | Antigravity (ứng dụng, agy CLI) | plugin |
 | Cursor | plugin (thư mục cục bộ) |
-| Gemini CLI | tiện ích mở rộng |
 
 Với lối vào nào cũng vậy, sau khi cài xong hãy nói "**設定を始める**" ("bắt đầu cài đặt"; nội dung các skill bằng tiếng Nhật).
 
@@ -108,14 +107,6 @@ git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memo
 ```
 
 Mở lại Cursor (hoặc chạy "Developer: Reload Window"). Hook bắt đầu phiên là `hooks/cursor.json`.
-
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/sho5168/one-memory
-```
-
-Gemini CLI không có hook, nên hãy làm theo `GEMINI.md` và tự đọc bộ nhớ ở đầu cuộc trò chuyện. Không dùng được việc nhặt lại từ nhật ký trò chuyện.
 
 ### Cài từ terminal (dành cho người dùng nâng cao)
 

@@ -37,7 +37,7 @@ def run(args, stdin='', env_extra=None):
 class Manifests(unittest.TestCase):
     def test_names_and_versions_match(self):
         plugin = load('.claude-plugin/plugin.json')
-        for relative in ('.antigravity-plugin/plugin.json', '.codex-plugin/plugin.json', '.cursor-plugin/plugin.json', 'gemini-extension.json'):
+        for relative in ('.antigravity-plugin/plugin.json', '.codex-plugin/plugin.json', '.cursor-plugin/plugin.json'):
             with self.subTest(relative):
                 data = load(relative)
                 self.assertEqual(data['name'], plugin['name'])
