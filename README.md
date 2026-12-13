@@ -9,7 +9,7 @@
 
 **A plugin that turns conversations into memory and grows it overnight.** It remembers decisions, preferences and how you work in a folder you own, picks up at night whatever you forgot to record, and "dreams" — consolidates it all so it becomes the starting point of the next conversation.
 
-It works as a plugin for Claude Code, Codex, Cursor and Antigravity, and as an extension for Gemini CLI. It deliberately has no briefings, mail checks, study tools or task management: **it only collects memory and grows it overnight.**
+It works as a plugin for Claude Code, Codex, Cursor and Antigravity. It deliberately has no briefings, mail checks, study tools or task management: **it only collects memory and grows it overnight.**
 
 > The memory-collection and dreaming parts of [personal-work-agent](https://github.com/sho5168/personal-work-agent), extracted so they can be used on their own.
 
@@ -69,7 +69,6 @@ claude plugin uninstall memory-dreaming@memory-dreaming
 | Codex (app, CLI) | plugin |
 | Antigravity (app, agy CLI) | plugin |
 | Cursor | plugin (local folder) |
-| Gemini CLI | extension |
 
 On every entrance, after installing, say "**設定を始める**" ("start setup"; the skill text is in Japanese).
 
@@ -108,14 +107,6 @@ git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memo
 ```
 
 Restart Cursor (or run "Developer: Reload Window"). The session-start hook is `hooks/cursor.json`.
-
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/sho5168/one-memory
-```
-
-Gemini CLI has no hooks, so follow `GEMINI.md` and read memory yourself at the start of a conversation. Backfilling from conversation logs is not available.
 
 ### From a terminal (for advanced users)
 

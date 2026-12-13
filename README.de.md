@@ -9,7 +9,7 @@
 
 **Ein Plugin, das Gespräche in Gedächtnis verwandelt und es über Nacht wachsen lässt.** Es merkt sich Entscheidungen, Vorlieben und Arbeitsweisen in einem Ordner, der Ihnen gehört, holt nachts nach, was nicht notiert wurde, und räumt alles mit dem „Dreaming“ (Träumen) auf, damit es zur Ausgangsbasis des nächsten Gesprächs wird.
 
-Es funktioniert als Plugin für Claude Code, Codex, Cursor und Antigravity und als Erweiterung für Gemini CLI. Briefings, Mail-Prüfung, Lernhilfen und Aufgabenverwaltung gibt es bewusst nicht: Es ist ein Baustein, der sich **nur auf das Sammeln von Gedächtnis und sein nächtliches Wachstum** beschränkt.
+Es funktioniert als Plugin für Claude Code, Codex, Cursor und Antigravity. Briefings, Mail-Prüfung, Lernhilfen und Aufgabenverwaltung gibt es bewusst nicht: Es ist ein Baustein, der sich **nur auf das Sammeln von Gedächtnis und sein nächtliches Wachstum** beschränkt.
 
 > Die Teile „Gedächtnis sammeln“ und „Dreaming“ aus [personal-work-agent](https://github.com/sho5168/personal-work-agent), herausgelöst, damit sie allein genutzt werden können.
 
@@ -69,7 +69,6 @@ claude plugin uninstall memory-dreaming@memory-dreaming
 | Codex (App, CLI) | Plugin |
 | Antigravity (App, agy CLI) | Plugin |
 | Cursor | Plugin (lokaler Ordner) |
-| Gemini CLI | Erweiterung |
 
 Bei jedem Zugang sagen Sie nach der Installation „**設定を始める**“ („Einrichtung starten“; der Text der Skills ist japanisch).
 
@@ -108,14 +107,6 @@ git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memo
 ```
 
 Öffnen Sie Cursor neu (oder führen Sie „Developer: Reload Window“ aus). Der Hook für den Sitzungsbeginn ist `hooks/cursor.json`.
-
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/sho5168/one-memory
-```
-
-Gemini CLI hat keine Hooks; folgen Sie daher `GEMINI.md` und lesen Sie das Gedächtnis zu Gesprächsbeginn selbst. Das Nachholen aus Gesprächsprotokollen ist nicht verfügbar.
 
 ### Vom Terminal aus installieren (für Fortgeschrittene)
 

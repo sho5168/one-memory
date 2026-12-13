@@ -115,7 +115,6 @@ class Doctor(unittest.TestCase):
             self.assertIn(key, result['failed'])
         for item in items.values():
             self.assertEqual(sorted(item), ['detail', 'hint', 'key', 'label', 'ok', 'required'])
-        self.assertNotIn('gemini', items)
         self.assertTrue(items['python']['ok'])
         self.assertTrue(items['hooks']['ok'])
 
@@ -183,7 +182,7 @@ class ReadmeAndDocs(unittest.TestCase):
         text = (ROOT / 'README.ja.md').read_text(encoding='utf-8')
         self.assertLess(text.index('## すぐ使い始める'), text.index('## 設定'))
         for phrase in ('/plugin marketplace add', '/plugin install', '設定を始める', 'install.sh', 'install.ps1', 'doctor.py',
-                       'claude plugin uninstall', 'docs/cloud.md', 'codex plugin add', 'agy plugin install', 'gemini extensions install'):
+                       'claude plugin uninstall', 'docs/cloud.md', 'codex plugin add', 'agy plugin install'):
             self.assertIn(phrase, text)
         # 端末なしの方法が、端末の方法より先
         self.assertLess(text.index('/plugin marketplace add'), text.index('curl -fsSL'))
@@ -201,7 +200,7 @@ class ReadmeAndDocs(unittest.TestCase):
         ja = (ROOT / 'README.ja.md').read_text(encoding='utf-8')
         en = (ROOT / 'README.md').read_text(encoding='utf-8')
         for command in ('/plugin marketplace add sho5168/one-memory', 'codex plugin add one-memory@one-memory',
-                        'agy plugin install https://github.com/sho5168/one-memory', 'gemini extensions install'):
+                        'agy plugin install https://github.com/sho5168/one-memory'):
             self.assertIn(command, ja)
             self.assertIn(command, en)
         self.assertIn('[English](README.md) | [日本語](README.ja.md)', ja)

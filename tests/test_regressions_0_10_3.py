@@ -523,7 +523,7 @@ class DocsMatchCode(unittest.TestCase):
             self.assertIn('Codex', line, name)
 
     def test_versions_match(self):
-        paths = ['.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', '.codex-plugin/plugin.json', '.antigravity-plugin/plugin.json', 'gemini-extension.json']
+        paths = ['.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', '.codex-plugin/plugin.json', '.antigravity-plugin/plugin.json']
         versions = set(json.loads(read(ROOT / p))['version'] for p in paths)
         versions.update(p['version'] for p in json.loads(read(ROOT / '.claude-plugin' / 'marketplace.json'))['plugins'])
         self.assertEqual(len(versions), 1, versions)

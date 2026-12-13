@@ -2,6 +2,11 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.26.0
+
+- Gemini CLI の入口を外した。Gemini CLI は終了し、Antigravity CLI（`agy`）に統合されたため。`gemini-extension.json`・`GEMINI.md` を削除し、README（12言語）・SPEC・CONTRIBUTING・`docs/scheduling.md`・テストから Gemini CLI の記述（導入手順・入口の表・文脈ファイル）を外した。Antigravity が使う `~/.gemini/config/plugins/` などのパスは Antigravity のものなので、そのまま残す。設定の host に `gemini` が入る道は元々無く、`gemini` 以外の値と同じく不正な host として扱う
+- 既存ユーザーへの影響: なし（Gemini CLI に入れていた人は、Antigravity CLI に入れ直す: `agy plugin install https://github.com/sho5168/one-memory`。記憶フォルダ・設定はそのまま使える）
+
 ## 0.25.0
 
 - 書き出しの仕組みをやめた。このリポジトリは personal-work-agent から書き出した生成物ではなく、独立した単体のリポジトリになり、ここで直接直す。`EXPORTED_FROM.json` と `tests/test_exported_from_pwa.py` を外し、README・SPEC・CONTRIBUTING・`docs/extension.md`・`docs/compat.md`・`docs/images/nested.svg` から「正本は personal-work-agent・ここでは直さない」の記述を外した。personal-work-agent は似たスクリプトを自分の写しとして同梱していて、写しは別々に保守する

@@ -7,7 +7,7 @@
 
 **会話を記憶に変え、夜のあいだに育てるプラグイン。** 決まったこと・好み・仕事の進め方を自分のフォルダに覚えて、書き忘れは夜に拾い直し、「ドリーミング」で整理して、次の会話の前提にする。
 
-Claude Code・Codex・Cursor・Antigravity のプラグインとして、Gemini CLI の拡張機能として使える。ブリーフィング・メール確認・学習・タスク管理などは持たない。**記憶を集めることと、夜間に育てることだけ**に絞った部品。
+Claude Code・Codex・Cursor・Antigravity のプラグインとして使える。ブリーフィング・メール確認・学習・タスク管理などは持たない。**記憶を集めることと、夜間に育てることだけ**に絞った部品。
 
 > [personal-work-agent](https://github.com/sho5168/personal-work-agent) の「記憶の収集」と「ドリーミング」の部分を取り出して、単体で使えるようにしたもの。
 
@@ -67,7 +67,6 @@ claude plugin uninstall memory-dreaming@memory-dreaming
 | Codex（アプリ・CLI） | プラグイン |
 | Antigravity（アプリ・agy CLI） | プラグイン |
 | Cursor | プラグイン（ローカルのフォルダ） |
-| Gemini CLI | 拡張機能 |
 
 どの入口でも、入れたあとは「**設定を始める**」と話しかける。
 
@@ -106,14 +105,6 @@ git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memo
 ```
 
 Cursor を開き直す（または「Developer: Reload Window」）。セッション開始のフックは `hooks/cursor.json`（スクリプトは `${CURSOR_PLUGIN_ROOT}` で、プラグインのフォルダのものだけを動かす。開いたプロジェクトの `scripts/` は動かさない）。
-
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/sho5168/one-memory
-```
-
-Gemini CLI にはフックが無いので、`GEMINI.md` に従って会話の最初に自分で記憶を読む。会話ログの拾い直しは使えない。
 
 ### 端末から入れる（上級者向け）
 

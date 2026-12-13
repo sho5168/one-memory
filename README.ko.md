@@ -9,7 +9,7 @@
 
 **대화를 기억으로 바꾸고, 밤사이에 키우는 플러그인.** 결정한 것·취향·일하는 방식을 자기 폴더에 기억하고, 적지 못한 내용은 밤에 다시 주워 담고, '드리밍(dreaming)'으로 정리해서 다음 대화의 전제로 삼습니다.
 
-Claude Code, Codex, Cursor, Antigravity의 플러그인으로, 그리고 Gemini CLI의 확장 기능으로 쓸 수 있습니다. 브리핑·메일 확인·학습·작업 관리 같은 기능은 없습니다. **기억을 모으는 일과 밤에 키우는 일**에만 집중한 부품입니다.
+Claude Code, Codex, Cursor, Antigravity의 플러그인으로 쓸 수 있습니다. 브리핑·메일 확인·학습·작업 관리 같은 기능은 없습니다. **기억을 모으는 일과 밤에 키우는 일**에만 집중한 부품입니다.
 
 > [personal-work-agent](https://github.com/sho5168/personal-work-agent)의 '기억 수집'과 '드리밍' 부분을 떼어 내어, 단독으로 쓸 수 있게 만든 것입니다.
 
@@ -69,7 +69,6 @@ claude plugin uninstall memory-dreaming@memory-dreaming
 | Codex (앱·CLI) | 플러그인 |
 | Antigravity (앱·agy CLI) | 플러그인 |
 | Cursor | 플러그인(로컬 폴더) |
-| Gemini CLI | 확장 기능 |
 
 어느 입구든 설치한 뒤에 "**設定を始める**"('설정을 시작'. 스킬 본문은 일본어)라고 말을 걸어 주세요.
 
@@ -108,14 +107,6 @@ git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memo
 ```
 
 Cursor를 다시 엽니다(또는 'Developer: Reload Window'). 세션 시작 훅은 `hooks/cursor.json`입니다.
-
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/sho5168/one-memory
-```
-
-Gemini CLI에는 훅이 없으므로, `GEMINI.md`에 따라 대화 처음에 직접 기억을 읽습니다. 대화 로그에서 다시 줍기는 쓸 수 없습니다.
 
 ### 터미널에서 설치하기(고급 사용자용)
 

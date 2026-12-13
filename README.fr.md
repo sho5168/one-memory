@@ -9,7 +9,7 @@
 
 **Un plugin qui transforme les conversations en mémoire et la fait grandir pendant la nuit.** Il retient les décisions, les préférences et votre façon de travailler dans un dossier qui vous appartient, rattrape la nuit ce qui n'a pas été noté, puis range le tout grâce au « dreaming » (rêver), pour que ce soit le point de départ de la conversation suivante.
 
-Il fonctionne comme plugin pour Claude Code, Codex, Cursor et Antigravity, et comme extension pour Gemini CLI. Il n'a ni briefing, ni vérification des e-mails, ni outil d'étude, ni gestion de tâches : c'est une pièce centrée **uniquement sur la collecte de la mémoire et sa croissance nocturne**.
+Il fonctionne comme plugin pour Claude Code, Codex, Cursor et Antigravity. Il n'a ni briefing, ni vérification des e-mails, ni outil d'étude, ni gestion de tâches : c'est une pièce centrée **uniquement sur la collecte de la mémoire et sa croissance nocturne**.
 
 > Les parties « collecte de la mémoire » et « dreaming » de [personal-work-agent](https://github.com/sho5168/personal-work-agent), extraites pour pouvoir être utilisées seules.
 
@@ -69,7 +69,6 @@ claude plugin uninstall memory-dreaming@memory-dreaming
 | Codex (application, CLI) | plugin |
 | Antigravity (application, agy CLI) | plugin |
 | Cursor | plugin (dossier local) |
-| Gemini CLI | extension |
 
 Quelle que soit l'entrée, après l'installation, dites « **設定を始める** » (« commencer la configuration » ; le texte des skills est en japonais).
 
@@ -108,14 +107,6 @@ git clone https://github.com/sho5168/one-memory ~/.cursor/plugins/local/one-memo
 ```
 
 Rouvrez Cursor (ou exécutez « Developer: Reload Window »). Le hook de début de session est `hooks/cursor.json`.
-
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/sho5168/one-memory
-```
-
-Gemini CLI n'a pas de hooks ; suivez donc `GEMINI.md` et lisez vous-même la mémoire au début de la conversation. Le rattrapage depuis les journaux de conversation n'est pas disponible.
 
 ### Installer depuis un terminal (utilisateurs avancés)
 
