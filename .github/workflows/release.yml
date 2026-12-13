@@ -1,0 +1,37 @@
+name: release
+
+# main に、まだリリースの無い版（.claude-plugin/plugin.json の version）が入ったら、
+# その版の GitHub Release を作る。本文は CHANGELOG.md のその版の節。作るだけで、消さない・書き換えない。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Create the release for this version if it does not exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c "import json;print(json.load(open('.claude-plugin/plugin.json'))['version'])")
+          tag="v${version}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "release $tag already exists"
+            exit 0
+          fi
+          awk -v v="$version" '$0=="## "v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md
+          {
+            echo "更新の全履歴は [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) を参照。"
+            echo
+            cat notes.md
+          } > body.md
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file body.md --latest
