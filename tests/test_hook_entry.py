@@ -23,6 +23,7 @@ SCRIPTS = ROOT / 'scripts'
 SAMPLE = ROOT / 'examples' / 'sample-vault'
 sys.path.insert(0, str(SCRIPTS))
 
+import conductor  # noqa: E402
 import hook  # noqa: E402
 import memory_boot  # noqa: E402
 import memory_compile  # noqa: E402
@@ -132,11 +133,31 @@ PREVIOUS_ANTIGRAVITY = r'''{
 }'''
 
 
+def without_conductor(out):
+    """hook.py の claude 形式の出力から、指揮の短い文（conductor。試験は test_conductor.py）を取り除く。ほかの部品との比べ合わせのため。"""
+    try:
+        data = json.loads(out.decode('utf-8'))
+        context = data['hookSpecificOutput']['additionalContext']
+    except Exception:
+        return out
+    if not context.startswith('[指揮（'):
+        return out
+    tail = conductor.sections(conductor.source_text())['守ること']
+    rest = context.split(tail + '\n\n', 1)[1] if (tail + '\n\n') in context else ''
+    if not rest:
+        return b''
+    data['hookSpecificOutput']['additionalContext'] = rest
+    ending = '\r\n' if out.endswith(b'\r\n') else '\n'   # Windows の print は CRLF
+    return (json.dumps(data, ensure_ascii=False) + ending).encode('utf-8')
+
+
 def run(script, args, stdin, env):
     data = stdin if isinstance(stdin, bytes) else (stdin or '').encode('utf-8')
     done = subprocess.run([sys.executable, '-X', 'utf8', str(SCRIPTS / script)] + list(args), input=data,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=env['HOME'], timeout=120)
     assert done.returncode == 0, done.stderr.decode('utf-8', 'replace')
+    if script == 'hook.py' and '--print' not in args:
+        return without_conductor(done.stdout)
     return done.stdout
 
 
@@ -155,6 +176,9 @@ class Base(unittest.TestCase):
         shutil.copytree(str(SAMPLE), str(self.vault))
         self.assertTrue(memory_compile.compile_vault(self.vault, date(2026, 11, 28))['ok'])
         self.count = 0
+        patcher = mock.patch.object(conductor, 'hook_text', return_value='')   # 指揮の短い文は test_conductor.py で確かめる。ここでは、ほかの部品の動きだけを見る
+        patcher.start()
+        self.addCleanup(patcher.stop)
         with mock.patch.dict(os.environ, {'WORK_AGENT_CONFIG': str(self.base / 'none.json')}):
             upkeep.write_seen()   # 更新のあとの見直しの案内（upkeep。試験は test_upkeep.py）は、ここでは出ない形にしておく
 
@@ -343,8 +367,8 @@ class Components(Base):
         return json.loads(self.payload(**kw))
 
     def test_registered_components_in_order(self):
-        self.assertEqual(hook.registered('session-start', 'claude-code'), ['memory_boot', 'upkeep', 'memory_hook:session-start'])
-        self.assertEqual(hook.registered('session-start', 'codex'), ['memory_boot', 'upkeep', 'memory_hook:session-start'])
+        self.assertEqual(hook.registered('session-start', 'claude-code'), ['conductor', 'memory_boot', 'upkeep', 'memory_hook:session-start'])
+        self.assertEqual(hook.registered('session-start', 'codex'), ['conductor', 'memory_boot', 'upkeep', 'memory_hook:session-start'])
         self.assertEqual(hook.registered('session-start', 'cursor'), ['memory_boot', 'upkeep'])
         self.assertEqual(hook.registered('session-start', 'antigravity'), ['memory_boot', 'upkeep'])
         self.assertEqual(hook.registered('prompt', 'claude-code'), ['memory_recall'])
@@ -435,7 +459,7 @@ class ExtensionComponents(Base):
             'not a component', {'run': 'nope'}])
         p1, p2 = self.with_ext(**ext)
         with p1, p2, mock.patch.object(memory_boot, 'combined', return_value='BOOT'):
-            self.assertEqual(hook.registered('session-start', 'codex'), ['early', 'memory_boot', 'upkeep', 'memory_hook:session-start', 'late', '<lambda>'])
+            self.assertEqual(hook.registered('session-start', 'codex'), ['early', 'conductor', 'memory_boot', 'upkeep', 'memory_hook:session-start', 'late', '<lambda>'])
             texts = hook.collect('session-start', 'codex', 'claude', {'hook_event_name': 'SessionStart'})
         self.assertEqual(texts, ['EARLY', 'BOOT', 'LATE'])
 
