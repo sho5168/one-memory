@@ -147,7 +147,8 @@ def without_conductor(out):
     if not rest:
         return b''
     data['hookSpecificOutput']['additionalContext'] = rest
-    return (json.dumps(data, ensure_ascii=False) + '\n').encode('utf-8')
+    ending = '\r\n' if out.endswith(b'\r\n') else '\n'   # Windows の print は CRLF
+    return (json.dumps(data, ensure_ascii=False) + ending).encode('utf-8')
 
 
 def run(script, args, stdin, env):
