@@ -171,7 +171,7 @@ class AntigravityRules(unittest.TestCase):
     def test_rules_contain_output_instruction_and_stay_small(self):
         text = (ROOT / 'rules' / 'AGENTS.md').read_text(encoding='utf-8')
         self.assertIn(output_format.INSTRUCTION, text)
-        self.assertLessEqual(len(text), 3500)
+        self.assertLessEqual(len(text), 7000)
         for phrase in ('[記憶のルール（one-memory）]', 'memory_boot.py --print --host antigravity', '--host antigravity',
                        '~/.gemini/config/plugins/one-memory/scripts/', '守ること'):
             self.assertIn(phrase, text)

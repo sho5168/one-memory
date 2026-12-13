@@ -4,7 +4,7 @@
     python -X utf8 scripts/hook.py session-start --host <入口> --print   （手での読み込み。素の文で出す。副作用なし）
 
 イベント（フックの設定のイベント名との対応）:
-- session-start: SessionStart / sessionStart。部品は memory_boot（記憶の要点＋書く規則＋出力形式の規則）→ upkeep（更新のあとも既定の形に保つ。
+- session-start: SessionStart / sessionStart。部品は conductor（指揮の短い文。claude-code・codex だけ。rules/AGENTS.md から。手での読み込みには付けない）→ memory_boot（記憶の要点＋書く規則＋出力形式の規則）→ upkeep（更新のあとも既定の形に保つ。
   安全な自動の直しを静かに行い、版が変わったときだけ定期実行の見直しを1行で頼む。docs/upkeep.md）→ memory_hook の session-start
   （Claude Code 自身のメモリの点検。入口が claude-code のときだけ。起動の種類が startup・resume のときだけ）
 - prompt: UserPromptSubmit。部品は memory_recall（依頼ごとの先回りの記憶）
@@ -35,6 +35,7 @@ HOOK_EVENT_NAMES = {'session-start': 'SessionStart', 'prompt': 'UserPromptSubmit
 SEPARATOR = '\n\n'
 DREAM_HOST = 'claude-code'                     # セッション終了の時刻の記録をするのは、この入口だけ
 DREAM_START_HOSTS = ('claude-code', 'codex')   # 自分自身のメモリを点検する入口（Cursor は組み込みのメモリが無く、Antigravity の Knowledge は形が違うので、あとの版）
+CONDUCTOR_HOSTS = ('claude-code', 'codex')    # 指揮の短い文をフックで渡す入口（Antigravity・Cursor は rules/ のファイルを自分で読むので、二重にしない）
 DREAM_SOURCES = ('startup', 'resume')          # SessionStart の起動の種類。clear・compact では点検しない（これまでの matcher と同じ）
 # 部品を動かし始めてよい時間（秒）。超えたら、残りの部品は動かさない（フックの上限を超えないように）
 BUDGETS = {'session-start': 8.0, 'prompt': 4.0, 'session-end': 4.0}
@@ -72,6 +73,14 @@ class Component(object):
 
 
 # ---- 内蔵の部品（run は文字列か None を返す） ---------------------------------------
+
+def run_conductor(ctx):
+    """指揮の短い文（rules/AGENTS.md から。conductor.hook_text）。Claude Code・Codex はプラグインの CLAUDE.md・AGENTS.md を読まないので、ここで渡す。手での読み込み（--print）には付けない。"""
+    if not ctx.valid or ctx.fmt == 'print':
+        return None
+    import conductor
+    return conductor.hook_text() or None
+
 
 def run_boot(ctx):
     """記憶の要点＋書く規則＋出力形式の規則（memory_boot）。claude 系の出力は、SessionStart の入力のときだけ。"""
@@ -124,6 +133,8 @@ def run_recall(ctx):
 def builtin_components(event, host):
     if event == 'session-start':
         found = [Component('memory_boot', run_boot), Component('upkeep', run_upkeep)]
+        if host in CONDUCTOR_HOSTS:
+            found.insert(0, Component('conductor', run_conductor))
         if host in DREAM_START_HOSTS:
             found.append(Component('memory_hook:session-start', run_dream_start))
         return found

@@ -2,6 +2,11 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.27.0
+
+- 指揮の1枚を `rules/AGENTS.md` に一本化した（役割・会話の最初に・記憶フォルダ・手順書（スキル）の使い所・出力の規則・守ること。使い所の節は全7のスキルを「いつ使うか」の1行ずつで並べ、記憶フォルダの節は、記憶は利用者が決めた場所（設定の `vault`）に毎回その場で書くと定める。新しい方針は足さず、すでに `memory-core` などにある約束だけ）。入口ごとの読み込みは次のとおり。Antigravity は `rules/AGENTS.md` をそのまま常時ルールとして読む。Cursor は新しい `rules/one-memory.mdc`（`alwaysApply: true`。`python -X utf8 scripts/conductor.py --write` が `rules/AGENTS.md` から作る。`--check` で古さを点検）を `.cursor-plugin/plugin.json` の `rules` で読む。Claude Code と Codex は、プラグインに同梱した CLAUDE.md・AGENTS.md を読まないため、セッション開始のフックが、新しい `scripts/conductor.py` の `hook_text()`（役割・記憶フォルダ・手順書の使い所・守ることを3500字以内に縮めた文。記憶フォルダの節には、設定から読んだ実際の場所の行（決まっていなければ `setup` への案内）を入れる。先頭は `[指揮（one-memory）]`）を、記憶の要点の前に渡す（`hook.py` の `conductor` 部品。claude-code・codex だけ。出力の規則と記憶は今までどおり別に1回だけ渡す）。手での読み込み（`--print`）には付けない。`rules/AGENTS.md` の上限は3500字から7000字に広げた。`tests/test_conductor.py` を足し、`SPEC.md` の定義ファイルの行を更新した
+- 既存ユーザーへの影響: なし（Claude Code・Codex のセッション開始の文脈に、短い指揮の文が1つ増える）
+
 ## 0.26.0
 
 - Gemini CLI の入口を外した。Gemini CLI は終了し、Antigravity CLI（`agy`）に統合されたため。`gemini-extension.json`・`GEMINI.md` を削除し、README（12言語）・SPEC・CONTRIBUTING・`docs/scheduling.md`・テストから Gemini CLI の記述（導入手順・入口の表・文脈ファイル）を外した。Antigravity が使う `~/.gemini/config/plugins/` などのパスは Antigravity のものなので、そのまま残す。設定の host に `gemini` が入る道は元々無く、`gemini` 以外の値と同じく不正な host として扱う
