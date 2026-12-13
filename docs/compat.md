@@ -38,4 +38,4 @@
 - 旧い形を持つもの（定期実行の名前・時刻・依頼文、設定の欄の名前）を変える、または機能を外すときは、`scripts/upkeep_rules.py` に規則を足し、この表の行の頭に `（upkeep: <規則の id>）` を付ける（`docs/upkeep.md`）。足さないと `tests/test_upkeep.py` が落ちる
 - 新しい互換（旧い形を読み続ける処理）は、この表に足す。足す前に、**移行の段（`scripts/migrate.py`。`docs/migrations.md`）として実装できないか**を考える。段にすれば、控えを取って新しい形へ直せるので、互換の処理を外せる
 - 表の「入った版」は `git log -S` で調べた版。確かでないものは「推測」と書く
-- 同梱している memory-dreaming の文（`claude_memory.py` など）も、このリポジトリでは直さない（正本は personal-work-agent）
+- 同梱している memory-dreaming の文（`claude_memory.py` など）は、memory-dreaming のリポジトリにもある。直したら、あちらにも必要かを別に確かめる（写しは別々に保守する）

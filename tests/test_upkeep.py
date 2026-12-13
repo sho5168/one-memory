@@ -96,7 +96,7 @@ class RulesAgreeWithDocs(unittest.TestCase):
     def test_defaults_md_is_the_generated_model(self):
         """docs/defaults.md（この版の既定の形＝手本）は upkeep.py defaults の出力と同じ。手で直さない。"""
         self.assertEqual(read('docs/defaults.md'), upkeep.defaults_text(),
-                         'docs/defaults.md が生成物と違う。`python -X utf8 scripts/upkeep.py defaults --write` で作り直す（one-memory は export/one-memory/overlay/docs/defaults.md）')
+                         'docs/defaults.md が生成物と違う。`python -X utf8 scripts/upkeep.py defaults --write` で作り直す')
 
     def test_defaults_text_has_the_model_parts(self):
         text = upkeep.defaults_text()

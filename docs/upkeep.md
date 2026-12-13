@@ -56,7 +56,7 @@ python -X utf8 scripts/upkeep.py mark-seen        # いまの版を見た版と�
 | `~/.work-agent/config.json` の項目を外した | `CONFIG_REMOVED_KEYS` にキーを足す |
 | 規則が要らない（利用者の文章・日記。読むだけで足りる） | `NO_RULE` に理由を足す |
 
-規則を直したら、`python -X utf8 scripts/upkeep.py defaults --write` で `docs/defaults.md` を作り直す（one-memory の手本は、書き出した one-memory の中で同じコマンドを動かして、`export/one-memory/overlay/docs/defaults.md` に置く。プラグインごとに内容が違う）。
+規則を直したら、`python -X utf8 scripts/upkeep.py defaults --write` で `docs/defaults.md` を作り直す（手本はプラグインごとに内容が違う）。
 
 あわせて、`docs/compat.md` の該当の行の頭に `（upkeep: <規則の id>）` を付ける。`tests/test_upkeep.py` が次を確かめる。
 

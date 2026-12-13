@@ -39,10 +39,10 @@
 
 ## 与 personal-work-agent 的关系（嵌套）
 
-![嵌套关系：personal-work-agent 包含 one-memory。正本是 personal-work-agent，one-memory 用 export_plugin.py 由它生成。两者只安装一个](docs/images/nested.svg)
+![嵌套关系：personal-work-agent 包含 one-memory。one-memory 是独立仓库。两者只安装一个](docs/images/nested.svg)
 
 - **嵌套为两层**：personal-work-agent ⊃ one-memory。personal-work-agent 原样内置 one-memory 的记忆部分（含 `dreaming` 和共用脚本）。两者只安装其中一个（否则会出现两个同名的 `dreaming`）
-- **正本是 personal-work-agent**。`dreaming` 和共用脚本都在 personal-work-agent 中修改，再用 `tools/export_plugin.py` 导出到 one-memory。这个 one-memory 仓库是生成物，不在这里直接修改
+- **one-memory 是独立仓库**，直接在这里修改。personal-work-agent 自带类似脚本的副本，副本分别维护
 - 只有外层才有的功能，通过小型扩展接口添加（`scripts/memory_extension.py`，契约见 `docs/extension.md`）
 
 ## 整理智能体自己的记忆（内置 memory-dreaming）
@@ -52,7 +52,7 @@
 - 技能 `dream`：检查 → 计划 → 批准 → 应用。默认先提出方案，等你批准
 - 会话开始时做只读检查，只在有值得注意的地方时才提示。会话结束时只记录时间
 - 修改前一定先备份。不删除文件，而是移动到 `archive/`
-- 要关闭钩子，请在 `~/.claude/memory-dreaming/settings.json` 中写入 `{"hooks": false}`。memory-dreaming 也是由 personal-work-agent 生成的，不在这里直接修改
+- 要关闭钩子，请在 `~/.claude/memory-dreaming/settings.json` 中写入 `{"hooks": false}`。memory-dreaming 也作为独立仓库发布，这里的副本分别维护
 - Codex 的记忆由 Codex 自己生成，手动修改可能在下次整理时被覆盖，所以以只读为主。应用时即使在 `auto` 模式也每次都要批准，`rollout_summaries/` 和 `skills/` 不会被动。要排除 Codex，请在同一个 `settings.json` 中写入 `{"codex": false}`。会话开始时的提示在 Claude Code 和 Codex 中生效（Cursor 没有内置记忆；Antigravity 的 Knowledge 留待以后的版本）
 
 如果你之前装过单独的 memory-dreaming，请卸载它（即使两者都装了，钩子在同一会话里也不会重复提示，但一份就够了）。

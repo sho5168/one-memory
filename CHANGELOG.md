@@ -2,6 +2,11 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.25.0
+
+- 書き出しの仕組みをやめた。このリポジトリは personal-work-agent から書き出した生成物ではなく、独立した単体のリポジトリになり、ここで直接直す。`EXPORTED_FROM.json` と `tests/test_exported_from_pwa.py` を外し、README・SPEC・CONTRIBUTING・`docs/extension.md`・`docs/compat.md`・`docs/images/nested.svg` から「正本は personal-work-agent・ここでは直さない」の記述を外した。personal-work-agent は似たスクリプトを自分の写しとして同梱していて、写しは別々に保守する
+- 既存ユーザーへの影響: なし — 書き出しの仕組みは開発用で、利用者の動きは変わらない
+
 ## 0.24.16
 
 - PWA 0.41.1 からの書き出し。`dreaming` の最後（手順7）の古い定期実行の会話のアーカイブで、「残す日数」の既定を2日から1日にした（`scripts/run_chat_cleanup.py`・`docs/scheduling.md`・`docs/compat.md`・`docs/defaults.md`）。更新のあとの自動の直し（`SETTINGS_RULES` の `settings-keep-days-default-1`）が、設定ファイルの雛形のままの行 `- 残す日数：2（既定。これより新しい定期実行の会話は残す）` だけを1の行に直す（自分で変えた値は触らない）
