@@ -1,6 +1,7 @@
 """指揮の1枚（rules/AGENTS.md）が、入口ごとに正しい形で渡ること。仮の HOME で動かし、実際の ~ には触れない。"""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -49,6 +50,34 @@ class Conductor(unittest.TestCase):
         self.assertIn(conductor.source_text().strip(), text)
         done = subprocess.run([sys.executable, '-X', 'utf8', str(SCRIPTS / 'conductor.py'), '--check'], cwd=str(ROOT))
         self.assertEqual(done.returncode, 0)
+
+    def test_skill_is_in_sync_with_skill_text(self):
+        self.assertTrue(conductor.skill_is_current(), '`python -X utf8 scripts/conductor.py --write` で作り直す')
+        path = ROOT / 'skills' / 'using-one-memory' / 'SKILL.md'
+        text = path.read_text(encoding='utf-8')
+        self.assertEqual(text, conductor.skill_text())
+        self.assertNotIn('\r', text)
+        match = re.match(r'---\n(.*?)\n---\n', text, re.S)
+        self.assertIsNotNone(match)
+        lines = match.group(1).splitlines()
+        self.assertIn('name: using-one-memory', lines)
+        self.assertEqual(path.parent.name, 'using-one-memory')
+        desc = [line for line in lines if line.startswith('description:')]
+        self.assertEqual(len(desc), 1)
+        self.assertNotIn('<', desc[0])
+        self.assertNotIn('>', desc[0])
+        self.assertIn('[指揮（one-memory）]', desc[0])
+        after = text[match.end():].lstrip('\n')
+        self.assertIn('conductor.py --write', after.splitlines()[0])
+        self.assertIn(conductor.source_text().strip(), text)
+
+    def test_every_skill_is_named_in_conductor_and_hook_text(self):
+        names = sorted(p.parent.name for p in (ROOT / 'skills').glob('*/SKILL.md'))
+        self.assertIn('using-one-memory', names)
+        hook = conductor.hook_text()
+        for name in names:
+            self.assertIn('`%s`' % name, conductor.source_text())
+            self.assertIn(name, hook)
 
     def test_cursor_manifest_loads_rules(self):
         data = json.loads((ROOT / '.cursor-plugin' / 'plugin.json').read_text(encoding='utf-8'))
