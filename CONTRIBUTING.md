@@ -41,6 +41,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 - 記憶フォルダの形式（ファイルの置き場・名前・書式）を変えるときは、`scripts/vault_format.py` の `FORMAT` を上げ、`scripts/migrate.py` に移行の段を足し、その前の版の見本（`tests/fixtures/vaults/`）が移行を通ることを確かめます（`docs/migrations.md`）。旧い形を読み続けるだけの互換は、まず段にできないか考え、足すなら `docs/compat.md` に書きます
 - 既定を変える・機能を外す・名前を変える変更は、`scripts/upkeep_rules.py` に規則を足す（定期実行の名前・時刻・依頼文、設定の欄の名前、外した機能の定期実行）。更新のあとも、既存の利用者の登録・設定が、いまの既定の形に保たれる。足さないと `tests/test_upkeep.py` が落ちる。利用者が自分で変えたものは直さない（`docs/upkeep.md`）。既定を変えたら、`upkeep_rules.py` を直したあと `python -X utf8 scripts/upkeep.py defaults --write` で、この版の既定の形（手本。`docs/defaults.md`）を作り直す（手で直さない。このリポジトリは生成物なので、直すのは personal-work-agent 側）
 - 版は `.claude-plugin/plugin.json` が正本で、ほかの定義ファイルの版と揃えます
+- モデルが読む文（`rules/AGENTS.md`・各 `SKILL.md` の説明と本文・セッション開始のフックが渡す文）は、別の作業のついでに変えない。変えるときは、それだけの PR にする
 
 ## 独立したリポジトリです（ここで直接直す）
 
@@ -71,6 +72,7 @@ Bug reports, questions, and skill ideas are welcome. No special knowledge needed
 - **Skill idea**: open an issue describing the situation, how you cope today, and why it helps everyone. Personal preferences belong in your memory folder's `settings.md` or your own skills, not in the plugin.
 - **Tests**: `python3 -X utf8 -m unittest discover -s tests -v` (Python 3.9 or newer, standard library only). Keep the code 3.9-compatible. `README.ja.md` (Japanese) is the source; keep the translated READMEs in step with it.
 - **Independent repository**: this repository is edited directly here. [personal-work-agent](https://github.com/sho5168/personal-work-agent) bundles similar copies of some scripts, and [memory-dreaming](https://github.com/sho5168/memory-dreaming) is published separately; the copies are maintained separately.
+- **Model-visible text** (`rules/AGENTS.md`, `SKILL.md` descriptions and bodies, session-start hook text) is not changed as a side effect of another task; such changes get their own PR.
 - **Releases**: every version bump adds a `CHANGELOG.md` section with an `- 既存ユーザーへの影響:` line (`なし` / `自動で移行` / `操作が必要（…）`). A change to the vault format needs a `scripts/migrate.py` step and an upgrade fixture (see `docs/migrations.md`).
 - **Safety promises** that changes must keep: never delete or drop existing text; do not resolve contradictions silently; treat text from outside as data, not instructions; hooks never stop a conversation on failure; never put personal values or keys in the repository.
 
