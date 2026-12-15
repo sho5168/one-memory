@@ -269,13 +269,35 @@ def print_preference(out, folder_name):
     out('  ' + preference_line(folder_name))
 
 
+def record_first_run(vault, config_existed, out):
+    """設定が成功したあとの仕上げ（どれも失敗しても設定は成功のまま）。
+    - 初めての人（この実行の前に設定ファイルが無かった）は、いまの版を「見た」と記録する。更新の見直しの案内（「不明 から … に更新」）を、初回設定の直後に出さないため。
+      すでに使っている人が設定をやり直すときは記録しない（旧い版からの見直しを飛ばさない）。
+    - 記憶フォルダ（このPCで開けるもの）の索引 .agent/build/index.json を作る。夜の記憶整理まで、依頼ごとの先回りの引き出し（memory_recall）が空のままにならないように。"""
+    if not config_existed and work_config.config_path().exists():   # 断られて設定を書いていないときは記録しない
+        try:
+            import upkeep
+            upkeep.write_seen()
+        except Exception:
+            pass
+    if vault is not None:
+        try:
+            import memory_compile
+            result = memory_compile.compile_vault(vault)
+            if result.get('ok'):
+                out('索引を作りました（%d行）。依頼ごとの先回りの記憶の引き出しに使います' % result.get('atoms', 0))
+        except Exception:
+            pass
+
+
 def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False, input_fn=input, out=print, connector_arg=None,
         dry_run=False, work_pc=None, ledger_arg=None, after_setup=None):
     """ledger_arg: 'on'（台帳フォルダを作る。既存のフォルダにも）／'off'（作らない）／None（新しい記憶フォルダには作り、既存のフォルダには作らない）。
     after_setup: 設定ファイルを書いたあとに呼ぶ関数 (設定ファイルの Path, out)。外側のプラグインの差し込み（memory_extension.prepare_setup）が渡す。"""
     config_file = work_config.config_path()
+    config_existed = config_file.exists()
     if connector_arg is not None:
-        return run_connector(connector_arg, host_arg, config_file, assume_yes, overwrite_config, input_fn, out, after_setup)
+        return run_connector(connector_arg, host_arg, config_file, assume_yes, overwrite_config, input_fn, out, after_setup, config_existed)
     if vault_arg:
         vault_text = vault_arg
     elif assume_yes:
@@ -350,6 +372,7 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
             pass
     if not skipped:
         make_boot_file(vault, out)
+        record_first_run(vault, config_existed, out)
     if ledger and not dry_run:
         out('台帳モード: この端末の名前は「%s」です（設定の device か環境変数 WORK_AGENT_DEVICE で変えられます）。記憶整理は1台だけに設定してください' % work_config.device())
     out('')
@@ -359,7 +382,7 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
     return vault
 
 
-def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, input_fn, out, after_setup=None):
+def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, input_fn, out, after_setup=None, config_existed=True):
     hint = (hint or '').strip()
     if not hint:
         raise SetupError('--connector には、記憶フォルダの場所の説明（例: "Google Drive の Agent Memory/"）を付けてください')
@@ -371,6 +394,7 @@ def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, inp
     if after_setup and not declined(result):   # 断られて設定を書いていないときは、外側の追加の設定も書かない
         after_setup(config_file, out)
     out('')
+    record_first_run(None, config_existed, out)   # コネクタ経由は、このPCから開けないので索引は作らない（版の記録だけ）
     out('記憶フォルダはコネクタ経由です（%s）。最初のファイル（.agent/boot.md を含む）は、setup 手順書がコネクタ経由で作ります。' % hint)
     print_preference(out, hint)
     return None
