@@ -2,7 +2,8 @@
 
 - 索引（記憶フォルダの .agent/build/index.json。memory_compile.py が作る）を、依頼文の文字の2文字組・英数字の語で BM25 風に引く。
   索引が無い・古い・読めないときは何も出さない（この場で作らない。クラウドドライブでは遅いため）。
-  引いた行の元ファイルが索引のあとで変わった・消えたときは、その行を出さない（候補の数件だけ stat する）。今の設定の禁止語を含む行も出さない。
+  引いた行の元ファイルが索引のあとで変わったときは、そのファイルを今のまま読み直し（候補のファイルだけ）、行がまだ残っていれば出す（決定ログ・日記は毎日変わるため）。
+  ファイルが消えた・行が消えたときは出さない。今の設定の禁止語を含む行も出さない。
 - 上位 LIMIT 行のうち、点数と、依頼文と重なった語の数が足りるものだけを出す。関係の薄い依頼（雑談・一般の質問）では何も出さない。
 - 出力は Claude Code / Codex の形式 {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": ...}}。約 TOTAL_CAP 文字まで。
 - 環境変数 WORK_AGENT_RECALL=0 で止める。記憶フォルダが未設定でも、どんな失敗でも、何も出さず終了コード0（会話を止めない）。
@@ -18,6 +19,7 @@ from pathlib import Path
 
 import memory_boot
 import memory_compile
+import vault_frontmatter
 import vault_graph
 import vault_names
 import vault_settings
@@ -83,27 +85,62 @@ def score_atoms(index, prompt):
     return ranked
 
 
-def is_fresh(vault, index, atom):
-    """atom の元ファイルが、索引を作ったときのまま（更新時刻・大きさが同じ）か。変わった・無くなった・控えが無いときは False。候補の数件だけ stat する。"""
+def _stat_of(vault, atom):
+    """(実ファイルの Path, 実際の stat)。使えない項目・ファイルが無いときは None。"""
     name = atom.get('file')
     if not isinstance(name, str) or not vault_names.is_safe_name(name):   # 「..」や絶対パスの索引の項目は stat もしない
-        return False
-    saved = index['files'].get(name)
-    if not isinstance(saved, list) or len(saved) != 2:
-        return False
+        return None
     real = vault_names.safe_inside(vault, *name.split('/'))   # 記憶フォルダの外を指すリンクは使わない
     if real is None:
-        return False
+        return None
     try:
-        stat = os.stat(str(real))
+        return real, os.stat(str(real))
     except (OSError, ValueError):
+        return None
+
+
+def is_fresh(vault, index, atom):
+    """atom の元ファイルが、索引を作ったときのまま（更新時刻・大きさが同じ）か。変わった・無くなった・控えが無いときは False。候補の数件だけ stat する。"""
+    saved = index['files'].get(atom.get('file')) if isinstance(atom.get('file'), str) else None
+    if not isinstance(saved, list) or len(saved) != 2:
         return False
-    return [stat.st_mtime_ns, stat.st_size] == saved
+    found = _stat_of(vault, atom)
+    return found is not None and [found[1].st_mtime_ns, found[1].st_size] == saved
+
+
+def current_lines(vault, atom, cache):
+    """atom の元ファイルを今のまま読み、索引に入る形の行（memory_compile と同じ切り出し）の集合。読めなければ None。ファイルごとに1回だけ読む。"""
+    name = atom.get('file')
+    if name in cache:
+        return cache[name]
+    lines = None
+    found = _stat_of(vault, atom)
+    if found is not None:
+        text = vault_text.read_text(found[0])
+        if text is not None:
+            body = vault_frontmatter.split_front_matter(text)[1]   # テーマ別ファイルの冒頭の枠は行に入れない
+            lines = set()
+            for kind in ('decisions', 'diary', 'theme'):   # 種類は索引に無いので、どれかで切り出せればよい
+                for line in memory_compile.lines_of(kind, body):
+                    lines.add(vault_text.clip(line, memory_compile.ATOM_CLIP))
+    cache[name] = lines
+    return lines
+
+
+def still_there(vault, index, atom, cache):
+    """出してよい行か。元ファイルが索引のままなら True。変わっていれば、今のファイルに同じ行が残っているときだけ True。"""
+    if is_fresh(vault, index, atom):
+        return True
+    saved = index['files'].get(atom.get('file')) if isinstance(atom.get('file'), str) else None
+    if not isinstance(saved, list) or len(saved) != 2:
+        return False
+    lines = current_lines(vault, atom, cache)
+    return lines is not None and atom.get('text') in lines
 
 
 def recall(vault, prompt, limit=LIMIT):
     """依頼文に関係しそうな atom（{id, text, file, date, score}）を、最大 limit 件。索引が無ければ空。
-    元ファイルが索引のあとで変わっていれば出さない。設定の禁止語（今の設定）を含む行は出さない。"""
+    元ファイルが索引のあとで変わっていても、その行が今のファイルに残っていれば出す（消えていれば出さない）。設定の禁止語（今の設定）を含む行は出さない。"""
     return recall_with_index(vault, prompt, limit)[0]
 
 
@@ -114,7 +151,7 @@ def recall_with_index(vault, prompt, limit=LIMIT):
         return [], None
     settings = vault_settings.load(vault)
     banned, folders = settings['banned'], settings['context_exclude']
-    found = []
+    found, cache = [], {}
     for score, matched, number in score_atoms(index, prompt):
         if score < MIN_SCORE or matched < MIN_MATCHED:
             continue
@@ -123,7 +160,7 @@ def recall_with_index(vault, prompt, limit=LIMIT):
             continue
         if banned and (vault_settings.find_words(atom.get('text', ''), banned) or vault_settings.find_words(atom.get('file', ''), banned)):
             continue
-        if not is_fresh(vault, index, atom):
+        if not still_there(vault, index, atom, cache):
             continue
         atom['score'] = round(score, 2)
         found.append(atom)

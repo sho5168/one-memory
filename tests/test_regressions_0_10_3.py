@@ -88,7 +88,7 @@ class RecallSafety(Base):
     def files_recalled(self):
         return set(a['file'] for a in memory_recall.recall(self.vault, RELATED))
 
-    def test_changed_or_removed_source_is_not_recalled(self):
+    def test_removed_line_or_source_is_not_recalled(self):
         rel = 'profile/preferences.md'
         self.assertIn(rel, self.files_recalled())
         source = self.vault / rel
@@ -96,8 +96,8 @@ class RecallSafety(Base):
         write(source, text.replace('12時台に会議を入れない', '12時台に会議を入れてよい'))
         self.assertNotIn(rel, self.files_recalled())
         write(source, text)
-        os.utime(str(source), (1, 1))   # 更新時刻だけ違う
-        self.assertNotIn(rel, self.files_recalled())
+        os.utime(str(source), (1, 1))   # 更新時刻だけ違う（行は今のファイルに残っているので出す）
+        self.assertIn(rel, self.files_recalled())
         memory_compile.compile_vault(self.vault, TODAY)
         self.assertIn(rel, self.files_recalled())
         source.unlink()
