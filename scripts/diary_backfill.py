@@ -3,6 +3,8 @@
     python scripts/diary_backfill.py                 # 昨日
     python scripts/diary_backfill.py 2026-11-20      # 日付を指定（today・yesterday も使える）
     python scripts/diary_backfill.py --project 名前   # 作業フォルダの名前に含まれる会話だけ
+    python scripts/diary_backfill.py --since-last-run             # 前回の記憶整理の日から今日まで（最大 --max-days 日。既定7）を、まとめて1つの JSON で
+    python scripts/diary_backfill.py --mark-done                  # 記憶整理が終わったので、今日の日付をこのPCに記録する
 
 - host（work_config.host(): claude-code）のローカルの会話ログを、scripts/work_host.py の読み取り口で読む（読み取り専用）。会話ログを読めるのは Claude Code だけ。
 - 会話ごと（セッションごと）に、同じ会話の応答回をすき間15分未満でひとまとめにした「帯」を、ID・始まりと終わりの時刻・分類・最初の依頼（短く切る）・応答回の数・
@@ -17,11 +19,18 @@
 - 設定ファイルの「機密の扱い」の「記録しない作業フォルダ」（名前の一部）に当たる作業フォルダの会話は読まない・「記録しない語」が出る帯は出さない（既定で働く。--exclude-dir / --exclude-word で足せる）。
   除いた帯の数だけを excluded_skipped に出す（中身・名前は出さない）。
 - 会話ログを読めないときは ok を false にして、理由（reason）を出し、終了コード 1 で終わる。
+- --since-last-run: 前回の記憶整理が終わった日（--mark-done が記録した日。その日を含む。その日のうちに増えた会話も拾う）から今日までの日付を、古い順に並べ、
+  1日ずつ上の形（1日ぶんの出力）で調べて、{"contract": "diary_backfill/1", "dates": [日付…], "last_run": 前回の日 or null, "days": [1日ぶんの出力…], "ok": …} の1つの JSON にする。
+  日付は直近 --max-days 日（既定7）までに切る。記録が無い・読めない・壊れている・未来の日付のときは、今日と昨日。記録済みの会話は1日ぶんの出力と同じ規則で除くので、二重には書かれない。
+  ok は、どの日も会話ログを読めたとき true（そうでなければ false で終了コード 1）。--project・--exclude-dir・--exclude-word・--vault・--diary-dir も使える。
+- --mark-done: 今日の日付を、このPCの状態ファイル（設定ファイルと同じフォルダの dreaming.json。記憶フォルダの中ではない）へ記録する。
+  会話ログはこのPCにあるので、記録もこのPCに持つ。書けなくても会話は止めない（ok を false にして、次回は今日と昨日に戻る）。
 """
 import argparse
 import json
 import re
 import sqlite3
+import os
 import sys
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -32,6 +41,10 @@ import vault_names
 import vault_settings
 import work_config
 import work_host
+
+CONTRACT = 'diary_backfill/1'   # --since-last-run の --json の名札（1日ぶんの出力には付けない。docs/contracts.md があれば照合される）
+STATE_NAME = 'dreaming.json'
+DEFAULT_MAX_DAYS = 7
 
 LOG_HEADING = re.compile(r'^##\s*ログ\s*$')
 LOG_RANGE = re.compile(r'^\s*[-*]\s+(\d{1,2}):(\d{2})(?:\s*[〜~～]\s*(\d{1,2}):(\d{2}))?')
@@ -47,6 +60,65 @@ def parse_date(text):
     if text == 'yesterday':
         return datetime.now().astimezone().date() - timedelta(days=1)
     return date.fromisoformat(text)
+
+
+def today_local():
+    return datetime.now().astimezone().date()
+
+
+def state_path():
+    """このPCの状態ファイル。設定ファイル（~/.work-agent/config.json。WORK_AGENT_CONFIG で変わる）と同じフォルダ。記憶フォルダの外。"""
+    return work_config.config_path().parent / STATE_NAME
+
+
+def read_last_run(path=None):
+    """前回の記憶整理が終わった日（date）。記録が無い・読めない・壊れている・形が違うときは None。"""
+    try:
+        data = json.loads(Path(path or state_path()).read_text(encoding='utf-8-sig'))
+        value = data.get('last_run') if isinstance(data, dict) else None
+        return date.fromisoformat(value) if isinstance(value, str) else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def mark_done(today=None, path=None):
+    """今日の日付を前回の記憶整理の日として記録する（temp に書いて置き換える）。書けなければ OSError。ほかの欄は残す。"""
+    path = Path(path or state_path())
+    try:
+        data = json.loads(path.read_text(encoding='utf-8-sig'))
+    except (OSError, ValueError):
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    data['last_run'] = (today or today_local()).isoformat()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + '.tmp')
+    with open(str(tmp), 'w', encoding='utf-8', newline='\n') as handle:   # Path.write_text の newline は 3.10 から
+        handle.write(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+    os.replace(str(tmp), str(path))
+    return data['last_run']
+
+
+def dates_since_last_run(today=None, max_days=DEFAULT_MAX_DAYS, last_run=None):
+    """前回の日（含む）から今日までの日付を古い順に。直近 max_days 日までに切る。前回が無い・未来のときは、今日と昨日。"""
+    today = today or today_local()
+    limit = max(1, int(max_days))
+    if last_run is None or last_run > today:
+        first = today - timedelta(days=1)
+    else:
+        first = last_run
+    first = max(first, today - timedelta(days=limit - 1))
+    return [first + timedelta(days=n) for n in range((today - first).days + 1)]
+
+
+def build_since_last_run(today=None, max_days=DEFAULT_MAX_DAYS, state=None, **options):
+    """前回の記憶整理の日から今日までを、1日ずつ build() して1つにまとめる。状態を読めなくても今日と昨日で動く。"""
+    today = today or today_local()
+    last_run = read_last_run(state)
+    dates = dates_since_last_run(today, max_days, last_run)
+    days = [build(day, **options) for day in dates]
+    return {'contract': CONTRACT, 'ok': all(d.get('ok') for d in days), 'today': today.isoformat(),
+            'last_run': last_run.isoformat() if last_run else None,
+            'dates': [d.isoformat() for d in dates], 'days': days}
 
 
 def log_section(diary_text):
@@ -228,7 +300,28 @@ def main(argv=None):
     parser.add_argument('--exclude-word', action='append', default=[], metavar='語', help='この語が出る会話は要約の材料にしない（設定ファイルの「記録しない語」に足される）')
     parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から）')
     parser.add_argument('--diary-dir', default=None, help='記憶フォルダの中の日記フォルダ名（既定は設定ファイルの「日記フォルダ」、無ければ diary）')
+    parser.add_argument('--since-last-run', action='store_true', dest='since_last_run', help='前回の記憶整理の日から今日までを、まとめて出す（記録が無ければ今日と昨日）')
+    parser.add_argument('--max-days', type=int, default=DEFAULT_MAX_DAYS, dest='max_days', help='--since-last-run で、さかのぼる日数の上限（既定 %d）' % DEFAULT_MAX_DAYS)
+    parser.add_argument('--mark-done', action='store_true', dest='mark_done', help='今日の日付を、前回の記憶整理の日としてこのPCに記録する')
     args = parser.parse_args(argv)
+    if args.mark_done and (args.since_last_run or args.date != 'yesterday'):
+        sys.stderr.write('--mark-done は、ほかの指定と一緒には使えません\n')
+        return 2
+    if args.mark_done:
+        try:
+            report = {'contract': CONTRACT, 'ok': True, 'last_run': mark_done()}
+        except Exception as error:  # 書けなくても会話は止めない（次回は今日と昨日に戻る）
+            report = {'contract': CONTRACT, 'ok': False, 'reason': '記録できませんでした: %s' % type(error).__name__}
+        sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+        return 0 if report['ok'] else 1
+    if args.since_last_run:
+        try:
+            report = build_since_last_run(max_days=args.max_days, project=args.project, vault=args.vault, diary_dir=args.diary_dir,
+                                          exclude_dirs=args.exclude_dir, exclude_words=args.exclude_word)
+        except Exception as error:  # 想定外でも、理由つきで JSON を返す
+            report = {'contract': CONTRACT, 'ok': False, 'dates': [], 'days': [], 'reason': '想定外の失敗: %s' % type(error).__name__}
+        sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+        return 0 if report['ok'] else 1
     try:
         day = parse_date(args.date)
     except ValueError:
