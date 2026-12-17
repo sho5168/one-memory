@@ -2,6 +2,16 @@
 
 新しい版が上。各版に「既存ユーザーへの影響」を1行書く（`なし` / `自動で移行` / `操作が必要（…）`）。書き方は `CONTRIBUTING.md`、形式を変えたときの移行は `docs/migrations.md`。
 
+## 0.32.0
+
+- 仕事はたいてい案件ごとに進むため、案件ごとに文脈とルールを書き込める記憶フォルダの形を、既定にした。業務フォルダ（既定は `work/`）の `projects/<案件名>/` を1案件のフォルダにする。
+  - `context.md`（案件の文脈。目的・関係者・用語・資料の場所・進み具合・決めたこと・次の一歩・欠かせない文脈）、`rules.md`（その案件だけのルール。提出の形式・命名・使ってはいけない表現・確認が要る相手など）、`meetings/`（その案件の会議。案件に結びつかない会議は `work/meetings/`）。`Lessons/`・`Source-Cards/` は、これまでどおり必要になったときに作る。雛形は `templates/project/`
+  - 優先順位は、記憶フォルダの設定・利用者の指示、案件の `rules.md`、エージェント自身の進め方の順。エージェントが `rules.md` に足すのは、利用者がその案件の決まりとして、はっきり言ったときだけ（足したら1行で知らせる）。記憶整理（dreaming）は `rules.md` を書き換えず、統合も移動もしない
+  - 新しい `scripts/project_folder.py`: `new <案件名>` が、案件のフォルダと `context.md`・`rules.md` を、無いときだけ作る（上書きしない。パスの区切り・`..`・先頭のドット・Windows で使えない文字や予約名の案件名は断る）。旧い1ファイルの案件メモ（`projects/<案件名>.md`）があれば、その本文を `context.md` の末尾へ写す（元のファイルは残す）。`list` は案件の一覧（`--json` の名札は `project_folder/1`）
+  - 手順書 `memory-conventions`（`dreaming` の参照用の複製も）、指揮の文（`rules/AGENTS.md`。`rules/one-memory.mdc`・スキル `using-one-memory` は作り直した）、`dreaming`、セッション開始の案件の手順文（`recall_project.project_rules`）を、この形に合わせた。案件が特定できたら、先に案件の `rules.md` と `context.md` を読む
+- 新しい記憶フォルダには、`work/projects/README.md`（案件のフォルダの案内）を作る。既存の記憶フォルダには、移行の段 `0005-project-folders` が、業務フォルダがあって案内が無いときだけ同じ案内を足す（規則 `project-folders-readme-created`。`docs/defaults.md`・`docs/migrations.md`）。ほかのファイル・フォルダには触らず、形式の版も上げない
+- 既存ユーザーへの影響: 自動で移行（次のセッション開始で、`work/projects/README.md` の案内だけが足される。旧い `projects/<案件名>.md` の案件メモはこれまでどおり読め、何も動かさない。案件のフォルダは、案件の話をするとき、または `project_folder.py new` で作る）
+
 ## 0.31.0
 
 - 記憶整理の「書き忘れの拾い直し」が、今日と昨日だけでなく、前回の記憶整理の日から今日まで（最大7日）を見るようにした。平日だけ動かすと、土曜の会話は拾われず（月曜は日曜と月曜だけ）、連休・PCを使わなかった日の会話も落ちていたため。`scripts/diary_backfill.py` に `--since-last-run`（`--max-days`、既定7）と `--mark-done` を足した。前回の日は、このPCの `~/.work-agent/dreaming.json`（設定ファイルと同じフォルダ。記憶フォルダの外）に記録し、読めない・壊れているときは今日と昨日で動く。記録済みの会話は同じ規則で除くので、二重には書かれない。1日ぶんの出力（`diary_backfill.py <日付>`）は変えていない

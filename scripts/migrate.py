@@ -16,6 +16,7 @@
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -237,6 +238,38 @@ def _starter_files_apply(vault):
             vault_tools.write_doc(target, text)
 
 
+def _projects_readme(vault):
+    """案件の置き場の案内（<業務フォルダ>/projects/README.md）の置き場。業務フォルダがフォルダでないときは None。"""
+    business = vault_names.inside(vault, *vault_names.business_folder(vault).split('/'))
+    if not business.is_dir():
+        return None   # 業務フォルダが無い記憶フォルダには、フォルダを新しく作らない
+    return business / 'projects' / 'README.md'
+
+
+def _project_folders_target(vault):
+    """作る予定の README.md の Path。もう有る・置けない（projects が同名のファイル）・業務フォルダが無いときは None。"""
+    try:
+        path = _projects_readme(vault)
+    except (OSError, ValueError):
+        return None
+    if path is None or os.path.lexists(str(path)) or (os.path.lexists(str(path.parent)) and not path.parent.is_dir()):
+        return None
+    return path
+
+
+def _project_folders_needed(vault):
+    return _project_folders_target(vault) is not None
+
+
+def _project_folders_apply(vault):
+    """案件の置き場の案内（projects/README.md）を、無いときだけ作る。ほかのファイル・フォルダには触らない。"""
+    path = _project_folders_target(vault)
+    if path is None:
+        return
+    template = (Path(__file__).resolve().parent.parent / 'templates' / 'folders' / 'projects' / 'README.md').read_bytes().decode('utf-8')
+    vault_tools.write_doc(path, template)
+
+
 # 古い順。新しい段は末尾へ足す（docs/migrations.md）。
 MIGRATIONS = [
     Step('0001-format-marker', None, 1, False,
@@ -251,6 +284,9 @@ MIGRATIONS = [
     Step('0004-starter-files', 1, 1, False,
          '外側のプラグインが足す、記憶フォルダ直下のファイル（例: 空のタスク一覧 tasks.md）を、無いときだけ作ります（既にあるファイルには触りません）',
          lambda vault: [], _starter_files_apply, needed=_starter_files_needed),
+    Step('0005-project-folders', 1, 1, False,
+         '案件のフォルダの置き場（業務フォルダの projects/）の案内 README.md を、無いときだけ作ります（案件のフォルダ・既にあるファイルには触りません。案件の context.md・rules.md は、案件を作るとき scripts/project_folder.py が作ります）',
+         lambda vault: [], _project_folders_apply, needed=_project_folders_needed),
 ]
 
 

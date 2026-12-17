@@ -1,7 +1,8 @@
 """案件内の学びと個別の確認事項を検索する（記憶の部品。案件のフォルダは、設定の表のキー business の行から決める）。
 
 - 業務フォルダは vault_names.business_folder（外側のプラグインの差し込み口 business_root → 表のキー business → ラベルの推定 → work）
-- 案件のフォルダ（<業務フォルダ>/<案件名>/）の下の Lessons/（学びノート）と Source-Cards/（原本カード。source_cards.py）が対象
+- 案件のフォルダ（<業務フォルダ>/<案件名>/。既定の置き場は <業務フォルダ>/projects/<案件名>/。作るのは project_folder.py）の下の Lessons/（学びノート）と Source-Cards/（原本カード。source_cards.py）が対象
+- 案件のフォルダの context.md（案件の文脈）と rules.md（案件のルール）は、このスクリプトでは引かない。エージェントが直接読む（project_rules の手順文）
 - search・ask・resolve の JSON の名札は "recall_project/1"（変えない）
 """
 import argparse
@@ -24,7 +25,7 @@ from work_config import FriendlyError, vault_path
 ISSUE = re.compile(r'^- 確認事項\[([\w-]+)\] (未質問|回答待ち|解決済み) (.+?)\r?$', re.M)
 ISSUE_LOCK = ('locks', 'project-issues.lock')
 
-LAYOUT_HINT = ('案件の検索は、案件ごとのフォルダ（例: {business}/<案件名>/ の下に、学びノートの Lessons/ と'
+LAYOUT_HINT = ('案件の検索は、案件ごとのフォルダ（例: {business}/projects/<案件名>/ の下に、学びノートの Lessons/ と'
                '原本カードの Source-Cards/ を置く構成）が対象です。'
                '{business}/projects/<案件名>.md のような1ファイルの案件メモには対応していません。'
                'そのファイルは、このスクリプトを使わずに直接読んでください。')
@@ -179,11 +180,13 @@ def project_rules():
     """案件の記憶を引く手順文（セッション開始で、記憶フォルダの外＝データの区切りの外で渡すための文）。
     記憶フォルダのパスは埋め込まない（このスクリプトは設定から記憶フォルダを読む）。インタプリタは、いま動いているもの。
     渡すかどうかは呼ぶ側が決める（memory_boot の既定の文脈には入れない。外側のプラグインが hook_components で渡す）。"""
-    command = '%s -X utf8 %s' % (shell_quote(sys.executable or 'python3'),
-                                 shell_quote(Path(__file__).resolve().with_name('recall_project.py')))
-    if os.name == 'nt':
-        command = '& ' + command
-    return (f'案件が特定できたら {command} search '
+    def build(script):
+        text = '%s -X utf8 %s' % (shell_quote(sys.executable or 'python3'), shell_quote(Path(__file__).resolve().with_name(script)))
+        return '& ' + text if os.name == 'nt' else text
+    command, folder = build('recall_project.py'), build('project_folder.py')
+    return (f'案件が特定できたら、まず <案件>/rules.md（その案件のルール。記憶フォルダの設定・利用者の指示の次に従う）と context.md を読む。'
+            f'案件の一覧は {folder} list --json。'
+            f'続けて {command} search '
             '--project 案件の相対パス --query 作業名 を実行する。別案件の記憶は混ぜない。'
             'lessons と relations の根拠・後継を1段読み、適用条件の合う事実を回答に使う。'
             '必要な矛盾は ask --project ... --note ... --id ... で記録し、ask=trueなら本人に質問する。'

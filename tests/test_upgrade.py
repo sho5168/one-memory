@@ -93,7 +93,7 @@ class UpgradeFromOldVersions(Base):
                 existing = [Path(p) for step in migrate.plan(self.vault) for p in step.files(self.vault) if Path(p).is_file()]
                 first = migrate.run(self.vault)
                 self.assertTrue(first['ok'], first)
-                self.assertEqual(first['applied'], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels'])
+                self.assertEqual(first['applied'], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels', '0005-project-folders'])
                 self.assertEqual(vault_format.read_format(self.vault), 1)
                 data = json.loads((self.vault / '.agent' / 'format.json').read_text(encoding='utf-8'))
                 self.assertEqual(data['format'], 1)
@@ -151,7 +151,7 @@ class UpgradeFromOldVersions(Base):
     def test_dry_run_writes_nothing(self):
         self.copy_fixture(fixture_names()[0])
         report = migrate.run(self.vault, dry_run=True)
-        self.assertEqual([s['id'] for s in report['pending']], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels'])
+        self.assertEqual([s['id'] for s in report['pending']], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels', '0005-project-folders'])
         self.assertEqual(report['applied'], [])
         self.assertFalse((self.vault / '.agent').exists())
 
@@ -161,7 +161,7 @@ class UpgradeFromOldVersions(Base):
         done = subprocess.run([sys.executable, '-X', 'utf8', str(SCRIPTS / 'migrate.py'), '--vault', str(self.vault), '--json'],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr.decode('utf-8', 'replace'))
-        self.assertEqual(json.loads(done.stdout.decode('utf-8'))['applied'], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels'])
+        self.assertEqual(json.loads(done.stdout.decode('utf-8'))['applied'], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels', '0005-project-folders'])
 
 
 class NewerFormat(Base):
@@ -222,7 +222,7 @@ class Locking(Base):
         self.assertTrue(report['busy'])
         self.assertEqual(report['applied'], [])
         self.assertFalse((self.vault / '.agent' / 'format.json').exists())
-        self.assertEqual(migrate.run(self.vault)['applied'], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels'])
+        self.assertEqual(migrate.run(self.vault)['applied'], ['0001-format-marker', '0002-theme-keys', '0003-schedule-labels', '0005-project-folders'])
 
 
 class ConfirmSteps(Base):
