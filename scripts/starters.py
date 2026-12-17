@@ -72,6 +72,17 @@ def extra_files(names):
     return [(n, x) for n, x in items if isinstance(n, str) and n and isinstance(x, str)]
 
 
+def projects_folder(vault, names):
+    """案件のフォルダの置き場（<業務フォルダ>/projects。記憶フォルダからの相対パス）。設定ファイルがあって業務フォルダがまだ無いときは、フォルダを新しく作らないので None。"""
+    try:
+        business = vault_names.business_folder(vault, names)
+        if names['settings_file'] is not None and not vault_names.inside(vault, *business.split('/')).is_dir():
+            return None
+        return '%s/projects' % business
+    except (OSError, ValueError):
+        return None
+
+
 def copy_starters(vault, names=None, dry_run=False, ledger=False):
     """雛形を、無いときだけ記憶フォルダへ写す。(作ったもの, 既にあって残したもの) を返す。dry_run なら何も書かず、作る予定を返す。
 
@@ -121,6 +132,9 @@ def copy_starters(vault, names=None, dry_run=False, ledger=False):
         folders += [(f, f if f in DEFAULT_THEMES else None) for f in names['themes']]
     else:
         folders += [(f, f) for f in DEFAULT_THEMES]
+    business = projects_folder(vault, names)
+    if business:
+        folders.append((business, 'projects'))   # 案件のフォルダの置き場の案内（案件ごとの context.md・rules.md は project_folder.py が作る）
     if ledger:
         folders.append((names['ledger'], LEDGER_TEMPLATE))
     for real, template in folders:

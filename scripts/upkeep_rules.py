@@ -9,7 +9,7 @@ tests/test_upkeep.py が落ちる。更新のあとも、既存の利用者の�
 - SETTINGS_RULES: 記憶フォルダの設定ファイルで、プラグインが書いた旧い欄の名前と、雛形が書いた旧い既定の値の行を、いまの形へ直す規則（移行の段 0003-schedule-labels が使う。行が一字一句同じときだけ。利用者が変えた値は直さない）。
 - CONFIG_REMOVED_KEYS: ~/.work-agent の設定ファイル（config.json）から外す、外した機能の項目。
 - VAULT_FOLDER_NAME / LEGACY_VAULT_FOLDER_NAMES: 初回設定が**新しく**作る記憶フォルダの既定の名前と、旧い既定の名前。既にある記憶フォルダは、名前を変えない・動かさない（候補では、旧い名前のフォルダが既にあればそれを使う）。
-- VAULT_FILE_RULES: 記憶フォルダの直下に、無いときだけ作るファイル（移行の段 0004-starter-files が行う。既にあるファイルには触らない）。plugins に挙げたプラグインだけ。
+- VAULT_FILE_RULES: 記憶フォルダに、無いときだけ作るファイル（移行の段 0004-starter-files・0005-project-folders が行う。既にあるファイルには触らない）。plugins に挙げたプラグインだけ。
 - NO_RULE: docs/compat.md に載る旧い形のうち、規則が要らないもの（利用者の文章・日記など）と、その理由。
 - アプリに登録された定期実行はスクリプトからは読めない。エージェントが、`python -X utf8 scripts/upkeep.py schedules` の一覧と見比べる。
 
@@ -168,8 +168,8 @@ SETTINGS_RULES = [
 # （paths の中の calendar_events は、最上位ではないので外さない。読まれないだけで害はない）
 CONFIG_REMOVED_KEYS = ('calendar_url',)
 
-# 記憶フォルダの直下に、無いときだけ作るファイル（初回設定と、更新のあとの自動の直しの両方。中身は外側のプラグインの差し込み memory_extension.starter_files）。
-# 既にあるファイル（利用者が書いたもの・名前を変えたもの）は、読みもしない・書き換えもしない。one-memory 単体には差し込みが無いので、何も作らない。
+# 記憶フォルダに、無いときだけ作るファイル（初回設定と、更新のあとの自動の直しの両方。中身は外側のプラグインの差し込み memory_extension.starter_files）。
+# 既にあるファイル（利用者が書いたもの・名前を変えたもの）は、読みもしない・書き換えもしない。one-memory 単体には差し込みが無いので、tasks.md は作らない（案件の案内 work/projects/README.md は雛形と移行の段 0005 が作る）。
 VAULT_FILE_RULES = [
     {
         'id': 'task-list-created',
@@ -179,6 +179,19 @@ VAULT_FILE_RULES = [
         'content': '空のタスク一覧（先頭の行が `<!-- task-memory:v1 -->` の形式と、短い説明）',
         'since': '0.40.0',
         'note': '朝の今日の予定が、無いファイルを読んで止まらないようにするため。設定の paths.task_list で別の置き場を決めている人には作らない',
+    },
+    {
+        # 案件ごとのフォルダ（<業務フォルダ>/projects/<案件名>/ に context.md と rules.md）を既定にする。更新で作るのは、置き場の案内だけ（移行の段 0005-project-folders）。
+        # 案件のフォルダ・context.md・rules.md は、案件を作るとき（scripts/project_folder.py new）に作る。旧い1ファイルの案件メモ（projects/<案件名>.md）は、読み続け、動かさない
+        'id': 'project-folders-readme-created',
+        'plugins': (ONE,),
+        'file': 'work/projects/README.md',
+        'role': '案件のフォルダの置き場の案内（業務フォルダの projects/。業務フォルダの名前は設定の表のキー business で変えてよい）',
+        'content': '案件ごとのフォルダの構成の案内（雛形 templates/folders/projects/README.md）。1案件のフォルダは context.md（案件の文脈）と rules.md（案件のルール）と meetings/。'
+                   'すでにあるファイル・フォルダには触らない。業務フォルダが無い記憶フォルダには、フォルダを新しく作らない',
+        'since': '0.32.0',
+        'note': '仕事は案件ごとに進むため、案件ごとの文脈とルールを書く場所を、既定の形として用意するため。'
+                '案件のルール（rules.md）は、記憶フォルダの設定・利用者の指示の次に優先し、エージェントは利用者がはっきり言ったときだけ足す。記憶整理（dreaming）は書き換えない',
     },
 ]
 

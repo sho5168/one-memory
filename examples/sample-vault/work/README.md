@@ -11,3 +11,4 @@
 | パス | 何のファイルか |
 |---|---|
 | [learnings.md](learnings.md) | 仕事の学び。1件1行、出どころつき |
+| [projects/](projects/README.md) | 案件ごとのフォルダ（context.md・rules.md・meetings/）の置き場。案件を作ったら入る |

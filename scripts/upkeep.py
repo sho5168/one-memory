@@ -256,7 +256,7 @@ def defaults_text(plugin=None):
         lines.append('| %s | %s | %s |' % (_cell(rule['old']), _cell(rule['new']), rule['since']))
     file_rules = upkeep_rules.for_plugin(upkeep_rules.VAULT_FILE_RULES, plugin)
     if file_rules:
-        lines += ['', '無いときだけ作るファイル（移行の段 `0004-starter-files`。既にあるファイルには触らない・上書きしない）:', '',
+        lines += ['', '無いときだけ作るファイル（移行の段 `0004-starter-files`・`0005-project-folders`。既にあるファイルには触らない・上書きしない）:', '',
                   '| id | ファイル | 役割 | 中身 | 足した版 |', '|---|---|---|---|---|']
         for rule in file_rules:
             lines.append('| %s | %s | %s | %s | %s |' % (rule['id'], rule['file'], _cell(rule['role']), _cell(rule['content']), rule['since']))
