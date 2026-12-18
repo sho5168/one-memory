@@ -139,6 +139,7 @@ class CodexPluginCheck(unittest.TestCase):
         self.assertFalse(self.check('another-plugin@one-memory  enabled\n')['ok'])
 
 
+@mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'})   # 従来の index.json・cache.json（SQLite を使わないとき）の確認
 class CompileRacyCache(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()

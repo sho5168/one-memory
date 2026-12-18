@@ -103,7 +103,9 @@ class RecallSafety(Base):
         source.unlink()
         self.assertNotIn(rel, self.files_recalled())
 
+    @mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'})   # 従来の index.json（SQLite を使わないとき）の確認
     def test_old_index_version_is_ignored(self):
+        self.assertTrue(memory_compile.compile_vault(self.vault, TODAY)['ok'])
         path = self.vault / memory_compile.BUILD_DIR / memory_compile.INDEX_NAME
         data = json.loads(read(path))
         self.assertIn('files', data)

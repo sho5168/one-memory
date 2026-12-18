@@ -6,7 +6,8 @@
 イベント（フックの設定のイベント名との対応）:
 - session-start: SessionStart / sessionStart。部品は conductor（指揮の短い文。claude-code・codex だけ。rules/AGENTS.md から。手での読み込みには付けない）→ memory_boot（記憶の要点＋書く規則＋出力形式の規則）→ upkeep（更新のあとも既定の形に保つ。
   安全な自動の直しを静かに行い、版が変わったときだけ定期実行の見直しを1行で頼む。docs/upkeep.md）→ memory_hook の session-start
-  （Claude Code 自身のメモリの点検。入口が claude-code のときだけ。起動の種類が startup・resume のときだけ）
+  （Claude Code 自身のメモリの点検。入口が claude-code のときだけ。起動の種類が startup・resume のときだけ）。
+  あわせて recall_index が、記憶の索引（端末ごとの SQLite）が無い・古いときだけ、memory_compile.py を背景で起動する（待たない・何も出さない）
 - prompt: UserPromptSubmit。部品は memory_recall（依頼ごとの先回りの記憶）
 - session-end: SessionEnd。部品は memory_hook の session-end（時刻の記録だけ。入口が claude-code のときだけ。何も出さない）
 - それ以外の名前（stop・interrupt など）: 部品は外側のプラグインのものだけ。何も出さない（副作用だけ）
@@ -100,6 +101,18 @@ def run_upkeep(ctx):
     return upkeep.session_start_text(host=ctx.host, source=ctx.source)
 
 
+def run_index(ctx):
+    """依頼ごとの先回りの記憶の索引（端末ごとの SQLite。recall_index）が無い・古いとき、memory_compile.py を背景で起動する。待たない・何も返さない・失敗しても何も起きない。"""
+    if not ctx.valid or ctx.fmt == 'print' or ctx.source not in (None, 'startup', 'resume'):
+        return None
+    import memory_boot
+    import recall_index
+    state, vault = memory_boot.setup_state()
+    if state == 'ready' and vault is not None:
+        recall_index.ensure_built_in_background(vault)
+    return None
+
+
 def run_dream_start(ctx):
     """入口（Claude Code・Codex）自身のメモリの点検（memory_hook の session-start。claims で二重起動を防ぐ）。気になる点があるときだけ文を返す。"""
     if not isinstance(ctx.payload, dict) or ctx.source not in (None,) + DREAM_SOURCES:
@@ -132,7 +145,7 @@ def run_recall(ctx):
 
 def builtin_components(event, host):
     if event == 'session-start':
-        found = [Component('memory_boot', run_boot), Component('upkeep', run_upkeep)]
+        found = [Component('memory_boot', run_boot), Component('upkeep', run_upkeep), Component('recall_index', run_index)]
         if host in CONDUCTOR_HOSTS:
             found.insert(0, Component('conductor', run_conductor))
         if host in DREAM_START_HOSTS:

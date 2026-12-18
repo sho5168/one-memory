@@ -273,7 +273,7 @@ def record_first_run(vault, config_existed, out):
     """設定が成功したあとの仕上げ（どれも失敗しても設定は成功のまま）。
     - 初めての人（この実行の前に設定ファイルが無かった）は、いまの版を「見た」と記録する。更新の見直しの案内（「不明 から … に更新」）を、初回設定の直後に出さないため。
       すでに使っている人が設定をやり直すときは記録しない（旧い版からの見直しを飛ばさない）。
-    - 記憶フォルダ（このPCで開けるもの）の索引 .agent/build/index.json を作る。夜の記憶整理まで、依頼ごとの先回りの引き出し（memory_recall）が空のままにならないように。"""
+    - 記憶フォルダ（このPCで開けるもの）の索引（このPC の SQLite。使えないときは .agent/build/index.json）を作る。夜の記憶整理まで、依頼ごとの先回りの引き出し（memory_recall）が空のままにならないように。"""
     if not config_existed and work_config.config_path().exists():   # 断られて設定を書いていないときは記録しない
         try:
             import upkeep

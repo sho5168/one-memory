@@ -38,6 +38,7 @@ from stat import S_ISREG
 import file_lock
 import ledger
 import memory_hooks
+import recall_index
 import vault_frontmatter
 import vault_graph
 import vault_names
@@ -700,10 +701,200 @@ def save_cache(vault, signature, files):
     vault_tools.write_doc(path, data + '\n')
 
 
-def compile_vault(vault, today=None):
-    """.agent/build/ の index.json と digest.md を作り直す。{ok, atoms, terms, index_written, digest_written, ...} を返す。例外は出さない。
-    cache.json（ファイルごとの更新時刻・大きさと読んだ結果）があれば、変わっていないファイルは開かない。"""
+class _Terms(object):
+    """recall_index に渡す、行の検索の語の作り方（terms_of＋別名の語）。入れるときと消すときで同じ語の一覧になる（並びは語の昇順）。"""
+
+    def __call__(self, text, alias=()):
+        found = set(terms_of(text))
+        found.update(alias)
+        return sorted(found)
+
+    def both(self, text, alias=()):
+        """(検索の語の一覧, 語の数)。語の数は別名を含めない（BM25 の行の長さ。旧 index.json の lens と同じ）。"""
+        base = terms_of(text)
+        found = set(base)
+        found.update(alias)
+        return sorted(found), len(base)
+
+    @staticmethod
+    def alias(aliases):
+        return set(terms_of(' '.join(a for a in aliases if isinstance(a, str))))
+
+
+TERMS = _Terms()
+
+
+def _file_rows(src, entry, banned):
+    """読んだ結果から、索引に入れる行 [(文, 日付, 台帳の鍵)] と、置き換えた件の ID の集合。同じ文の行は、ファイルの中で先の1行だけ。"""
+    rows, seen, replaced = [], set(), set()
+    skip = bool(banned and vault_settings.find_words(src.rel, banned))   # パスに禁止語があるファイルの行は入れない（置換の印は残す）
+    for item in entry['a']:
+        if isinstance(item, list):
+            clipped, key, repl = item
+            replaced.update(repl)
+        else:
+            clipped, key = item, None
+        if skip or clipped in seen:
+            continue
+        seen.add(clipped)
+        match = DATE_HEAD.match(clipped)
+        rows.append((clipped, match.group(1) if match else src.day, key))
+    return rows, replaced
+
+
+def _ledger_rows(vault, names, banned, today):
+    """台帳の、決定ログ・日記へ合流前の行 [(ファイル, 文, 日付, 件の ID)] と、置き換えられた件の ID の集合。"""
+    rows, replaced = [], set()
+    if not ledger.enabled(vault, names):
+        return rows, replaced
+    every = ledger.read_atoms(vault, names)
+    replaced.update(ledger.superseded(every))
+    since = (today - timedelta(days=DIARY_DAYS)).isoformat()
+    folders = vault_settings.load(vault)['context_exclude']
+    for atom in ledger.unfolded(vault, names):
+        if vault_settings.is_context_excluded(atom['file'], folders):
+            continue
+        if atom['kind'] == 'log' and (atom['date'] < since or atom['date'] > today.isoformat()):
+            continue
+        body = clean('%s %s' % (atom['date'], atom['text']) if atom['kind'] == 'decision' else atom['text'])
+        if len(body) < MIN_ATOM_CHARS or (banned and vault_settings.find_words(body, banned)):
+            continue
+        if banned and vault_settings.find_words(atom['file'], banned):
+            continue
+        clipped = vault_text.clip(body, ATOM_CLIP)
+        match = DATE_HEAD.match(clipped)
+        rows.append((atom['file'], clipped, match.group(1) if match else atom['date'], atom['id']))
+    return rows, replaced
+
+
+class _DbReader(object):
+    """digest_text 用。今回読み直した項目、無ければ索引の files の項目を返す。"""
+
+    def __init__(self, db, fresh):
+        self.db, self.fresh = db, fresh
+
+    def get(self, src):
+        entry = self.fresh.get(src.rel)
+        return entry if entry is not None else self.db.entry(src.rel)
+
+
+def _remove_old_artifacts(vault):
+    """SQLite の索引が出来たので、要らなくなった旧い作り物（index.json・cache.json）を消す（いつでも作り直せる）。"""
+    for name in (INDEX_NAME, CACHE_NAME):
+        try:
+            path = vault_names.agent_path(vault, 'build', name)
+            if path is not None and (path.is_file() or path.is_symlink()):
+                os.remove(str(path))
+        except OSError:
+            pass
+
+
+def _compile_db(vault, names, banned, signature, today, scanned, started_ns, digest_path, generated):
+    """端末ごとの SQLite 索引（recall_index.py）を差分で作り、要約・地図・graph.json を書く。(結果, 変わったか) を返す。例外は呼び出し側が受ける。"""
+    sources = all_sources(scanned)
+    theme_fp = fingerprint(scanned['theme'])
+    db = recall_index.Builder.open(vault, signature)
     try:
+        db.begin()
+        known = db.known_files()
+        fresh, wanted, theme_changed = {}, set(), db.fresh
+        now = time.time_ns()
+        for src in sources:
+            wanted.add(src.rel)
+            row = known.get(src.rel)
+            if src.kind == 'ledger':   # 台帳の行は毎回読み直す（下）。ここでは、引いた行の元ファイルが変わっていないか見るための更新時刻・大きさだけ控える
+                if row is None or row[:3] != (src.mtime_ns, src.size, 'ledger'):
+                    db.put_stat(src.rel, src.mtime_ns, src.size, 'ledger')
+                continue
+            same = row is not None and row[0] == src.mtime_ns and row[1] == src.size and row[2] == src.kind
+            if same and row[3] is not None:   # 読んだとき更新時刻が「今」に近かった。中身の指紋で確かめる
+                same = content_hash(src.path) == row[3]
+                if same and src.mtime_ns < now - RACY_NS:
+                    db.clear_hash(src.rel)
+            if same:
+                continue
+            entry = parse_source(src, banned)
+            if entry is None:   # 読めないファイルは、索引に入れない
+                wanted.discard(src.rel)
+                continue
+            digest = entry.pop('h', None)
+            rows, replaced = _file_rows(src, entry, banned)
+            stored = dict((k, entry[k]) for k in ('d', 'f', 'g') if k in entry)
+            db.put_file(src.rel, src.mtime_ns, src.size, src.kind, digest, stored, rows, replaced, TERMS)
+            fresh[src.rel] = stored
+            theme_changed = theme_changed or src.kind == 'theme'
+        for rel, row in known.items():
+            if rel not in wanted:
+                db.remove_file(rel, TERMS)
+                theme_changed = theme_changed or row[2] == 'theme'
+        ledger_rows, ledger_replaced = _ledger_rows(vault, names, banned, today)
+        db.replace_ledger(ledger_rows, ledger_replaced, TERMS, dict((src.rel, src.mtime_ns) for src in scanned['ledger']))
+        count, total = db.stats()
+        derived = (theme_changed or db.get_meta('derived_ok') != '1' or db.get_meta('graph_fp') != theme_fp
+                   or not digest_path.is_file() and db.get_meta('had_digest') == '1')
+        db.set_meta(fingerprint=theme_fp, generated=generated, atom_count=count, len_sum=total, built_ns=started_ns, complete='1')
+        if derived:
+            db.set_meta(derived_ok='0')
+        changed = db.changed
+        db.commit()
+    except BaseException:
+        db.rollback()
+        db.close()
+        raise
+    try:
+        digest_written = graph_written = map_written = False
+        if derived:
+            digest = digest_text(scanned, _DbReader(db, fresh), banned)
+            if digest:
+                digest_written = write_if_changed(digest_path, digest)
+            else:   # 要約するファイルが無くなったら、古い要約を空にする（会話の最初に渡さない）
+                digest_written = write_if_changed(digest_path, '') if digest_path.is_file() else False
+            records = [(rel, {'f': entry['f'], 'g': entry['g']}) for rel, entry in db.theme_entries()
+                       if isinstance(entry.get('f'), dict) and isinstance(entry.get('g'), list)]
+            graph = vault_graph.build_graph(records, banned, theme_fp, generated)
+            graph_written, map_written = write_graph_files(vault, graph, banned)
+            db.set_meta(derived_ok='1', graph_fp=theme_fp, had_digest='1' if digest else '0')
+        _remove_old_artifacts(vault)
+    finally:
+        db.close()
+    return {'ok': True, 'atoms': count, 'terms': 0, 'db': True, 'index_written': changed, 'digest_written': digest_written,
+            'graph_written': graph_written, 'map_written': map_written}
+
+
+def _compile_legacy(vault, names, banned, signature, today, scanned, index_path, digest_path, generated):
+    """従来の index.json・cache.json の作り方（SQLite が使えないときの代わり）。"""
+    cache = load_cache(vault, signature)
+    reader = Reader(cache, banned)
+    atoms = collect_atoms(vault, names, banned, today, scanned, reader)
+    digest = digest_text(scanned, reader, banned)
+    sources = all_sources(scanned)
+    used = set(atom['file'] for atom in atoms)
+    files = dict((src.rel, [src.mtime_ns, src.size]) for src in sources if src.rel in used)   # memory_recall.py が、引いた行の元ファイルが変わっていないか見る
+    index = build_index(atoms, fingerprint(sources), generated, files, collect_meta(vault, scanned, reader, used))
+    graph = collect_graph(scanned, reader, index['fingerprint'], generated, banned)   # キャッシュに足す分もあるので、書く前に作る
+    index_text = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
+    index_written = write_if_changed(index_path, index_text, _same_index)
+    if digest:
+        digest_written = write_if_changed(digest_path, digest)
+    else:   # 要約するファイルが無くなったら、古い要約を空にする（会話の最初に渡さない）
+        digest_written = write_if_changed(digest_path, '') if digest_path.is_file() else False
+    graph_written, map_written = write_graph_files(vault, graph, banned)
+    if reader.used != cache:
+        try:
+            save_cache(vault, signature, reader.used)
+        except (OSError, ValueError):
+            pass   # キャッシュは作り直せる作り物。書けなくても索引は有効
+    return {'ok': True, 'atoms': len(atoms), 'terms': len(index['terms']),
+            'index_written': index_written, 'digest_written': digest_written,
+            'graph_written': graph_written, 'map_written': map_written}
+
+
+def compile_vault(vault, today=None):
+    """要約・地図（.agent/build/ の digest.md・map.md・graph.json）と、引くための索引を作り直す。{ok, atoms, terms, index_written, digest_written, ...} を返す。例外は出さない。
+    引くための索引は、端末ごとの SQLite（recall_index.py。記憶フォルダの外）に、変わったファイルだけの差分で作る。出来たら、旧い index.json・cache.json は消す。
+    SQLite が使えない・作れないときは、従来どおり .agent/build/index.json・cache.json を作る（変わっていないファイルは開かない）。"""
+    try:
+        started_ns = time.time_ns()
         vault = Path(vault)
         if not vault.is_dir():
             return {'ok': False, 'reason': '記憶フォルダがありません'}
@@ -722,35 +913,22 @@ def compile_vault(vault, today=None):
         folders = vault_settings.load(vault)['context_exclude']
         if folders:   # 「文脈に入れないフォルダ」の中の原本は、索引・要約・地図に入れない（ファイルは残る）
             scanned = dict((key, [s for s in found if not vault_settings.is_context_excluded(s.rel, folders)]) for key, found in scanned.items())
-        cache = load_cache(vault, signature)
-        reader = Reader(cache, banned)
-        atoms = collect_atoms(vault, names, banned, today, scanned, reader)
-        digest = digest_text(scanned, reader, banned)
         generated = vault_tools.now_local().strftime('%Y-%m-%d %H:%M')
-        sources = all_sources(scanned)
-        used = set(atom['file'] for atom in atoms)
-        files = dict((src.rel, [src.mtime_ns, src.size]) for src in sources if src.rel in used)   # memory_recall.py が、引いた行の元ファイルが変わっていないか見る
-        index = build_index(atoms, fingerprint(sources), generated, files, collect_meta(vault, scanned, reader, used))
-        graph = collect_graph(scanned, reader, index['fingerprint'], generated, banned)   # キャッシュに足す分もあるので、書く前に作る
-        index_text = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
         try:
             with file_lock.file_lock(lock_path, busy_message='作成中'):
-                index_written = write_if_changed(index_path, index_text, _same_index)
-                if digest:
-                    digest_written = write_if_changed(digest_path, digest)
-                else:   # 要約するファイルが無くなったら、古い要約を空にする（会話の最初に渡さない）
-                    digest_written = write_if_changed(digest_path, '') if digest_path.is_file() else False
-                graph_written, map_written = write_graph_files(vault, graph, banned)
-                if reader.used != cache:
+                result = None
+                if recall_index.enabled():
                     try:
-                        save_cache(vault, signature, reader.used)
-                    except (OSError, ValueError):
-                        pass   # キャッシュは作り直せる作り物。書けなくても索引は有効
+                        result = _compile_db(vault, names, banned, signature, today, scanned, started_ns, digest_path, generated)
+                    except Exception:
+                        recall_index.drop(vault)   # 作りかけ・壊れた索引は残さない（memory_recall が古い索引を引かないように）。従来の作り方に切り替える
+                        result = None
+                if result is None:
+                    recall_index.drop(vault)
+                    result = _compile_legacy(vault, names, banned, signature, today, scanned, index_path, digest_path, generated)
         except ValueError:
             return {'ok': False, 'reason': 'ほかの処理が作成中です'}
-        return {'ok': True, 'atoms': len(atoms), 'terms': len(index['terms']),
-                'index_written': index_written, 'digest_written': digest_written,
-                'graph_written': graph_written, 'map_written': map_written}
+        return result
     except Exception as error:
         return {'ok': False, 'reason': '作れませんでした: %s' % error}
 
@@ -767,7 +945,10 @@ def main(argv=None):
         result = compile_vault(root)
         if result.get('ok'):
             state = '再生成' if result['index_written'] or result['digest_written'] else '変更なし'
-            print('索引: %s（%d行・%d語）' % (state, result['atoms'], result['terms']))
+            if result.get('db'):
+                print('索引: %s（%d行）' % (state, result['atoms']))
+            else:
+                print('索引: %s（%d行・%d語）' % (state, result['atoms'], result['terms']))
         else:
             print('索引は作りませんでした: %s' % result.get('reason', ''))
     except SystemExit:

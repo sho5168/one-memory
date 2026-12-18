@@ -1,9 +1,11 @@
 """テーマ別ファイルの冒頭の枠（種類と関係。vault_frontmatter.py）と、索引・点検での扱いの確認（標準ライブラリだけ）。"""
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import date
 from pathlib import Path
 
@@ -33,6 +35,17 @@ related:
 - 見積は先に範囲を決めてから出す方針にした
 - 請求書は月末にまとめて送る運用にしている
 """
+
+
+_LEGACY_INDEX = mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'})   # この試験は、従来の index.json・cache.json の作り方（SQLite を使わないとき）を確かめる
+
+
+def setUpModule():
+    _LEGACY_INDEX.start()
+
+
+def tearDownModule():
+    _LEGACY_INDEX.stop()
 
 
 def write(path, text):

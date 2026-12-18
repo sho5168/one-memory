@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import date
 from pathlib import Path
 
@@ -14,9 +15,11 @@ SAMPLE = ROOT / 'examples' / 'sample-vault'
 SCRIPT = ROOT / 'scripts' / 'memory_recall.py'
 sys.path.insert(0, str(ROOT / 'scripts'))
 
+import helpers  # noqa: E402,F401
 import memory_boot  # noqa: E402
 import memory_compile  # noqa: E402
 import memory_recall  # noqa: E402
+import recall_index  # noqa: E402
 
 RELATED = '昼に会議入れていい？'
 UNRELATED = 'Pythonのデコレータを説明して'
@@ -113,13 +116,29 @@ class Recall(unittest.TestCase):
                 self.assertEqual((done.returncode, done.stdout), (0, b''))
 
     def test_missing_or_broken_index_gives_nothing_and_does_not_compile(self):
-        build = self.vault / '.agent' / 'build'
-        (build / 'index.json').write_text('{ broken', encoding='utf-8')
+        with mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'}):   # 従来の index.json（SQLite を使わないとき）
+            self.assertTrue(memory_compile.compile_vault(self.vault, date(2026, 11, 28))['ok'])
+            build = self.vault / '.agent' / 'build'
+            (build / 'index.json').write_text('{ broken', encoding='utf-8')
+            self.assertEqual(memory_recall.recall(self.vault, RELATED), [])
+            shutil.rmtree(str(build))
+            done = self.run_hook(RELATED)
+            self.assertEqual((done.returncode, done.stdout), (0, b''))
+            self.assertFalse(build.exists())
+
+    def test_missing_or_broken_database_gives_nothing_and_does_not_compile(self):
+        path = recall_index.db_path(self.vault)
+        path.write_bytes(b'this is not a database')
         self.assertEqual(memory_recall.recall(self.vault, RELATED), [])
-        shutil.rmtree(str(build))
         done = self.run_hook(RELATED)
         self.assertEqual((done.returncode, done.stdout), (0, b''))
-        self.assertFalse(build.exists())
+        self.assertEqual(path.read_bytes(), b'this is not a database')   # 引く側は作り直さない・消さない
+        shutil.rmtree(str(self.vault / '.agent' / 'build'))
+        recall_index.drop(self.vault)
+        done = self.run_hook(RELATED)
+        self.assertEqual((done.returncode, done.stdout), (0, b''))
+        self.assertFalse((self.vault / '.agent' / 'build').exists())
+        self.assertFalse(path.exists())
 
     def test_boot_context_includes_digest(self):
         text = memory_boot.local_context(self.vault, date(2026, 11, 28))
@@ -156,8 +175,7 @@ class Wiring(unittest.TestCase):
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
             report = json.loads(done.stdout.decode('utf-8'))
             self.assertTrue(report['ok'] and report['build_index'], report)
-            index = json.loads((vault / '.agent' / 'build' / 'index.json').read_text(encoding='utf-8'))
-            self.assertTrue(any('見積は前日までに出す' in a['text'] for a in index['atoms']))
+            self.assertTrue(any('見積は前日までに出す' in a['text'] for a in memory_recall.recall(vault, '見積は前日までに出す？')))
 
 
 if __name__ == '__main__':

@@ -1,7 +1,9 @@
 """UserPromptSubmit hook: 依頼ごとに、記憶の索引から関係しそうな行を最大3行だけ先回りで渡す。
 
-- 索引（記憶フォルダの .agent/build/index.json。memory_compile.py が作る）を、依頼文の文字の2文字組・英数字の語で BM25 風に引く。
-  索引が無い・古い・読めないときは何も出さない（この場で作らない。クラウドドライブでは遅いため）。
+- 索引（端末ごとの SQLite。recall_index.py・memory_compile.py が記憶フォルダの外に作る）を、依頼文の文字の2文字組・英数字の語で引く。
+  全文検索（FTS5。無ければ語の表）で候補を LIMIT 200 件まで拾い、BM25 風の式（K1・B・MIN_SCORE・MIN_MATCHED）で点数をつけ直す。読み取り専用で開く。
+  SQLite の索引が無い・使えないときは、従来の記憶フォルダの .agent/build/index.json（memory_compile.py が SQLite を使えないときに作る）を引く。
+  どちらも無い・古い・読めないときは何も出さない（この場で作らない。クラウドドライブでは遅いため。作るのは memory_compile.py とセッション開始の背景起動）。
   引いた行の元ファイルが索引のあとで変わったときは、そのファイルを今のまま読み直し（候補のファイルだけ）、行がまだ残っていれば出す（決定ログ・日記は毎日変わるため）。
   ファイルが消えた・行が消えたときは出さない。今の設定の禁止語を含む行も出さない。
 - 上位 LIMIT 行のうち、点数と、依頼文と重なった語の数が足りるものだけを出す。関係の薄い依頼（雑談・一般の質問）では何も出さない。
@@ -10,6 +12,7 @@
 
     python -X utf8 scripts/memory_recall.py --host claude-code < フックの入力(JSON)
 """
+import hashlib
 import json
 import math
 import os
@@ -19,6 +22,7 @@ from pathlib import Path
 
 import memory_boot
 import memory_compile
+import recall_index
 import vault_frontmatter
 import vault_graph
 import vault_names
@@ -157,20 +161,40 @@ def recall(vault, prompt, limit=LIMIT):
 
 
 def recall_with_index(vault, prompt, limit=LIMIT):
-    """(atom の一覧, 索引 or None)。"""
+    """(atom の一覧, 索引 or None)。SQLite の索引があればそれを、無ければ index.json を引く。"""
+    if recall_index.enabled():
+        try:
+            found = _recall_db(vault, prompt, limit)
+        except Exception:
+            found = None
+        if found is not None:
+            return found
+    return _recall_json(vault, prompt, limit)
+
+
+def _filters(vault):
+    settings = vault_settings.load(vault)
+    return settings['banned'], settings['context_exclude']
+
+
+def _excluded(atom, banned, folders):
+    """今の設定で、出さない行か（除くフォルダ・禁止語）。古い索引でも守る。"""
+    if folders and vault_settings.is_context_excluded(atom.get('file', ''), folders):
+        return True
+    return bool(banned and (vault_settings.find_words(atom.get('text', ''), banned) or vault_settings.find_words(atom.get('file', ''), banned)))
+
+
+def _recall_json(vault, prompt, limit):
     index = load_index(vault)
     if index is None:
         return [], None
-    settings = vault_settings.load(vault)
-    banned, folders = settings['banned'], settings['context_exclude']
+    banned, folders = _filters(vault)
     found, cache = [], {}
     for score, matched, number in score_atoms(index, prompt):
         if score < MIN_SCORE or matched < MIN_MATCHED:
             continue
         atom = dict(index['atoms'][number])
-        if folders and vault_settings.is_context_excluded(atom.get('file', ''), folders):   # 古い索引でも、除くフォルダの行は出さない
-            continue
-        if banned and (vault_settings.find_words(atom.get('text', ''), banned) or vault_settings.find_words(atom.get('file', ''), banned)):
+        if _excluded(atom, banned, folders):
             continue
         if not still_there(vault, index, atom, cache):
             continue
@@ -179,6 +203,74 @@ def recall_with_index(vault, prompt, limit=LIMIT):
         if len(found) >= limit:
             break
     return found, index
+
+
+def score_db(reader, prompt):
+    """[(点数, 重なった語の数, rowid, 行)] を点数の高い順に。全文検索で拾った候補（CANDIDATES 件）を、score_atoms と同じ式で点数をつけ直す。"""
+    for word in GENERIC:
+        prompt = prompt.replace(word, ' ')
+    query = set(memory_compile.terms_of(prompt))
+    count = reader.count
+    if count == 0 or len(query) < MIN_PROMPT_TERMS:
+        return []
+    frequency = reader.document_frequency(query)
+    numbers = reader.candidates(frequency, recall_index.CANDIDATES)
+    if not numbers:
+        return []
+    rows = reader.atoms(numbers)
+    average = (reader.len_sum / float(count)) or 1.0
+    idf = dict((term, math.log(1.0 + (count - df + 0.5) / (df + 0.5))) for term, df in frequency.items() if df)
+    ranked = []
+    for number in numbers:
+        row = rows.get(number)
+        if row is None:
+            continue
+        file, text, date, kind, key, length = row
+        terms = set(memory_compile.terms_of(text))
+        if kind == 'theme':
+            terms |= reader.aliases(file, memory_compile.TERMS)
+        score, matched = 0.0, 0
+        for term in query & terms:
+            if term in idf:
+                score += idf[term] * (K1 + 1.0) / (1.0 + K1 * (1.0 - B + B * length / average))
+                matched += 1
+        if matched:
+            ranked.append((score, matched, number, row))
+    # 点数が同じ（同じ語・同じ長さの行がいくつもある）ときは、元ファイルの更新が新しいほうを先に（それも同じなら行の番号順）
+    modified = {}
+    for item in ranked:
+        name = item[3][0]
+        if name not in modified:
+            found = reader.file_stat(name)
+            modified[name] = found[0] if found else 0
+    ranked.sort(key=lambda item: (-round(item[0], 6), -modified[item[3][0]], item[2]))
+    return ranked
+
+
+def _recall_db(vault, prompt, limit):
+    """SQLite の索引で引く。索引が使えないときは None（呼び出し側が index.json を試す）。"""
+    reader = recall_index.Reader.open(vault)
+    if reader is None:
+        return None
+    try:
+        index = {'fingerprint': reader.fingerprint, 'files': recall_index.FilesView(reader)}
+        banned, folders = _filters(vault)
+        found, cache = [], {}
+        for score, matched, number, row in score_db(reader, prompt):
+            if score < MIN_SCORE or matched < MIN_MATCHED:
+                continue
+            file, text, date, kind, key, length = row
+            atom = {'id': hashlib.sha1((file + '\0' + text).encode('utf-8')).hexdigest()[:6], 'text': text, 'file': file, 'date': date}
+            if _excluded(atom, banned, folders) or not still_there(vault, index, atom, cache):
+                continue
+            atom['score'] = round(score, 2)
+            found.append(atom)
+            if len(found) >= limit:
+                break
+        index['files'] = {}   # 索引を閉じたあとに引かれないように
+        return found, index
+    finally:
+        reader.close()
 
 
 def related_line(vault, index, atoms, banned=None):
