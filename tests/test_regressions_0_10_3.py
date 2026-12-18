@@ -90,6 +90,10 @@ class RecallSafety(Base):
 
     def test_removed_line_or_source_is_not_recalled(self):
         rel = 'profile/preferences.md'
+        # 同じ決定が決定ログにもある。似た行は1行にまとまるので、テーマ別の行だけを確かめるため、決定ログのほうは外す
+        decisions = self.vault / 'decisions.md'
+        write(decisions, '\n'.join(line for line in read(decisions).split('\n') if '12時台に会議を入れない' not in line))
+        memory_compile.compile_vault(self.vault, TODAY)
         self.assertIn(rel, self.files_recalled())
         source = self.vault / rel
         text = read(source)
