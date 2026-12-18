@@ -49,6 +49,18 @@ class Recall(unittest.TestCase):
         self.assertLessEqual(len(found), 3)
         self.assertTrue(any('12時台に会議を入れない' in a['text'] for a in found), [a['text'] for a in found])
 
+    def test_decision_only_in_monthly_file_is_recalled(self):
+        month = self.vault / 'decisions' / '2025-01.md'
+        month.parent.mkdir(parents=True, exist_ok=True)
+        month.write_bytes('# decisions 2025-01\n\n- 2025-01-10 [仕事] 請求書の発行は月末締めの翌営業日に統一する（会話）\n'.encode('utf-8'))
+        self.assertTrue(memory_compile.compile_vault(self.vault, date(2026, 11, 28))['ok'])
+        found = memory_recall.recall(self.vault, '請求書の発行は月末締めでいい？')
+        self.assertTrue(any(a['file'] == 'decisions/2025-01.md' for a in found), [a['file'] for a in found])
+        # 月別ファイルを索引のあとで書き換えても、行が残っていれば出す（今のファイルを読み直す）
+        month.write_bytes(month.read_bytes() + '- 2025-01-12 [仕事] 別の決定（会話）\n'.encode('utf-8'))
+        found = memory_recall.recall(self.vault, '請求書の発行は月末締めでいい？')
+        self.assertTrue(any(a['file'] == 'decisions/2025-01.md' for a in found))
+
     def test_unrelated_prompts_inject_nothing(self):
         for prompt in (UNRELATED, 'SQLのJOINを説明して', 'Explain how git rebase works', '明日の天気は？', 'ありがとう', 'はい',
                        '今日のランチどこがいい？', 'このバグを直して', ''):

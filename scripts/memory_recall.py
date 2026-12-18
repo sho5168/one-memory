@@ -108,6 +108,18 @@ def is_fresh(vault, index, atom):
     return found is not None and [found[1].st_mtime_ns, found[1].st_size] == saved
 
 
+def _read_limit(vault, name):
+    """元ファイルを読む大きさの上限。決定ログと月別ファイルは、memory_compile.py が上限なしで索引にするので、ここも上限なし（None）。"""
+    try:
+        names = vault_names.load(vault)
+        decisions = names['decisions'].replace('\\', '/')
+        if name == decisions or name.startswith(memory_compile.monthly_dir_rel(names) + '/'):
+            return memory_compile.read_limit('decisions')
+    except Exception:
+        pass
+    return vault_text.READ_LIMIT
+
+
 def current_lines(vault, atom, cache):
     """atom の元ファイルを今のまま読み、索引に入る形の行（memory_compile と同じ切り出し）の集合。読めなければ None。ファイルごとに1回だけ読む。"""
     name = atom.get('file')
@@ -116,7 +128,7 @@ def current_lines(vault, atom, cache):
     lines = None
     found = _stat_of(vault, atom)
     if found is not None:
-        text = vault_text.read_text(found[0])
+        text = vault_text.read_text(found[0], _read_limit(vault, name))
         if text is not None:
             body = vault_frontmatter.split_front_matter(text)[1]   # テーマ別ファイルの冒頭の枠は行に入れない
             lines = set()
