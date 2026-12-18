@@ -268,7 +268,7 @@ def build_context(items, mode, pending, host='claude'):
                      '（設定が auto でも）。断られたら、その会話では触れない。')
     elif mode == 'auto':
         parts.append('設定は auto。いまの依頼が一段落したら、dream スキルの手順で点検し、安全な変更だけを適用する'
-                     '（統合・目次の短縮・リンク切れの修正・frontmatter の補完。矛盾の解決はしない。控えと archive は必ず使う）。'
+                     '（統合・目次の短縮・リンク切れの修正・frontmatter の補完。矛盾の解決はしない。控えと archive は使う。承認なしで適用する分、戻せる形を残すため）。'
                      '終わったら3行で報告する。')
     else:
         parts.append('利用者の依頼を妨げず、区切りのよいところで一言だけ「メモリを整理しましょうか」と尋ねる。'
