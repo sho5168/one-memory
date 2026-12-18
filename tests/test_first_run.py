@@ -48,6 +48,9 @@ class ChangedFiles(Base):
     def setUp(self):
         super().setUp()
         shutil.copytree(str(SAMPLE), str(self.vault))
+        # 同じ決定が見本のテーマ別ファイルにもある。似た行は1行にまとまるので、決定ログの行だけを確かめるため、テーマ別のほうは外す
+        prefs = self.vault / 'profile' / 'preferences.md'
+        prefs.write_text('\n'.join(line for line in prefs.read_text(encoding='utf-8').split('\n') if NOON not in line), encoding='utf-8')
         self.assertTrue(memory_compile.compile_vault(self.vault, date(2026, 11, 28))['ok'])
 
     def recalled(self):
