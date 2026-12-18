@@ -75,7 +75,7 @@ class Placement(Base):
         path = recall_index.db_path(self.vault)
         self.assertTrue(path.is_file())
         self.assertEqual(path.parent, self.index_dir)
-        self.assertRegex(path.name, r'^[0-9a-f]{16}\.sqlite$')
+        self.assertRegex(path.name, r'^one-memory-[0-9a-f]{16}\.sqlite$')
         self.assertNotIn(str(self.vault.resolve()), str(path))
         self.assertFalse(any(self.vault in p.parents or p == self.vault for p in [path]))
         self.assertFalse((build / 'index.json').exists())

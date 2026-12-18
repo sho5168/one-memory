@@ -1,6 +1,6 @@
 """端末ごとの SQLite 索引（依頼ごとの先回りの記憶 memory_recall.py が引く）。標準ライブラリだけ（sqlite3）。どの失敗でも会話を止めない。
 
-- 置き場: 記憶フォルダの外。既定は ~/.work-agent/index/<記憶フォルダの絶対パスの sha1 の先頭16文字>.sqlite（環境変数 WORK_AGENT_INDEX_DIR でフォルダを変えられる）。
+- 置き場: 記憶フォルダの外。既定は ~/.work-agent/index/one-memory-<記憶フォルダの絶対パスの sha1 の先頭16文字>.sqlite（環境変数 WORK_AGENT_INDEX_DIR でフォルダを変えられる）。
   クラウドドライブで同期される記憶フォルダの中には作らない（端末ごとの作り物。消えても memory_compile.py が作り直す）。
   環境変数 WORK_AGENT_INDEX_DB=0 のときは使わず、従来どおり .agent/build/index.json・cache.json を作る。
 - 表（版は meta の schema。合わない・壊れているときは黙って消して作り直す）:
@@ -64,7 +64,7 @@ def index_dir():
 
 def db_path(vault):
     digest = hashlib.sha1(str(Path(vault).resolve()).encode('utf-8')).hexdigest()[:16]
-    return index_dir() / (digest + '.sqlite')
+    return index_dir() / ('one-memory-' + digest + '.sqlite')   # プラグインごとに分ける（版の違う写し同士で作り直し合わない）
 
 
 def _remove_db_files(path):
