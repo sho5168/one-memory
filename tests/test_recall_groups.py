@@ -152,19 +152,46 @@ class Groups(unittest.TestCase):
             with self.subTest(prompt=prompt):
                 self.assertEqual(memory_recall.recall(self.vault, prompt), [])
 
-    def test_hook_text_ignores_similar_key(self):
+    def test_hook_text_adds_note_only_for_similar(self):
         self.client_lines('北星精機', [482, 395])
         self.build()
         found = memory_recall.recall(self.vault, '北星精機の見積っていくらで決まったっけ？')
-        plain = [dict((k, v) for k, v in a.items() if k != 'similar') for a in found]
-        self.assertEqual(memory_recall.context_text(found), memory_recall.context_text(plain))
-        self.assertNotIn('似た', memory_recall.context_text(found))
+        self.assertEqual(found[0]['similar'], 2)
+        self.assertIn('（似た記憶がほかに 1 件。値が違うかもしれないので、必要なら元のファイルで確かめる）', memory_recall.context_text(found))
+
 
     def test_rare_term_bonus_reorders_groups(self):
         idf = {'aa': 1.0, 'bb': 2.0, 'cc': 3.0, 'dd': 9.0}
         self.assertEqual(memory_recall.rare_set(idf), frozenset({'cc', 'dd'}))
         self.assertEqual(memory_recall.rare_set({'aa': 2.0, 'bb': 2.0}), frozenset())
         self.assertEqual(memory_recall.rare_set({}), frozenset())
+
+
+class SimilarNote(unittest.TestCase):
+    NOTE = '（似た記憶がほかに %d 件。値が違うかもしれないので、必要なら元のファイルで確かめる）'
+
+    def test_no_note_without_similar(self):
+        for extra in ({}, {'similar': 1}, {'similar': 0}, {'similar': None}):
+            atom = dict({'text': '見積は税抜482万円', 'file': 'a.md'}, **extra)
+            self.assertEqual(memory_recall.similar_note(atom), '')
+            self.assertNotIn('似た記憶', memory_recall.context_text([atom]))
+
+    def test_note_counts_others(self):
+        for similar in (2, 3, 7):
+            atom = {'text': '見積は税抜482万円', 'file': 'a.md', 'similar': similar}
+            text = memory_recall.context_text([atom])
+            self.assertIn('（a.md）' + self.NOTE % (similar - 1), text)
+
+    def test_note_is_never_cut_and_cap_holds(self):
+        atoms = [{'text': 'あ' * 300 + str(i), 'file': 'f%d.md' % i, 'similar': 4} for i in range(5)]
+        text = memory_recall.context_text(atoms)
+        body = [l for l in text.splitlines() if l.startswith('- ')]
+        self.assertTrue(body)
+        for line in body:
+            self.assertTrue(line.endswith(self.NOTE % 3), line)
+            self.assertIn('…', line)   # 切られるのは記憶の文だけ
+        self.assertLess(len(body), len(atoms))   # 注記の分も上限に入るので、入る行が減る
+        self.assertLessEqual(sum(len(l) + 1 for l in body), memory_recall.TOTAL_CAP)
 
 
 class GroupsJson(Groups):

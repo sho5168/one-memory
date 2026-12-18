@@ -461,11 +461,23 @@ def related_line(vault, index, atoms, banned=None):
         return ''
 
 
+def similar_note(atom):
+    """似た行がほかにあるとき（similar が2以上）の短い注記。無ければ空。N は similar - 1。"""
+    try:
+        others = int(atom.get('similar') or 1) - 1
+    except (TypeError, ValueError):
+        return ''
+    if others < 1:
+        return ''
+    return '（似た記憶がほかに %d 件。値が違うかもしれないので、必要なら元のファイルで確かめる）' % others
+
+
 def context_text(atoms, banned=None, related=''):
     """atom から注入する文章。全体で約 TOTAL_CAP 文字まで。空なら空文字。related は関連の1行（収まるときだけ足す）。"""
     lines, size = [], len(HEADER)
     for atom in atoms:
         line = '- %s（%s）' % (vault_text.clip(atom['text'], LINE_CAP), atom['file'])
+        line += similar_note(atom)   # 注記は切らない（切るのは記憶の文だけ。長さは下の上限の計算に入る）
         if banned:   # 念のため（recall が除いているはず）
             line = vault_settings.mask(line, banned)
         if lines and size + len(line) + 1 > TOTAL_CAP:
