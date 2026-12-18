@@ -290,9 +290,9 @@ class Resilience(Base):
 
     def test_schema_version_mismatch_is_rebuilt(self):
         self.build()
-        with self.db() as conn:
-            conn.execute("UPDATE meta SET value='0' WHERE key='schema'")
-            conn.commit()
+        conn = self.db()   # 開いたまま作り直す（Windows ではファイルを消せない。中の表を消して作り直す）
+        conn.execute("UPDATE meta SET value='0' WHERE key='schema'")
+        conn.commit()
         self.assertIsNone(recall_index.Reader.open(self.vault))
         seen = []
         original = memory_compile.parse_source

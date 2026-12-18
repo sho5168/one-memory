@@ -75,6 +75,15 @@ def _remove_db_files(path):
             pass
 
 
+def _clear(conn):
+    """索引の中の表を全部消す（ファイルを消せなかったとき用）。全文索引の仮想表を先に消し、残りの表を消す。"""
+    rows = conn.execute("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()
+    for name, sql in rows:
+        if (sql or '').upper().startswith('CREATE VIRTUAL'):
+            conn.execute('DROP TABLE IF EXISTS "%s"' % name.replace('"', '""'))
+    for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+        conn.execute('DROP TABLE IF EXISTS "%s"' % name.replace('"', '""'))
+
 def drop(vault):
     """索引を消す（作り直せる作り物）。"""
     try:
@@ -135,6 +144,7 @@ class Builder(object):
                     conn = sqlite3.connect(str(path), timeout=BUILD_TIMEOUT, isolation_level=None)
                     conn.execute('PRAGMA journal_mode=WAL')
                     conn.execute('PRAGMA synchronous=NORMAL')
+                    _clear(conn)   # Windows では、ほかの接続が開いているとファイルを消せない。そのときは中の表を消して作り直す
                 conn.execute('BEGIN IMMEDIATE')
                 for statement in SCHEMA:
                     conn.execute(statement)
