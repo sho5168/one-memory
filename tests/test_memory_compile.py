@@ -53,12 +53,12 @@ class Compile(unittest.TestCase):
         self.assertEqual(index['version'], memory_compile.VERSION)
         self.assertEqual(len(index['lens']), len(index['atoms']))
 
-    def test_decisions_month_folder_is_not_indexed(self):
-        write(self.vault / 'decisions' / '2026-10.md', '# decisions 2026-10\n\n- 2026-10-01 [家] 置換済みの古い決定が月別ファイルにある（置換: ^abc123）\n')
+    def test_decisions_month_folder_is_not_read_as_theme(self):
+        write(self.vault / 'decisions' / '2026-10.md', '# decisions 2026-10\n\n- 2026-10-01 [家] 月別ファイルの古い決定は一度だけ入る\n- 家計の覚え書きだけの行（日付なし）\n')
         self.build()
-        files = set(a['file'] for a in self.index()['atoms'])
-        self.assertFalse(any(f.startswith('decisions/') for f in files), files)
-        self.assertNotIn('置換済みの古い決定', (self.vault / '.agent' / 'build' / 'digest.md').read_text(encoding='utf-8'))
+        atoms = [a for a in self.index()['atoms'] if a['file'].startswith('decisions/')]
+        self.assertEqual([a['text'] for a in atoms], ['2026-10-01 [家] 月別ファイルの古い決定は一度だけ入る'])   # 日付つきの行だけ（テーマ別の行としては入らない）
+        self.assertNotIn('月別ファイルの古い決定', (self.vault / '.agent' / 'build' / 'digest.md').read_text(encoding='utf-8'))
 
     def test_symlink_inside_vault_is_followed_and_outside_is_skipped(self):
         import os
@@ -168,6 +168,95 @@ class Compile(unittest.TestCase):
         self.assertFalse(memory_compile.compile_vault(self.vault / 'missing')['ok'])
         self.assertEqual(memory_compile.main(['--vault', str(self.vault / 'missing')]), 0)
         self.assertEqual(memory_compile.main(['--vault', str(self.vault)]), 0)
+
+
+class MonthlyDecisions(unittest.TestCase):
+    """決定ログは全部読む・月別ファイルの決定も索引に入れる（置き換え・予算つき）。"""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.vault = Path(self.folder.name) / 'vault'
+        shutil.copytree(str(SAMPLE), str(self.vault))
+
+    def build(self):
+        result = memory_compile.compile_vault(self.vault, TODAY)
+        self.assertTrue(result['ok'], result)
+        return json.loads((self.vault / '.agent' / 'build' / 'index.json').read_text(encoding='utf-8'))
+
+    def test_decisions_over_read_limit_still_indexes_oldest_line(self):
+        path = self.vault / 'decisions.md'
+        head = path.read_text(encoding='utf-8')
+        filler = ''.join('- 2026-11-%02d [仕事] 埋め草の決定その%05d（会話）\n' % (1 + n % 27, n) for n in range(9000))
+        write(path, head + filler + '- 2026-10-01 [仕事] 最古の決定は索引の最後まで残る（会話）\n')
+        self.assertGreater(path.stat().st_size, 400000)
+        index = self.build()
+        texts = [a['text'] for a in index['atoms'] if a['file'] == 'decisions.md']
+        self.assertTrue(any('最古の決定は索引の最後まで残る' in t for t in texts))
+        self.assertGreater(len(texts), 8000)
+
+    def test_monthly_file_decisions_are_indexed_and_cached(self):
+        write(self.vault / 'decisions' / '2025-01.md', '# decisions 2025-01\n\n- 2025-01-10 [仕事] 請求書は月末締めで出す（会話）\n')
+        index = self.build()
+        found = [a for a in index['atoms'] if a['file'] == 'decisions/2025-01.md']
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]['date'], '2025-01-10')
+        self.assertIn('decisions/2025-01.md', index['files'])
+        # 月別フォルダは、テーマ別としては読まれない（同じ行が二重に入らない）
+        self.assertEqual(sum('請求書は月末締め' in a['text'] for a in index['atoms']), 1)
+        cache = json.loads((self.vault / '.agent' / 'build' / 'cache.json').read_text(encoding='utf-8'))
+        self.assertEqual(cache['files']['decisions/2025-01.md']['k'], 'decisions')
+        # 変わっていない月別ファイルは開き直さない
+        calls = []
+        original = memory_compile.parse_source
+        memory_compile.parse_source = lambda src, banned: calls.append(src.rel) or original(src, banned)
+        try:
+            self.build()
+        finally:
+            memory_compile.parse_source = original
+        self.assertEqual(calls, [])
+
+    def test_superseded_monthly_decision_is_not_indexed(self):
+        write(self.vault / 'decisions' / '2025-01.md', '# decisions 2025-01\n\n- 2025-01-10 [仕事] 古い方針は紙で承認する ^abc123\n'
+              '- 2025-01-09 [仕事] 別の古い方針は残る（会話）\n')
+        write(self.vault / 'decisions' / '2025-02.md', '# decisions 2025-02\n\n- 2025-02-03 [仕事] 新しい方針は電子で承認する（置換: ^abc123）\n')
+        texts = [a['text'] for a in self.build()['atoms']]
+        self.assertFalse(any('古い方針は紙で承認する' in t for t in texts))
+        self.assertTrue(any('新しい方針は電子で承認する' in t for t in texts))
+        self.assertTrue(any('別の古い方針は残る' in t for t in texts))
+        # 現在の決定ログでの置き換えも、月別ファイルの行に効く
+        write(self.vault / 'decisions' / '2025-03.md', '# decisions 2025-03\n\n- 2025-03-01 [仕事] さらに古い運用は手書きで残す ^def456\n')
+        path = self.vault / 'decisions.md'
+        write(path, path.read_text(encoding='utf-8') + '- 2026-11-27 [仕事] 手書きをやめて入力に変える（置換: ^def456）\n')
+        texts = [a['text'] for a in self.build()['atoms']]
+        self.assertFalse(any('さらに古い運用は手書き' in t for t in texts))
+
+    def test_monthly_decisions_respect_banned_words_and_context_exclude(self):
+        settings = self.vault / 'settings.md'
+        settings.write_text(settings.read_text(encoding='utf-8') + '\n## 機密の扱い（confidentiality）\n\n- 禁止語：極秘案件\n', encoding='utf-8')
+        write(self.vault / 'decisions' / '2025-01.md', '- 2025-01-10 [仕事] 極秘案件の単価は社外に出さない（会話）\n- 2025-01-11 [仕事] 通常の決定は索引に入る（会話）\n')
+        texts = ' '.join(a['text'] for a in self.build()['atoms'])
+        self.assertNotIn('極秘案件', texts)
+        self.assertIn('通常の決定は索引に入る', texts)
+
+    def test_monthly_budget_is_capped_newest_months_first(self):
+        write(self.vault / 'decisions' / '2025-01.md', ''.join('- 2025-01-%02d [仕事] 一月の決定その%02d（会話）\n' % (1 + n % 28, n) for n in range(10)))
+        write(self.vault / 'decisions' / '2025-02.md', ''.join('- 2025-02-%02d [仕事] 二月の決定その%02d（会話）\n' % (1 + n % 28, n) for n in range(10)))
+        original = memory_compile.MAX_ATOMS
+        base = len(self.build()['atoms'])
+        # 決定ログ・日記の行をなくして、上限の半分の規則だけを見る
+        write(self.vault / 'decisions.md', '# 決定ログ\n')
+        shutil.rmtree(str(self.vault / 'diary'))
+        try:
+            memory_compile.MAX_ATOMS = 12   # 半分は6行
+            files = {}
+            for atom in self.build()['atoms']:
+                files[atom['file']] = files.get(atom['file'], 0) + 1
+        finally:
+            memory_compile.MAX_ATOMS = original
+        self.assertGreater(base, 12)
+        self.assertEqual(files.get('decisions/2025-02.md'), 6)
+        self.assertNotIn('decisions/2025-01.md', files)
 
 
 if __name__ == '__main__':

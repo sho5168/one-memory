@@ -10,7 +10,11 @@
 - index.json: 行の一覧と、日本語向けの転置索引（形態素解析なし。正規化した文字の2文字組と、英数字の語）。memory_recall.py が引く。
   版・生成日時・元ファイルの指紋（パス・更新時刻・大きさ）・行のあるファイルごとの更新時刻と大きさ（files）つき。memory_recall.py は files で、引いた行の元ファイルが変わっていないかを見る。
 - digest.md: テーマ別フォルダのファイルごとの「何が入っているか」（見出し＋先頭の箇条書き2行）。約 DIGEST_CAP 文字まで。会話の最初に渡す。
-- 行の上限（MAX_ATOMS）: 決定ログ・日記・台帳の行を先に全部入れ、残りの枠をテーマ別の行に使う（ファイルの更新が新しい順。並びはパス順のまま）。
+- 決定ログは全部読む（読み取りの上限 READ_LIMIT は掛けない。大きな決定ログでも古い行を落とさない）。
+- 月別ファイル（decisions_rollover.py が31日より古い決定を移す「決定ログの名前（拡張子なし）」のフォルダの YYYY-MM.md）の日付つきの行も、決定の行として集める（テーマ別フォルダとしては読まない）。
+  置き換えられた件（「（置換: ^ID）」）は、決定ログ・月別ファイル・日記・台帳のどれで置き換えられても集めない。
+- 行の上限（MAX_ATOMS）: 決定ログ・日記・台帳の行を先に全部入れる。月別ファイルの決定の行は、新しい月から足し、MAX_ATOMS の半分（と、残りの枠）までに抑える
+  （古い月から落ちる。テーマ別の行に枠を残すため）。残りの枠をテーマ別の行に使う（ファイルの更新が新しい順。並びはパス順のまま）。
 - cache.json: ファイルごとの（更新時刻・大きさ → 読んだ結果）。変わっていないファイルは開かない（クラウドドライブで速い）。
   読んだとき更新時刻が「今」から2秒以内だったファイルだけ、中身の指紋も控えて確かめる（更新時刻が粗い環境で、同じ大きさの書き換えを見逃さない）。使った分だけ残る作り物で、
   無い・壊れている・版や禁止語が違うときは黙って全部読み直す。digest.md は DIGEST_CAP に届くところまでしかファイルを読まない。
@@ -41,7 +45,7 @@ import vault_settings
 import vault_text
 import vault_tools
 
-VERSION = 3      # 3: meta（テーマ別ファイルの種類・関係。冒頭の枠から）を足した。2: files（行のあるファイルの更新時刻・大きさ）。古い版の索引は memory_recall.py が使わず、作り直す
+VERSION = 4      # 4: 月別の決定ファイルの行を足した（選び方が変わった）。3: meta（テーマ別ファイルの種類・関係。冒頭の枠から）を足した。2: files（行のあるファイルの更新時刻・大きさ）。古い版の索引は memory_recall.py が使わず、作り直す
 BUILD_DIR = Path('.agent') / 'build'
 INDEX_NAME = 'index.json'
 DIGEST_NAME = 'digest.md'
@@ -51,7 +55,7 @@ DIGEST_LINE = 150
 DIARY_DAYS = 30
 MAX_ATOMS = 20000       # 索引の行数の上限（超えたら更新の古いテーマ別ファイルの行から落とす）
 CACHE_NAME = 'cache.json'
-CACHE_VERSION = 6      # 6: 禁止語を含む題名・リンクを入れない（作り直す）。5: f に file・kind（要約カード）を足した。4: テーマ別ファイルの項目に g（題名・本文のリンク）を足した。3: f（冒頭の枠から読んだ種類・関係）
+CACHE_VERSION = 7      # 7: 決定ログを上限なしで読む・月別の決定ファイルを足した（作り直す）。6: 禁止語を含む題名・リンクを入れない（作り直す）。5: f に file・kind（要約カード）を足した。4: テーマ別ファイルの項目に g（題名・本文のリンク）を足した。3: f（冒頭の枠から読んだ種類・関係）
 # 更新時刻が粗いファイルシステム・同期ツールでは、同じ大きさの書き換えで更新時刻が変わらないことがある（git の racy 問題と同じ）。
 # 読んだ時点で更新時刻が「今」に近かったファイルは、中身の短い指紋（h）も控え、次に使うときは指紋で確かめる（古いファイルは指紋なし＝今まで通り開かない）。
 RACY_NS = 2 * 10 ** 9
@@ -161,7 +165,7 @@ def theme_layout(vault, names):
     """テーマ別のフォルダの置き場: (最上位のフォルダ名の一覧, 全階層で外す名前, 外すパス)。"""
     vault = str(vault)
     # テーマ別ではないフォルダ。1段の名前は、トップで外し（archive は、どの階層でも外す）、2段以上の名前（例: Notes/Archive）は、そのパスのところで外す
-    # decisions_rollover の月別ファイル（決定ログ名のフォルダ）は、置換済みの決定を含むので索引にしない（原本は決定ログ）
+    # decisions_rollover の月別ファイル（決定ログ名のフォルダ）は、テーマ別としては読まない（決定の行として scan_sources が別に集める）
     month_dir = Path(names['decisions'].replace('\\', '/')).with_suffix('').as_posix()
     outside = [names['archive'], names['diary'], names['ledger'], month_dir]
     outside.extend(names[k] for k in vault_names.extra_folder_keys() if k in names)   # 外側のプラグインが足したフォルダ（記憶ではない）
@@ -219,10 +223,11 @@ def scan_originals(vault, names, extensions):
 def scan_sources(vault, names, today):
     """原本のファイルを1回の走査で列挙する。{decisions, theme, diary, ledger}（それぞれ Source のリスト。theme・ledger はパス順、diary は名前順）。"""
     vault = str(vault)
-    result = {'decisions': [], 'theme': [], 'diary': [], 'ledger': []}
+    result = {'decisions': [], 'monthly': [], 'theme': [], 'diary': [], 'ledger': []}
     stat = _stat(os.path.join(vault, names['decisions']))
     if stat is not None and S_ISREG(stat.st_mode) and vault_names.safe_inside(vault, names['decisions']) is not None:
         result['decisions'].append(Source(names['decisions'].replace('\\', '/'), os.path.join(vault, names['decisions']), 'decisions', None, stat))
+    result['monthly'] = scan_monthly(vault, names)
     tops, prune, prune_rels = theme_layout(vault, names)
     theme = []
     for top in tops:
@@ -250,6 +255,32 @@ def scan_sources(vault, names, today):
     return result
 
 
+def monthly_dir_rel(names):
+    """月別ファイルのフォルダ（決定ログの名前から拡張子を除いたもの）の、記憶フォルダからの相対パス（/ 区切り）。"""
+    return Path(names['decisions'].replace('\\', '/')).with_suffix('').as_posix()
+
+
+def scan_monthly(vault, names):
+    """decisions_rollover.py の月別ファイル（YYYY-MM.md など、月別フォルダ直下の .md）を、新しい月から Source（種類は decisions）で返す。"""
+    rel_dir = monthly_dir_rel(names)
+    folder = os.path.join(str(vault), *rel_dir.split('/'))
+    found = []
+    try:
+        if not os.path.isdir(folder) or vault_names.safe_inside(vault, *rel_dir.split('/')) is None:
+            return found
+        entries = sorted(os.listdir(folder), reverse=True)
+    except OSError:
+        return found
+    for name in entries:
+        if name.startswith('.') or not name.endswith('.md') or name.lower() == 'readme.md':
+            continue
+        path = os.path.join(folder, name)
+        st = _stat(path)
+        if st is not None and S_ISREG(st.st_mode) and vault_names.safe_inside(vault, *(rel_dir.split('/') + [name])) is not None:
+            found.append(Source(rel_dir + '/' + name, path, 'decisions', None, st))
+    return found
+
+
 def _is_dir(entry, root_real):
     """トップのフォルダか。シンボリックリンクは行き先が記憶フォルダの中のときだけ。"""
     try:
@@ -260,11 +291,16 @@ def _is_dir(entry, root_real):
 
 def all_sources(scanned):
     """指紋・走査の順（決定ログ・テーマ別・日記・台帳）。"""
-    return scanned['decisions'] + scanned['theme'] + scanned['diary'] + scanned['ledger']
+    return scanned['decisions'] + scanned['monthly'] + scanned['theme'] + scanned['diary'] + scanned['ledger']
 
 
-def read(path):
-    return vault_text.read_text(path)
+def read(path, limit=vault_text.READ_LIMIT):
+    return vault_text.read_text(path, limit)
+
+
+def read_limit(kind):
+    """読む大きさの上限（バイト）。決定ログ（月別ファイルも）は、古い行を落とさないよう上限なし（None）。"""
+    return None if kind == 'decisions' else vault_text.READ_LIMIT
 
 
 def clean(text):
@@ -342,7 +378,7 @@ def digest_parts(text, banned):
 def parse_source(src, banned):
     """ファイルを1回だけ読んで、キャッシュに入れる形（JSON にできる dict）にする。読めなければ None。
     a: 行の一覧（文字列。置換・台帳の鍵つきの行は [文, 鍵, 置換した ID の一覧]）、d: テーマ別ファイルの要約 [見出し, [箇条書き]]。"""
-    text = read(src.path)
+    text = read(src.path, read_limit(src.kind))
     if text is None:
         return None
     meta = None
@@ -467,14 +503,22 @@ def _entry_atoms(src, entry, replaced, limit=None):
 
 
 def collect_atoms(vault, names, banned, today, scanned, reader):
-    """索引に入れる行。決定ログ・日記・台帳の行は全部、テーマ別の行は更新の新しいファイルから、上限（MAX_ATOMS）まで。
-    並びは 決定ログ・テーマ別（パス順）・日記・台帳。同じ id の行は先の1行だけ、置き換えられた件は除く。"""
+    """索引に入れる行。決定ログ・日記・台帳の行は全部、月別ファイルの決定の行は新しい月から MAX_ATOMS の半分まで、テーマ別の行は更新の新しいファイルから、上限（MAX_ATOMS）まで。
+    並びは 決定ログ・月別（新しい月から）・テーマ別（パス順）・日記・台帳。同じ id の行は先の1行だけ、置き換えられた件は除く。"""
     replaced = set()
     first, last = [], []          # 決定ログ / 日記と台帳
+    months = []                   # 月別ファイルの決定の行（新しい月から。(Source, 項目)）
     for src in scanned['decisions']:
         entry = reader.get(src)
         if entry is not None:
             first.extend(_entry_atoms(src, entry, replaced))
+    for src in scanned['monthly']:   # 置き換えの印は、予算の外の古い月のものも全部集める
+        entry = reader.get(src)
+        if entry is not None:
+            months.append((src, entry))
+            for item in entry['a']:
+                if isinstance(item, list):
+                    replaced.update(item[2])
     for src in scanned['diary']:
         entry = reader.get(src)
         if entry is not None:
@@ -492,8 +536,21 @@ def collect_atoms(vault, names, banned, today, scanned, reader):
             if len(body) < MIN_ATOM_CHARS or (banned and vault_settings.find_words(body, banned)):
                 continue
             last.append((_atom(atom['file'], vault_text.clip(body, ATOM_CLIP), atom['date']), atom['id']))
+    # 月別ファイルの決定の行: 新しい月から、MAX_ATOMS の半分（と残りの枠）まで。置き換えられた行は数えない
+    month_atoms = []
+    month_room = max(0, min(MAX_ATOMS // 2, MAX_ATOMS - len(first) - len(last)))
+    for src, entry in months:
+        if month_room <= 0:
+            break
+        for atom, key in _entry_atoms(src, entry, set()):
+            if key and key in replaced:
+                continue
+            if month_room <= 0:
+                break
+            month_atoms.append((atom, key))
+            month_room -= 1
     # 残りの枠を、テーマ別の行に使う（更新の新しいファイルから）
-    room = MAX_ATOMS - len(first) - len(last)
+    room = MAX_ATOMS - len(first) - len(month_atoms) - len(last)
     chosen = {}
     for src in sorted(scanned['theme'], key=lambda s: (-s.mtime_ns, s.rel)):
         if room <= 0:
@@ -509,7 +566,7 @@ def collect_atoms(vault, names, banned, today, scanned, reader):
     for src in scanned['theme']:
         theme.extend(chosen.get(src.rel, ()))
     atoms, seen = [], set()
-    for atom, key in first + theme + last:
+    for atom, key in first + month_atoms + theme + last:
         if atom['id'] in seen or (banned and vault_settings.find_words(atom['file'], banned)):   # パスに禁止語がある行は、索引（index.json）へ入れない
             continue
         seen.add(atom['id'])
