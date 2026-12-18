@@ -4,6 +4,7 @@
 共有の差し込み口（vault_names など）と、プラグイン名の実行時読み取りも、ここで確かめる。
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -221,6 +222,27 @@ class Names(unittest.TestCase):
             write(root / 'memo.md', '# メモ\n')
             self.assertIn('memo.md', vault_check.build(root, TODAY)['root_extra'])
 
+    def test_compile_skips_extra_folders_in_the_database(self):
+        import recall_index
+        import sqlite3
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(memory_hooks, '_ext', self.EXT), \
+                mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DIR': str(Path(folder) / 'idx'), 'WORK_AGENT_INDEX_DB': '1'}):
+            vault = Path(folder) / 'v'
+            write(vault / 'settings.md', SETTINGS)
+            write(vault / 'decisions.md', '# 決定\n\n- 2026-11-20 [仕事] 決めたこと\n')
+            write(vault / 'profile' / 'a.md', '- 好みの行は返信を結論から書くこと\n')
+            write(vault / 'tools-box' / 'procedure.md', '- 手順の行は道具の使い方を説明するもの\n')
+            result = memory_compile.compile_vault(vault, TODAY)
+            self.assertTrue(result['ok'] and result.get('db'), result)
+            conn = sqlite3.connect(str(recall_index.db_path(vault)))
+            try:
+                text = ' '.join(r[0] for r in conn.execute('SELECT text FROM atoms'))
+            finally:
+                conn.close()
+            self.assertIn('好みの行', text)
+            self.assertNotIn('手順の行', text)
+
+    @mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'})
     def test_compile_skips_extra_folders(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(memory_hooks, '_ext', self.EXT):
             vault = Path(folder)

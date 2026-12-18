@@ -5,6 +5,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import date
 from pathlib import Path
 
@@ -17,6 +18,17 @@ import vault_frontmatter  # noqa: E402
 
 TODAY = date(2026, 11, 28)
 CARD = '---\ntype: source\nfile: %s\nkind: pdf\nrelated:\n  about: work/acme.md\n---\n# 見積書の要約\n- 何か: 見積書\n- 要点: 更新の見積もり\n- 使い方: 金額は原本を開いて確かめる\n'
+
+
+_LEGACY_INDEX = mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'})   # この試験は、従来の index.json・cache.json の作り方（SQLite を使わないとき）を確かめる
+
+
+def setUpModule():
+    _LEGACY_INDEX.start()
+
+
+def tearDownModule():
+    _LEGACY_INDEX.stop()
 
 
 def write(path, text):

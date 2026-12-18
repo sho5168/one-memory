@@ -30,6 +30,17 @@ TODAY = date(2026, 11, 28)
 JST = timezone(timedelta(hours=9))  # 試験用の固定時刻
 
 
+_LEGACY_INDEX = mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'})   # この試験は、従来の index.json・cache.json の作り方（SQLite を使わないとき）を確かめる
+
+
+def setUpModule():
+    _LEGACY_INDEX.start()
+
+
+def tearDownModule():
+    _LEGACY_INDEX.stop()
+
+
 def at(hour, minute, day=DAY):
     return datetime(day.year, day.month, day.day, hour, minute, tzinfo=JST)
 

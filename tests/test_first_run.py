@@ -17,6 +17,7 @@ SAMPLE = ROOT / 'examples' / 'sample-vault'
 sys.path.insert(0, str(SCRIPTS))
 
 import memory_compile  # noqa: E402
+import recall_index  # noqa: E402
 import memory_recall  # noqa: E402
 import setup  # noqa: E402
 import upkeep  # noqa: E402
@@ -80,7 +81,8 @@ class FirstSetup(Base):
 
     def test_setup_builds_the_index(self):
         self.run_setup()
-        self.assertTrue((self.vault / '.agent' / 'build' / memory_compile.INDEX_NAME).is_file())
+        self.assertTrue(recall_index.db_path(self.vault).is_file())   # 端末ごとの SQLite（記憶フォルダの外）
+        self.assertFalse((self.vault / '.agent' / 'build' / memory_compile.INDEX_NAME).exists())
 
     def test_setup_survives_a_failing_index(self):
         with mock.patch.object(memory_compile, 'compile_vault', side_effect=RuntimeError('x')):

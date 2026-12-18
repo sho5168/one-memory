@@ -1,6 +1,7 @@
 """0.16.1 の監査の指摘: 記憶の文のデータ囲み（SessionStart・先回り・地図）・区切りの入れ子・禁止語の漏れ（点検・競合の統合・索引・題名）・
 台帳の ID・文脈に入れないフォルダ・boot.md の入口を自分のフォルダに限る。仮の記憶フォルダだけを使う。"""
 import json
+import os
 import sys
 import unittest
 from datetime import date
@@ -27,6 +28,17 @@ from test_security_0_12_1 import Base, SETTINGS, TODAY  # noqa: E402
 WORD = 'DummySecretClient'
 OTHER = 'SecretProjX'
 LINE = '本文の行です、ここに説明がある'
+
+
+_LEGACY_INDEX = mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'})   # この試験は、従来の index.json・cache.json の作り方（SQLite を使わないとき）を確かめる
+
+
+def setUpModule():
+    _LEGACY_INDEX.start()
+
+
+def tearDownModule():
+    _LEGACY_INDEX.stop()
 
 
 def write(path, text):

@@ -1,9 +1,11 @@
 """memory_compile.py（AI 用の索引と要約を .agent/build/ に作る）の確認（標準ライブラリだけ）。"""
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import date
 from pathlib import Path
 
@@ -14,6 +16,17 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import memory_compile  # noqa: E402
 
 TODAY = date(2026, 11, 28)
+
+
+_LEGACY_INDEX = mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'})   # この試験は、従来の index.json・cache.json の作り方（SQLite を使わないとき）を確かめる
+
+
+def setUpModule():
+    _LEGACY_INDEX.start()
+
+
+def tearDownModule():
+    _LEGACY_INDEX.stop()
 
 
 def write(path, text):
