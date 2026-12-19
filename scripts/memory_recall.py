@@ -29,6 +29,7 @@ import threading
 import time
 from pathlib import Path
 
+import ledger
 import memory_boot
 import memory_compile
 import recall_index
@@ -157,6 +158,14 @@ def _read_limit(vault, name):
     return vault_text.READ_LIMIT
 
 
+def _is_ledger_file(vault, name):
+    try:
+        folder = vault_names.load(vault)['ledger'].replace('\\', '/').rstrip('/')
+    except Exception:
+        return False
+    return isinstance(name, str) and name.startswith(folder + '/')
+
+
 def current_lines(vault, atom, cache):
     """atom の元ファイルを今のまま読み、索引に入る形の行（memory_compile と同じ切り出し）の集合。読めなければ None。ファイルごとに1回だけ読む。"""
     name = atom.get('file')
@@ -169,6 +178,15 @@ def current_lines(vault, atom, cache):
         if text is not None:
             body = vault_frontmatter.split_front_matter(text)[1]   # テーマ別ファイルの冒頭の枠は行に入れない
             lines = set()
+            if _is_ledger_file(vault, name):   # 台帳の行は、時刻・種類・^ID を外した形で索引に入っている（memory_compile._ledger_rows と同じ）
+                for raw in text.replace('\r\n', '\n').split('\n'):
+                    parsed = ledger.parse_line(raw)
+                    if parsed is None:
+                        continue
+                    shown = '%s %s' % (parsed['date'], parsed['text']) if parsed['kind'] == 'decision' else parsed['text']
+                    lines.add(vault_text.clip(memory_compile.clean(shown), memory_compile.ATOM_CLIP))
+                cache[name] = lines
+                return lines
             for kind in ('decisions', 'diary', 'theme'):   # 種類は索引に無いので、どれかで切り出せればよい
                 for line in memory_compile.lines_of(kind, body):
                     lines.add(vault_text.clip(line, memory_compile.ATOM_CLIP))

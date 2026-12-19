@@ -127,45 +127,42 @@ def find_roots(home=None, windows_drives=None, use_env=None):
     return found
 
 
-def classify_path(path, home=None, windows_drives=None):
-    """記憶フォルダの場所の区分 (kind, ラベル)。同期フォルダの中なら、その区分とラベル。それ以外は (local, 'このPCだけのフォルダ')。
-    Documents が OneDrive へ移されている（フォルダのリダイレクト）ときも、実体の場所で判定する。"""
+def _match_root(path, home=None, windows_drives=None):
+    """path を含む同期フォルダ（find_roots の1件）のうち、いちばん長く一致するもの。無ければ None。空の path は None（CWD で判定しない）。"""
     if not path:
-        return LOCAL, 'このPCだけのフォルダ'
+        return None
     candidates = []
     try:
         candidates.append(os.path.normcase(os.path.abspath(str(path))))
         candidates.append(os.path.normcase(os.path.realpath(str(path))))
     except (OSError, ValueError):
-        return LOCAL, 'このPCだけのフォルダ'
+        return None
     best = None
     for root in find_roots(home, windows_drives):
-        names = [os.path.normcase(os.path.abspath(str(root['path'])))]
+        names = []
         try:
+            names.append(os.path.normcase(os.path.abspath(str(root['path']))))
             names.append(os.path.normcase(os.path.realpath(str(root['path']))))
-        except OSError:
+        except (OSError, ValueError):
             pass
         for text in candidates:
             for base in names:
                 if text == base or text.startswith(base.rstrip(os.sep) + os.sep):
                     if best is None or len(base) > best[0]:
                         best = (len(base), root)
-    if best is None:
+    return best[1] if best else None
+
+
+def classify_path(path, home=None, windows_drives=None):
+    """記憶フォルダの場所の区分 (kind, ラベル)。同期フォルダの中なら、その区分とラベル。それ以外は (local, 'このPCだけのフォルダ')。
+    Documents が OneDrive へ移されている（フォルダのリダイレクト）ときも、実体の場所で判定する。"""
+    root = _match_root(path, home, windows_drives)
+    if root is None:
         return LOCAL, 'このPCだけのフォルダ'
-    return best[1]['kind'], best[1]['label']
+    return root['kind'], root['label']
 
 
 def is_shared_location(path, home=None, windows_drives=None):
     """記憶フォルダが、チームで共有される同期フォルダ（SharePoint のライブラリなど。find_roots の shared）の中にあるか。"""
-    try:
-        shared = [r['path'] for r in find_roots(home, windows_drives) if r.get('shared')]
-        text = os.path.normcase(os.path.abspath(str(path)))
-        real = os.path.normcase(os.path.realpath(str(path)))
-        for root in shared:
-            for base in (os.path.normcase(os.path.abspath(str(root))), os.path.normcase(os.path.realpath(str(root)))):
-                for candidate in (text, real):
-                    if candidate == base or candidate.startswith(base.rstrip(os.sep) + os.sep):
-                        return True
-    except (OSError, ValueError):
-        pass
-    return False
+    root = _match_root(path, home, windows_drives)
+    return bool(root and root.get('shared'))

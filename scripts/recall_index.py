@@ -389,13 +389,14 @@ class Reader(object):
                 'SELECT atoms_fts.rowid FROM atoms_fts JOIN atoms a ON a.rowid = atoms_fts.rowid '
                 'WHERE atoms_fts MATCH ? AND ' + replaced + ' ORDER BY bm25(atoms_fts), a.mt DESC LIMIT ?', (' OR '.join(clauses), limit)).fetchall()
             return [r[0] for r in rows]
-        found = {}
-        marks = ','.join('?' * len(rare))
-        for number, count in self.conn.execute(
-                'SELECT p.atom, COUNT(*) FROM postings p JOIN atoms a ON a.rowid = p.atom WHERE p.term IN (%s) AND %s GROUP BY p.atom'
-                % (marks, replaced), rare):
-            found[number] = found.get(number, 0) + count
-        return [n for n, c in sorted(found.items(), key=lambda item: (-item[1], item[0]))[:limit]]
+        # FTS5 なし: 全文検索と同じ条件（まれな語を1語以上含み、全体で2語以上そろう行）を postings で引く。順は、そろった語の多い順・元ファイルの新しい順
+        marks_all = ','.join('?' * len(terms))
+        marks_rare = ','.join('?' * len(rare))
+        rows = self.conn.execute(
+            'SELECT p.atom FROM postings p JOIN atoms a ON a.rowid = p.atom WHERE p.term IN (%s) AND %s GROUP BY p.atom '
+            'HAVING COUNT(*) >= 2 AND SUM(p.term IN (%s)) >= 1 ORDER BY COUNT(*) DESC, a.mt DESC, p.atom LIMIT ?'
+            % (marks_all, replaced, marks_rare), list(terms) + list(rare) + [limit]).fetchall()
+        return [r[0] for r in rows]
 
     def document_frequency(self, terms):
         """{語: その語を含む行の数}（FTS5 は fts5vocab。無ければ postings の数）。"""

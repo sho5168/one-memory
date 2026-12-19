@@ -173,7 +173,7 @@ def locate(event):
     return None
 
 
-def quick_scan(memory_dir):
+def quick_scan(memory_dir, host='claude'):
     """(目次の行数, バイト数, トピック数, 合計バイト数)。重い点検をしてよいかの判断用。"""
     index = Path(memory_dir) / cm.INDEX_NAME
     try:
@@ -185,9 +185,10 @@ def quick_scan(memory_dir):
     for dirpath, dirnames, filenames in os.walk(top):
         at_top = dirpath == top
         if at_top:  # archive/ と MEMORY.md は、直下のものだけ除く（claude_memory.topic_files と同じ）
-            dirnames[:] = [d for d in dirnames if d != cm.ARCHIVE_DIR]
+            dirnames[:] = [d for d in dirnames if d != cm.ARCHIVE_DIR and not cm.is_protected(host, d)]   # Codex の整理しないフォルダは数えない
         for fn in filenames:
-            if fn.endswith('.md') and not (at_top and fn == cm.INDEX_NAME):
+            rel = os.path.relpath(os.path.join(dirpath, fn), top).replace(os.sep, '/')
+            if fn.endswith('.md') and not (at_top and fn == cm.INDEX_NAME) and not cm.is_protected(host, rel):
                 count += 1
                 try:
                     total += os.path.getsize(os.path.join(dirpath, fn))
@@ -293,8 +294,9 @@ def session_start(event, now=None, host='claude-code'):
         return
     now = time.time() if now is None else now
     name, memory_dir = found['name'], found['memory_dir']
-    lines, nbytes, count, total = quick_scan(memory_dir)
-    hard = is_hard(lines, nbytes)
+    host_kind = cm.host_of(found)
+    lines, nbytes, count, total = quick_scan(memory_dir, host_kind)
+    hard = host_kind != 'codex' and is_hard(lines, nbytes)   # Codex のメモリに目次の行数・バイトの上限は無い
     entry = read_state()['projects'].get(name)
     last = entry.get('last_check') if isinstance(entry, dict) else None
     recent_check = isinstance(last, (int, float)) and 0 <= now - last < THROTTLE_HOURS * 3600

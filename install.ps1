@@ -149,7 +149,7 @@ if ($Target -eq 'antigravity') {
         $Source = Get-LocalSource
         if (-not (Test-Path (Join-Path $Source '.claude-plugin/marketplace.json'))) { Die "プラグインの定義が見つからない: $Source" }
     }
-    & codex plugin marketplace add $Source
+    Invoke-Native { & codex plugin marketplace add $Source }
     if ($LASTEXITCODE -ne 0) { Say '  （追加できなかった、または既に追加済み。続ける）' }
     & codex plugin add $PluginId
     if ($LASTEXITCODE -ne 0) { Die 'プラグインを入れられなかった（codex plugin add）。GitHub への接続を確かめる' }
@@ -168,10 +168,10 @@ if ($Local) {
 }
 
 Say "▶ マーケットプレイスを追加する（$Source）"
-& claude plugin marketplace add $Source
+Invoke-Native { & claude plugin marketplace add $Source }
 if ($LASTEXITCODE -ne 0) {
     Say '  追加できなかったので、既にある定義を更新する'
-    & claude plugin marketplace update $Plugin
+    Invoke-Native { & claude plugin marketplace update $Plugin }
     if ($LASTEXITCODE -ne 0) { Die 'マーケットプレイスを追加も更新もできない。GitHub への接続を確かめる' }
 } else {
     Invoke-Native { & claude plugin marketplace update $Plugin *> $null } | Out-Null
