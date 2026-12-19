@@ -45,6 +45,7 @@ def source_location(vault, value):
 
 
 def register(root, key, source, version, location, summary, vault):
+    root = Path(root).resolve()
     vault = Path(vault).resolve()
     if not re.fullmatch(r'[\w-]+', key) or any(not v.strip() or '\n' in v or '\r' in v for v in (summary, version, location)):
         raise ValueError('資料IDと1行の版・参照箇所・用途を指定してください')
@@ -67,6 +68,7 @@ def register(root, key, source, version, location, summary, vault):
 
 
 def search_cards(root, terms, vault):
+    root = Path(root).resolve()
     vault = Path(vault).resolve()
     found = []
     for card in sorted((root / 'Source-Cards').glob('*.md')):

@@ -169,9 +169,10 @@ def mtime_text(path):
 
 def find_duplicates(root, folders):
     groups = []
+    root_real = Path(root).resolve()
     for rel in [Path('.')] + folders:
         buckets = defaultdict(list)
-        files = [c for c in entries(root / rel) if c.is_file()]
+        files = [c for c in entries(root / rel) if c.is_file() and vault_names.real_inside(root_real, c) is not None]
         siblings = set(c.name for c in files)
         for child in files:
             buckets[copy_key(child.name, siblings)].append(child)
@@ -221,8 +222,8 @@ def find_banned(root, names, words, today, limit=60):
                     for word in found:
                         groups.setdefault((shown, word), []).append(number)
     open_lines = []   # 未解決の行。語と場所は同じ1行の中で突き合わせる（別の行に別々に出ても、抑止しない）
-    review_path = root / names['review']
-    if review_path.is_file():
+    review_path = vault_names.safe_inside(root, names['review'])   # 記憶フォルダの外を指すリンクは読まない
+    if review_path is not None and review_path.is_file():
         open_lines = [l for l in vault_tools.read_doc(review_path)[0].split('\n') if vault_tools.OPEN_SUFFIX.search(l)]
     lines = []
     for (path, word), numbers in sorted(groups.items()):
@@ -311,9 +312,10 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     ledger_dir = names['ledger']
     plain_dirs = [rel for rel in all_dirs if not _within(rel, ledger_dir)]
     oversized = []
+    root_real = Path(root).resolve()
     for rel in [Path('.')] + plain_dirs:
         for child in entries(root / rel):
-            if child.is_file() and child.suffix.lower() == '.md':
+            if child.is_file() and child.suffix.lower() == '.md' and vault_names.real_inside(root_real, child) is not None:
                 try:
                     text, _, _ = vault_tools.read_doc(child)
                 except OSError:
@@ -386,8 +388,8 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     report['decisions_no_field'] = no_field
     report['decisions_rollover_due'] = {'days': days, 'lines': due}
 
-    index_path = root / names['index']
-    if index_path.is_file():
+    index_path = vault_names.safe_inside(root, names['index'])
+    if index_path is not None and index_path.is_file():
         lines = count_lines(vault_tools.read_doc(index_path)[0])
         report['index_lines'] = {'path': names['index'], 'lines': lines, 'limit': index_limit, 'over': lines > index_limit}
     else:
@@ -425,8 +427,8 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     report['cards_missing'], report['cards_too_large'], report['cards_stale'], report['cards_orphan'] = cards[:4]
 
     review = {'total': 0, '矛盾': 0, '確認': 0, '提案': 0, 'その他': 0}
-    review_path = root / names['review']
-    if review_path.is_file():
+    review_path = vault_names.safe_inside(root, names['review'])
+    if review_path is not None and review_path.is_file():
         for line in vault_tools.read_doc(review_path)[0].split('\n'):
             if not line.startswith('- ') or not vault_tools.OPEN_SUFFIX.search(line):
                 continue

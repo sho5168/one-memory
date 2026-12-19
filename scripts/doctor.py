@@ -234,7 +234,7 @@ def check_hooks():
     env['PYTHONUTF8'] = '1'
     env.pop('WORK_AGENT_MEMORY_BOOT', None)
     try:
-        done = subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'scripts' / 'memory_boot.py')], input=payload,
+        done = subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'scripts' / 'hook.py'), 'session-start', '--host', 'claude-code'], input=payload,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=20)
         out = json.loads(done.stdout.decode('utf-8'))
         special = out['hookSpecificOutput']
@@ -242,7 +242,7 @@ def check_hooks():
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
         ok = False
     if not ok:
-        return item('hooks', label, False, '', 'scripts/memory_boot.py が動かない。Python のバージョンと、プラグインの入れ直しを試す')
+        return item('hooks', label, False, '', 'scripts/hook.py session-start が動かない。Python のバージョンと、プラグインの入れ直しを試す')
     return item('hooks', label, True, 'additionalContext %d 文字' % len(special['additionalContext']))
 
 
