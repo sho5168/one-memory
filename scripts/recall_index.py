@@ -392,10 +392,12 @@ class Reader(object):
         # FTS5 なし: 全文検索と同じ条件（まれな語を1語以上含み、全体で2語以上そろう行）を postings で引く。順は、そろった語の多い順・元ファイルの新しい順
         marks_all = ','.join('?' * len(terms))
         marks_rare = ','.join('?' * len(rare))
+        # まれな語の行から始め、その行の語だけを数える（ありふれた語の全部の行は舐めない）
         rows = self.conn.execute(
-            'SELECT p.atom FROM postings p JOIN atoms a ON a.rowid = p.atom WHERE p.term IN (%s) AND %s GROUP BY p.atom '
-            'HAVING COUNT(*) >= 2 AND SUM(p.term IN (%s)) >= 1 ORDER BY COUNT(*) DESC, a.mt DESC, p.atom LIMIT ?'
-            % (marks_all, replaced, marks_rare), list(terms) + list(rare) + [limit]).fetchall()
+            'SELECT p.atom FROM postings p JOIN atoms a ON a.rowid = p.atom '
+            'WHERE p.atom IN (SELECT r.atom FROM postings r WHERE r.term IN (%s)) AND p.term IN (%s) AND %s GROUP BY p.atom '
+            'HAVING COUNT(*) >= 2 ORDER BY COUNT(*) DESC, a.mt DESC, p.atom LIMIT ?'
+            % (marks_rare, marks_all, replaced), list(rare) + list(terms) + [limit]).fetchall()
         return [r[0] for r in rows]
 
     def document_frequency(self, terms):
