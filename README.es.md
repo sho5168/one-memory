@@ -35,7 +35,6 @@ La carpeta de memoria es una carpeta normal con archivos Markdown. No hace falta
 | `memory-conventions` | La única norma sobre dónde y cómo escribir y en qué orden leer |
 | `memory-index` | Crea y actualiza el índice de la carpeta de memoria |
 | `dreaming` | La puesta en orden nocturna (recoger, mover lecciones, limpieza, notas de revisión, rehacer el índice) |
-| `dream` | Ordenar la memoria propia de Claude Code・Codex (auto memory) con el memory-dreaming incluido. Distinto del `dreaming` de la carpeta de memoria |
 
 ## Relación con personal-work-agent (anidada)
 
@@ -44,22 +43,6 @@ La carpeta de memoria es una carpeta normal con archivos Markdown. No hace falta
 - **Anidación de dos niveles**: personal-work-agent ⊃ one-memory. personal-work-agent incluye tal cual la parte de memoria de one-memory (con `dreaming` y los scripts compartidos). Instala solo uno de los dos (quedarían dos `dreaming` con el mismo nombre)
 - **one-memory es un repositorio independiente** y se edita directamente aquí. personal-work-agent incluye copias similares de los scripts como propias, y las copias se mantienen por separado
 - Las funciones que solo tiene el plugin exterior se añaden mediante unos pocos puntos de extensión (`scripts/memory_extension.py`; el contrato está en `docs/extension.md`)
-
-## Ordenar la memoria propia del agente (incluye memory-dreaming)
-
-Este plugin incluye [memory-dreaming](https://github.com/sho5168/memory-dreaming), que ordena la memoria propia de Claude Code (auto memory: `MEMORY.md` y los archivos de tema en `~/.claude/projects/`) y la de Codex (`~/.codex/memories/`). Es distinto de ordenar la carpeta de memoria (`dreaming`).
-
-- La skill `dream`: revisar, planificar, aprobar, aplicar. Por defecto propone y espera tu aprobación
-- Al iniciar la sesión hace una revisión de solo lectura y avisa únicamente si hay algo que atender. Al terminar la sesión solo registra la hora
-- Siempre hace una copia de seguridad antes de cambiar algo. Nunca borra archivos: los mueve a `archive/`
-- Para desactivar los hooks, escribe `{"hooks": false}` en `~/.claude/memory-dreaming/settings.json`. memory-dreaming también se publica como repositorio aparte, y la copia de aquí se mantiene por separado
-- La memoria de Codex la genera Codex, así que una edición manual puede sobrescribirse en la siguiente pasada: por defecto solo se lee. Aplicar requiere aprobación cada vez, incluso en `auto`, y `rollout_summaries/` y `skills/` no se tocan. Para dejar fuera Codex, escribe `{"codex": false}` en el mismo `settings.json`. El aviso al iniciar la sesión funciona en Claude Code y Codex (Cursor no tiene memoria integrada; el Knowledge de Antigravity llegará en una versión posterior)
-
-Si tenías instalado memory-dreaming por separado, desinstálalo (aunque estén ambos, los hooks no avisan dos veces en la misma sesión, pero con una copia basta).
-
-```
-claude plugin uninstall memory-dreaming@memory-dreaming
-```
 
 ## Empezar a usarlo ya
 

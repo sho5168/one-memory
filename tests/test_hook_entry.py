@@ -1,8 +1,8 @@
 """フックの振り分け役 scripts/hook.py（1イベント1コマンド）の確認（標準ライブラリだけ・一時フォルダだけ）。
 
 - 入口（claude-code・codex・cursor・antigravity）×イベントごとに、hook.py の出力が、これまでの別々のコマンドの出力を合わせたものと同じ
-- 部品は1イベントに1回ずつ・1つ失敗してもほかは動く・二重起動の防止（claims）は同じ・外側のプラグインの部品の差し込み
-- 0.19.0 の定義ファイルは、イベントごとにコマンド1つ。前の版（0.18.0）の定義ファイルの部品を1つも落としていない（更新の試験）
+- 部品は1イベントに1回ずつ・1つ失敗してもほかは動く・外側のプラグインの部品の差し込み
+- 0.19.0 の定義ファイルは、イベントごとにコマンド1つ。前の版（0.18.0）の定義ファイルの部品を、0.36.0 で外したメモリの点検（memory_hook・SessionEnd）のほかは1つも落としていない（更新の試験）
 """
 import io
 import json
@@ -28,7 +28,6 @@ import conductor  # noqa: E402
 import hook  # noqa: E402
 import memory_boot  # noqa: E402
 import memory_compile  # noqa: E402
-import memory_hook  # noqa: E402
 import memory_hooks  # noqa: E402
 import memory_recall  # noqa: E402
 import upkeep  # noqa: E402
@@ -162,10 +161,6 @@ def run(script, args, stdin, env):
     return done.stdout
 
 
-def project_name(cwd):
-    return re.sub(r'[^a-zA-Z0-9]', '-', cwd)
-
-
 class Base(unittest.TestCase):
     CWD = '/work/demo'
 
@@ -183,8 +178,8 @@ class Base(unittest.TestCase):
         with mock.patch.dict(os.environ, {'WORK_AGENT_CONFIG': str(self.base / 'none.json')}):
             upkeep.write_seen()   # 更新のあとの見直しの案内（upkeep。試験は test_upkeep.py）は、ここでは出ない形にしておく
 
-    def new_env(self, noisy_memory=False):
-        """実際の ~/.claude に触れない、仮の HOME と設定フォルダ。noisy_memory は、Claude Code 自身のメモリに気になる点（目次の上限超過）がある状態。"""
+    def new_env(self):
+        """実際の ~/.claude に触れない、仮の HOME と設定フォルダ。"""
         self.count += 1
         home = self.base / ('home%d' % self.count)
         home.mkdir()
@@ -193,10 +188,6 @@ class Base(unittest.TestCase):
             env.pop(key, None)
         env.update({'HOME': str(home), 'USERPROFILE': str(home), 'CLAUDE_CONFIG_DIR': str(home / 'claude'), 'PYTHONUTF8': '1',
                     'WORK_AGENT_VAULT': str(self.vault), 'WORK_AGENT_CONFIG': str(self.base / 'none.json')})
-        if noisy_memory:
-            memory = home / 'claude' / 'projects' / project_name(self.CWD) / 'memory'
-            memory.mkdir(parents=True)
-            (memory / 'MEMORY.md').write_text(''.join('- [項目%d](topic%d.md) - 説明\n' % (i, i) for i in range(400)), encoding='utf-8')
         return env
 
     def payload(self, event='SessionStart', source='startup', session='sid-1', **extra):
@@ -232,30 +223,6 @@ class Equivalence(Base):
             implicit = run('hook.py', ['session-start', '--host', host], '{}', self.new_env())
             self.assertEqual(explicit, implicit)
 
-    def test_claude_code_session_start_is_boot_then_dream_check(self):
-        boot = self.context_of(run('memory_boot.py', ['--host', 'claude-code'], self.payload(), self.new_env(noisy_memory=True)))
-        dream_out = run('memory_hook.py', ['session-start'], self.payload(), self.new_env(noisy_memory=True))
-        dream = self.context_of(dream_out)
-        self.assertIn('[memory-dreaming]', dream)
-        new = run('hook.py', ['session-start', '--host', 'claude-code'], self.payload(), self.new_env(noisy_memory=True))
-        self.assertEqual(self.context_of(new), boot + '\n\n' + dream)
-        self.assertEqual(len(new.decode('utf-8').strip().splitlines()), 1)   # 出力は1回だけ
-        self.assertEqual(json.loads(new.decode('utf-8'))['hookSpecificOutput']['hookEventName'], 'SessionStart')
-
-    def test_dream_check_only_on_startup_and_resume(self):
-        boot = self.context_of(run('memory_boot.py', ['--host', 'claude-code'], self.payload(), self.new_env()))
-        for source, expect_dream in (('startup', True), ('resume', True), ('clear', False), ('compact', False), (None, True)):
-            with self.subTest(source=source):
-                out = run('hook.py', ['session-start', '--host', 'claude-code'], self.payload(source=source), self.new_env(noisy_memory=True))
-                text = self.context_of(out)
-                self.assertTrue(text.startswith(boot), source)
-                self.assertEqual('[memory-dreaming]' in text, expect_dream)
-
-    def test_dream_check_is_for_claude_code_only(self):
-        for host in ('codex', 'cursor', 'antigravity'):
-            out = run('hook.py', ['session-start', '--host', host], self.payload(), self.new_env(noisy_memory=True))
-            self.assertNotIn('[memory-dreaming]', out.decode('utf-8'), host)
-
     def test_prompt_is_byte_identical(self):
         for host in ('claude-code', 'codex'):
             for prompt in ('昼に会議入れていい？', 'Pythonのデコレータを説明して', ''):
@@ -274,27 +241,14 @@ class Equivalence(Base):
         self.assertEqual(run('hook.py', ['prompt', '--host', 'codex'], stdin, self.new_env()), b'')
         self.assertEqual(run('memory_recall.py', ['--host', 'codex'], stdin, self.new_env()), b'')
 
-    def test_session_end_records_time_and_prints_nothing(self):
-        env = self.new_env(noisy_memory=True)
-        self.assertEqual(run('hook.py', ['session-end', '--host', 'claude-code'], self.payload('SessionEnd', source=None), env), b'')
-        state = json.loads((Path(env['CLAUDE_CONFIG_DIR']) / 'memory-dreaming' / 'state.json').read_text(encoding='utf-8'))
-        entry = state['projects'][project_name(self.CWD)]
-        self.assertIn('last_session_end', entry)
-        # 同じ記録を、これまでの単独のコマンドが作るものと同じ形で作る
-        other = self.new_env(noisy_memory=True)
-        run('memory_hook.py', ['session-end'], self.payload('SessionEnd', source=None), other)
-        old_state = json.loads((Path(other['CLAUDE_CONFIG_DIR']) / 'memory-dreaming' / 'state.json').read_text(encoding='utf-8'))
-        self.assertEqual(sorted(old_state['projects'][project_name(self.CWD)]), sorted(entry))
-
-    def test_session_end_for_other_hosts_records_nothing(self):
-        env = self.new_env(noisy_memory=True)
-        run('hook.py', ['session-end', '--host', 'codex'], self.payload('SessionEnd', source=None), env)
-        self.assertFalse((Path(env['CLAUDE_CONFIG_DIR']) / 'memory-dreaming' / 'state.json').exists())
+    def test_session_end_is_accepted_and_prints_nothing(self):
+        # 内蔵の部品は無いが、外側のプラグインの部品と、古い登録のために受け付ける
+        for host in ('claude-code', 'codex'):
+            self.assertEqual(run('hook.py', ['session-end', '--host', host], self.payload('SessionEnd', source=None), self.new_env()), b'', host)
 
     def test_old_commands_still_work_directly(self):
         env = self.new_env()
         for script, args in (('memory_boot.py', ['--host', 'claude-code']), ('memory_recall.py', ['--host', 'claude-code']),
-                             ('memory_hook.py', ['session-start']), ('memory_hook.py', ['session-end']),
                              ('memory_boot.py', ['--print'])):
             run(script, args, self.payload(), env)   # 終了コード0（run が確かめる）
 
@@ -327,56 +281,18 @@ class PrintMode(Base):
         self.assertEqual(out.getvalue(), '')
 
 
-class Claims(Base):
-    """二重起動の防止（memory_hook の claims）は、hook.py が同じ関数を呼ぶのでそのまま効く。"""
-
-    def test_second_run_of_the_same_session_does_not_repeat_the_dream_check(self):
-        env = self.new_env(noisy_memory=True)
-        first = self.context_of(run('hook.py', ['session-start', '--host', 'claude-code'], self.payload(), env))
-        second = self.context_of(run('hook.py', ['session-start', '--host', 'claude-code'], self.payload(), env))
-        self.assertIn('[memory-dreaming]', first)
-        self.assertNotIn('[memory-dreaming]', second)
-        self.assertTrue((Path(env['CLAUDE_CONFIG_DIR']) / 'memory-dreaming' / 'claims').is_dir())
-
-    def test_standalone_memory_dreaming_first_then_bundled_does_not_double_fire(self):
-        env = self.new_env(noisy_memory=True)
-        standalone = run('memory_hook.py', ['session-start'], self.payload(), env)   # 単体の memory-dreaming のフック
-        self.assertIn('[memory-dreaming]', self.context_of(standalone))
-        bundled = self.context_of(run('hook.py', ['session-start', '--host', 'claude-code'], self.payload(), env))
-        self.assertNotIn('[memory-dreaming]', bundled)
-        self.assertIn('記憶', bundled)   # 記憶の要点は、ふつうに渡る
-
-    def test_bundled_first_then_standalone_does_not_double_fire(self):
-        env = self.new_env(noisy_memory=True)
-        run('hook.py', ['session-start', '--host', 'claude-code'], self.payload(), env)
-        self.assertEqual(run('memory_hook.py', ['session-start'], self.payload(), env), b'')
-
-    def test_session_end_is_claimed_once(self):
-        env = self.new_env(noisy_memory=True)
-        with mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': env['CLAUDE_CONFIG_DIR'], 'HOME': env['HOME']}):
-            calls = []
-            real = memory_hook.update_project_state
-            with mock.patch.object(memory_hook, 'update_project_state', side_effect=lambda *a, **k: calls.append(a) or real(*a, **k)):
-                payload = json.loads(self.payload('SessionEnd', source=None))
-                hook.collect('session-end', 'claude-code', 'claude', payload)
-                hook.collect('session-end', 'claude-code', 'claude', payload)
-        self.assertEqual(len(calls), 1)
-
-
 class Components(Base):
     def payload_dict(self, **kw):
         return json.loads(self.payload(**kw))
 
     def test_registered_components_in_order(self):
-        self.assertEqual(hook.registered('session-start', 'claude-code'), ['conductor', 'memory_boot', 'upkeep', 'recall_index', 'memory_hook:session-start'])
-        self.assertEqual(hook.registered('session-start', 'codex'), ['conductor', 'memory_boot', 'upkeep', 'recall_index', 'memory_hook:session-start'])
+        self.assertEqual(hook.registered('session-start', 'claude-code'), ['conductor', 'memory_boot', 'upkeep', 'recall_index'])
+        self.assertEqual(hook.registered('session-start', 'codex'), ['conductor', 'memory_boot', 'upkeep', 'recall_index'])
         self.assertEqual(hook.registered('session-start', 'cursor'), ['memory_boot', 'upkeep', 'recall_index'])
         self.assertEqual(hook.registered('session-start', 'antigravity'), ['memory_boot', 'upkeep', 'recall_index'])
         self.assertEqual(hook.registered('prompt', 'claude-code'), ['memory_recall'])
         self.assertEqual(hook.registered('prompt', 'codex'), ['memory_recall'])
-        self.assertEqual(hook.registered('session-end', 'claude-code'), ['memory_hook:session-end'])
-        self.assertEqual(hook.registered('session-start', 'codex')[-1], 'memory_hook:session-start')   # Codex 自身のメモリの点検
-        self.assertNotIn('memory_hook:session-start', hook.registered('session-start', 'antigravity'))
+        self.assertEqual(hook.registered('session-end', 'claude-code'), [])
         self.assertEqual(hook.registered('session-end', 'codex'), [])
         self.assertEqual(hook.registered('stop', 'codex'), [])
 
@@ -384,36 +300,35 @@ class Components(Base):
         env = self.new_env()
         with mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': env['CLAUDE_CONFIG_DIR']}), \
                 mock.patch.object(memory_boot, 'combined', return_value='BOOT') as boot, \
-                mock.patch.object(memory_hook, 'session_start') as dream_start, \
-                mock.patch.object(memory_hook, 'session_end') as dream_end, \
                 mock.patch.object(memory_recall, 'recall_text', return_value='RECALL') as recall:
             texts = hook.collect('session-start', 'claude-code', 'claude', self.payload_dict())
             self.assertEqual(texts, ['BOOT'])
-            self.assertEqual((boot.call_count, dream_start.call_count, dream_end.call_count, recall.call_count), (1, 1, 0, 0))
+            self.assertEqual((boot.call_count, recall.call_count), (1, 0))
             self.assertEqual(hook.collect('prompt', 'claude-code', 'claude', self.payload_dict(event='UserPromptSubmit', prompt='x')), ['RECALL'])
-            self.assertEqual((boot.call_count, dream_start.call_count, dream_end.call_count, recall.call_count), (1, 1, 0, 1))
-            hook.collect('session-end', 'claude-code', 'claude', self.payload_dict(event='SessionEnd'))
-            self.assertEqual((boot.call_count, dream_start.call_count, dream_end.call_count, recall.call_count), (1, 1, 1, 1))
+            self.assertEqual((boot.call_count, recall.call_count), (1, 1))
+            self.assertEqual(hook.collect('session-end', 'claude-code', 'claude', self.payload_dict(event='SessionEnd')), [])
+            self.assertEqual((boot.call_count, recall.call_count), (1, 1))
 
     def test_main_runs_each_component_once(self):
         out = io.StringIO()
         with mock.patch.object(memory_boot, 'combined', return_value='BOOT') as boot, \
-                mock.patch.object(memory_hook, 'session_start') as dream_start, \
+                mock.patch.object(upkeep, 'session_start_text', return_value=None) as keep, \
                 mock.patch.object(sys, 'stdin', io.StringIO(self.payload())), mock.patch.object(sys, 'stdout', out):
             self.assertEqual(hook.main(['session-start', '--host', 'claude-code']), 0)
-        self.assertEqual((boot.call_count, dream_start.call_count), (1, 1))
+        self.assertEqual((boot.call_count, keep.call_count), (1, 1))
         self.assertEqual(json.loads(out.getvalue())['hookSpecificOutput']['additionalContext'], 'BOOT')
 
     def test_a_failing_component_does_not_stop_the_others(self):
-        env = self.new_env(noisy_memory=True)
-        with mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': env['CLAUDE_CONFIG_DIR'], 'HOME': env['HOME']}):
+        env = self.new_env()
+        ext = types.SimpleNamespace(hook_components=lambda event, host: [lambda ctx: 'AFTER'])
+        with mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': env['CLAUDE_CONFIG_DIR'], 'HOME': env['HOME']}), \
+                mock.patch.object(memory_hooks, '_ext', ext), mock.patch.object(memory_hooks, '_loaded', True):
             for broken in (RuntimeError('boom'), SystemExit(3), KeyError('x')):
                 with self.subTest(broken=broken), mock.patch.object(memory_boot, 'combined', side_effect=broken):
                     texts = hook.collect('session-start', 'claude-code', 'claude', self.payload_dict(session='f-%s' % type(broken).__name__))
-                    self.assertEqual(len(texts), 1)
-                    self.assertIn('[memory-dreaming]', texts[0])
+                    self.assertEqual(texts, ['AFTER'])
         with mock.patch.object(memory_boot, 'combined', return_value='BOOT'), \
-                mock.patch.object(memory_hook, 'session_start', side_effect=RuntimeError('boom')):
+                mock.patch.object(upkeep, 'session_start_text', side_effect=RuntimeError('boom')):
             self.assertEqual(hook.collect('session-start', 'claude-code', 'claude', self.payload_dict()), ['BOOT'])
         with mock.patch.object(memory_recall, 'recall_text', side_effect=RuntimeError('boom')):
             self.assertEqual(hook.collect('prompt', 'claude-code', 'claude', self.payload_dict(event='UserPromptSubmit', prompt='x')), [])
@@ -460,7 +375,7 @@ class ExtensionComponents(Base):
             'not a component', {'run': 'nope'}])
         p1, p2 = self.with_ext(**ext)
         with p1, p2, mock.patch.object(memory_boot, 'combined', return_value='BOOT'):
-            self.assertEqual(hook.registered('session-start', 'codex'), ['early', 'conductor', 'memory_boot', 'upkeep', 'recall_index', 'memory_hook:session-start', 'late', '<lambda>'])
+            self.assertEqual(hook.registered('session-start', 'codex'), ['early', 'conductor', 'memory_boot', 'upkeep', 'recall_index', 'late', '<lambda>'])
             texts = hook.collect('session-start', 'codex', 'claude', {'hook_event_name': 'SessionStart'})
         self.assertEqual(texts, ['EARLY', 'BOOT', 'LATE'])
 
@@ -543,9 +458,11 @@ def old_components(command, event):
     script, rest = found.group(1), found.group(2)
     host = re.search(r'--host (\S+)', rest)
     host = host.group(1) if host else 'claude-code'
-    if script == 'memory_hook':
-        return 'memory_hook:' + rest.split()[0], host
     return script, host
+
+
+REMOVED_EVENTS = {'SessionEnd'}       # 0.36.0 でメモリの点検（memory_hook）と一緒に外したイベントと部品
+REMOVED_COMPONENTS = {'memory_hook'}
 
 
 class UpgradeFromPreviousHooks(unittest.TestCase):
@@ -560,7 +477,7 @@ class UpgradeFromPreviousHooks(unittest.TestCase):
             with self.subTest(relative):
                 new = commands_of(self.load(relative), anti)
                 old = commands_of(json.loads(previous), anti)
-                self.assertEqual(set(new), set(old))   # イベントが増えも減りもしない
+                self.assertEqual(set(new), set(old) - REMOVED_EVENTS)   # 外したイベントのほかは、増えも減りもしない
                 for event, entries in new.items():
                     self.assertEqual(len(entries), 1, (relative, event))
                     self.assertEqual(entries[0][1].count('hook.py'), 3, entries[0][1])   # 3つの起動の言い方（python3・py -3・python）が、1つの入口を呼ぶ
@@ -572,11 +489,15 @@ class UpgradeFromPreviousHooks(unittest.TestCase):
                 new = commands_of(self.load(relative), anti)
                 old = commands_of(json.loads(previous), anti)
                 for event, entries in old.items():
+                    if event in REMOVED_EVENTS:
+                        continue
                     command = new[event][0][1]
                     name = EVENT_NAMES[event]
                     self.assertRegex(command, r'hook\.py" ?%s' % name if not anti else r'hook\.py %s' % name)
                     for _matcher, old_command, _timeout in entries:
                         component, host = old_components(old_command, event)
+                        if component in REMOVED_COMPONENTS:
+                            continue
                         self.assertIn('--host %s' % host, command, (relative, event))
                         self.assertIn(component, hook.registered(name, host), (relative, event, component))
 
@@ -586,22 +507,17 @@ class UpgradeFromPreviousHooks(unittest.TestCase):
                 new = commands_of(self.load(relative), anti)
                 old = commands_of(json.loads(previous), anti)
                 for event, entries in old.items():
+                    if event in REMOVED_EVENTS:
+                        continue
                     matchers = [m for m, _c, _t in entries if m]
                     self.assertEqual(new[event][0][0], matchers[0] if matchers else None)
-                    # 元の matcher は、いちばん広いものを残す（点検の部品は hook.py が起動の種類で絞る）
+                    # 元の matcher は、いちばん広いものを残す
                     if matchers:
                         self.assertEqual(new[event][0][0], max(matchers, key=len))
                     self.assertEqual(new[event][0][2], max(t for _m, _c, t in entries))
                     command = new[event][0][1]
                     self.assertTrue(command.index(LAUNCHERS[0]) < command.index(LAUNCHERS[1]) < command.index(LAUNCHERS[2]))
                     self.assertEqual(command.rstrip().rsplit('|| ', 1)[1], entries[0][1].rstrip().rsplit('|| ', 1)[1])   # 失敗のときの終わり方（true / echo {}）
-
-    def test_previous_claude_matchers_are_covered_by_the_single_entry(self):
-        # 前の版は、記憶の要点を startup|resume|clear|compact、Claude のメモリの点検を startup|resume で動かしていた。
-        # 1つのコマンドを広いほうで動かし、点検は hook.py が起動の種類（startup・resume）で絞る
-        old = commands_of(json.loads(PREVIOUS_CLAUDE))['SessionStart']
-        self.assertEqual(sorted(m for m, _c, _t in old), ['startup|resume', 'startup|resume|clear|compact'])
-        self.assertEqual(hook.DREAM_SOURCES, ('startup', 'resume'))
 
     def test_the_embedded_previous_files_are_the_old_shape(self):
         self.assertEqual(len(commands_of(json.loads(PREVIOUS_CLAUDE))['SessionStart']), 2)

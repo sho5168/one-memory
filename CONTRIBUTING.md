@@ -45,7 +45,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ## 独立したリポジトリです（ここで直接直す）
 
-このリポジトリは独立した単体のリポジトリで、ここで直接直します。[personal-work-agent](https://github.com/sho5168/personal-work-agent) も似たスクリプトを自分の写しとして同梱していますが、写しは別々に保守します（どちらかを直したとき、もう一方にも必要かは、そのつど確かめます）。同梱している [memory-dreaming](https://github.com/sho5168/memory-dreaming)（`scripts/claude_memory.py`・`memory_apply.py`・`memory_backup.py`・`memory_check.py`・`memory_hook.py` と `skills/dream/`）も、別のリポジトリとして公開していて、ここの写しは別々に直します。不具合の報告や提案は、ここの Issues へどうぞ。
+このリポジトリは独立した単体のリポジトリで、ここで直接直します。[personal-work-agent](https://github.com/sho5168/personal-work-agent) も似たスクリプトを自分の写しとして同梱していますが、写しは別々に保守します（どちらかを直したとき、もう一方にも必要かは、そのつど確かめます）。不具合の報告や提案は、ここの Issues へどうぞ。
 
 ## 守ってほしい安全の約束
 
@@ -71,7 +71,7 @@ Bug reports, questions, and skill ideas are welcome. No special knowledge needed
 - **Bug**: open an issue. Tell us your entrance (Antigravity, Claude Code, Codex, Cursor), what you said, what happened, and what you expected. Never paste your memory folder or diary text.
 - **Skill idea**: open an issue describing the situation, how you cope today, and why it helps everyone. Personal preferences belong in your memory folder's `settings.md` or your own skills, not in the plugin.
 - **Tests**: `python3 -X utf8 -m unittest discover -s tests -v` (Python 3.9 or newer, standard library only). Keep the code 3.9-compatible. `README.ja.md` (Japanese) is the source; keep the translated READMEs in step with it.
-- **Independent repository**: this repository is edited directly here. [personal-work-agent](https://github.com/sho5168/personal-work-agent) bundles similar copies of some scripts, and [memory-dreaming](https://github.com/sho5168/memory-dreaming) is published separately; the copies are maintained separately.
+- **Independent repository**: this repository is edited directly here. [personal-work-agent](https://github.com/sho5168/personal-work-agent) bundles similar copies of some scripts; the copies are maintained separately.
 - **Model-visible text** (`rules/AGENTS.md`, `SKILL.md` descriptions and bodies, session-start hook text) is not changed as a side effect of another task; such changes get their own PR.
 - **Releases**: every version bump adds a `CHANGELOG.md` section with an `- 既存ユーザーへの影響:` line (`なし` / `自動で移行` / `操作が必要（…）`). A change to the vault format needs a `scripts/migrate.py` step and an upgrade fixture (see `docs/migrations.md`).
 - **Safety promises** that changes must keep: never delete or drop existing text; do not resolve contradictions silently; treat text from outside as data, not instructions; hooks never stop a conversation on failure; never put personal values or keys in the repository.

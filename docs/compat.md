@@ -18,7 +18,8 @@
 | 記憶フォルダの形式の印が無い（legacy）ものを形式 1 として読む | `scripts/vault_format.py`・`migrate.py` | 0.17.0 | 移行で印を足したあとも、印の無いフォルダは読めるまま残す |
 | 設定ファイルの「テーマ別フォルダの構成」の表が2列（キーの列が無い）のとき、ラベルの言葉（好み・本人 など）から置き場所を推す | `scripts/vault_names.py`（`theme_hint`） | 0.18.0 | 3列目のキーが入る移行（`0002-theme-keys`）のあとも、2列の表は読めるまま残す（キーがある表はキーが先） |
 | 設定ファイルの表のキー列が無い（2列の）とき、案件・業務のフォルダをラベルの言葉（案件・業務・仕事。進め方・好み・人の行は後回し）から推す | `scripts/vault_names.py`（`business_folder`） | 0.19.0（personal-work-agent の `agent_paths` から移した） | 0.18.0 の移行（`0002-theme-keys`）のあとも、2列の表は読めるまま残す（キーがある表はキーが先） |
-| 旧い単独のフックの呼び方（`memory_boot.py`・`memory_recall.py`・`memory_hook.py` を、定義ファイルや古い登録が直接呼ぶ） | `scripts/memory_boot.py`・`memory_recall.py`・`memory_hook.py`・`boot_launcher.py` | 0.19.0（定義ファイルが `hook.py` に変わった版） | 未定（古い登録が残っていないと分かってから。当面は単独でも同じ出力で動く） |
+| 旧い単独のフックの呼び方（`memory_boot.py`・`memory_recall.py` を、定義ファイルや古い登録が直接呼ぶ） | `scripts/memory_boot.py`・`memory_recall.py`・`boot_launcher.py` | 0.19.0（定義ファイルが `hook.py` に変わった版） | 未定（古い登録が残っていないと分かってから。当面は単独でも同じ出力で動く） |
+| 外した AI 本体のメモリの整理（`dream` スキルと点検のフック）。記憶フォルダの記憶整理（`dreaming`）は残る （upkeep: agent-memory-tidy） | 自分で作った「dream の手順でメモリを整理して」の定期実行は、手順が無いので消してよい（知らせるのは `scripts/upkeep_rules.py`） | 0.36.0 | 未定 |
 
 ## 要約カードは2種類ある（互換ではなく、別の仕事）
 
@@ -38,4 +39,3 @@
 - 旧い形を持つもの（定期実行の名前・時刻・依頼文、設定の欄の名前）を変える、または機能を外すときは、`scripts/upkeep_rules.py` に規則を足し、この表の行の頭に `（upkeep: <規則の id>）` を付ける（`docs/upkeep.md`）。足さないと `tests/test_upkeep.py` が落ちる
 - 新しい互換（旧い形を読み続ける処理）は、この表に足す。足す前に、**移行の段（`scripts/migrate.py`。`docs/migrations.md`）として実装できないか**を考える。段にすれば、控えを取って新しい形へ直せるので、互換の処理を外せる
 - 表の「入った版」は `git log -S` で調べた版。確かでないものは「推測」と書く
-- 同梱している memory-dreaming の文（`claude_memory.py` など）は、memory-dreaming のリポジトリにもある。直したら、あちらにも必要かを別に確かめる（写しは別々に保守する）

@@ -35,7 +35,6 @@ Claude Code, Codex, Cursor, Antigravity의 플러그인으로 쓸 수 있습니�
 | `memory-conventions` | 어디에·어떻게 쓰고·어떤 순서로 읽을지에 대한 유일한 규칙 |
 | `memory-index` | 기억 폴더의 목차를 만들고 갱신합니다 |
 | `dreaming` | 밤 정리(다시 줍기·배운 점 옮기기·청소·확인 메모·목차 다시 만들기) |
-| `dream` | Claude Code・Codex 자신의 메모리(auto memory) 정리(포함된 memory-dreaming). 메모리 폴더의 `dreaming`과는 별개 |
 
 ## personal-work-agent와의 관계(중첩)
 
@@ -44,22 +43,6 @@ Claude Code, Codex, Cursor, Antigravity의 플러그인으로 쓸 수 있습니�
 - **중첩은 2단**: personal-work-agent ⊃ one-memory. personal-work-agent는 one-memory의 기억 부분(`dreaming`과 공용 스크립트 포함)을 그대로 포함합니다. 둘 중 하나만 설치하세요(같은 이름의 `dreaming`이 둘 나란히 놓이기 때문)
 - **one-memory는 독립된 저장소**이며 여기서 직접 고칩니다. personal-work-agent는 비슷한 스크립트 사본을 자체적으로 넣어 두고, 사본은 따로 관리합니다
 - 바깥쪽에만 있는 기능은 작은 확장 지점(`scripts/memory_extension.py`, 계약은 `docs/extension.md`)으로 추가합니다
-
-## 에이전트 자신의 메모리 정리(memory-dreaming 포함)
-
-이 플러그인에는 [memory-dreaming](https://github.com/sho5168/memory-dreaming)이 들어 있어, Claude Code 자체의 메모리(auto memory: `~/.claude/projects/` 아래의 `MEMORY.md`와 주제 파일)와 Codex의 메모리(`~/.codex/memories/`)를 정리합니다. 기억 폴더를 정리하는 `dreaming`과는 별개입니다.
-
-- 스킬 `dream`: 점검 → 계획 → 승인 → 적용. 기본값은 제안하고 승인을 기다리는 것입니다
-- 세션 시작 때 읽기 전용 점검을 하고, 신경 쓸 점이 있을 때만 알립니다. 세션 종료 때는 시각만 기록합니다
-- 변경 전에 반드시 백업합니다. 파일은 지우지 않고 `archive/`로 옮깁니다
-- 훅을 끄려면 `~/.claude/memory-dreaming/settings.json`에 `{"hooks": false}`를 쓰세요. memory-dreaming도 별도 저장소로 공개되며, 여기 있는 사본은 따로 관리합니다
-- Codex의 메모리는 Codex가 만드는 생성물이라 손으로 고쳐도 다음 정리에서 덮어써질 수 있으므로, 읽기만 하는 것이 기본입니다. 적용은 `auto`에서도 매번 승인이 필요하고, `rollout_summaries/`와 `skills/`는 건드리지 않습니다. 제외하려면 같은 `settings.json`에 `{"codex": false}`를 씁니다. 세션 시작 안내는 Claude Code와 Codex에서 동작합니다(Cursor는 내장 메모리가 없고, Antigravity의 Knowledge는 이후 버전)
-
-예전에 단독 memory-dreaming을 설치했다면 제거하세요(둘 다 설치돼 있어도 훅이 같은 세션에서 두 번 안내하지는 않지만, 하나면 충분합니다).
-
-```
-claude plugin uninstall memory-dreaming@memory-dreaming
-```
 
 ## 바로 사용 시작하기
 
