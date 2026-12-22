@@ -35,7 +35,6 @@ Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu apl
 | `memory-conventions` | Satu-satunya aturan tentang menulis di mana, menulis bagaimana, dan membaca dalam urutan apa |
 | `memory-index` | Membuat dan memperbarui daftar isi folder memori |
 | `dreaming` | Perapian malam hari (pungut ulang, memindahkan pelajaran, bersih-bersih, catatan konfirmasi, membuat ulang daftar isi) |
-| `dream` | Merapikan memori Claude Code・Codex sendiri (auto memory) lewat memory-dreaming yang disertakan. Berbeda dari `dreaming` untuk folder memori |
 
 ## Hubungan dengan personal-work-agent (bersarang)
 
@@ -44,22 +43,6 @@ Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu apl
 - **Bersarang dua tingkat**: personal-work-agent ⊃ one-memory. personal-work-agent menyertakan bagian memori one-memory apa adanya (termasuk `dreaming` dan skrip bersama). Pasang hanya salah satu dari keduanya (jika tidak, ada dua `dreaming` bernama sama berdampingan)
 - **one-memory adalah repositori mandiri** dan diubah langsung di sini. personal-work-agent menyertakan salinan serupa dari skrip sebagai miliknya sendiri, dan salinan dikelola terpisah
 - Fitur yang hanya dimiliki plugin luar ditambahkan lewat beberapa titik ekstensi (`scripts/memory_extension.py`; kontraknya ada di `docs/extension.md`)
-
-## Merapikan memori milik agen sendiri (sudah termasuk memory-dreaming)
-
-Plugin ini menyertakan [memory-dreaming](https://github.com/sho5168/memory-dreaming), yang merapikan memori milik Claude Code sendiri (auto memory: `MEMORY.md` dan berkas topik di bawah `~/.claude/projects/`) serta memori Codex (`~/.codex/memories/`). Ini berbeda dari merapikan folder memori (`dreaming`).
-
-- Skill `dream`: periksa, rencanakan, setujui, terapkan. Secara bawaan ia mengusulkan lalu menunggu persetujuan Anda
-- Saat sesi dimulai ia melakukan pemeriksaan baca-saja dan hanya memberi tahu bila ada yang perlu diperhatikan. Saat sesi berakhir ia hanya mencatat waktu
-- Selalu membuat cadangan sebelum mengubah apa pun. Tidak pernah menghapus berkas, melainkan memindahkannya ke `archive/`
-- Untuk mematikan hook, tulis `{"hooks": false}` di `~/.claude/memory-dreaming/settings.json`. memory-dreaming juga dirilis sebagai repositori terpisah, dan salinan di sini dikelola terpisah
-- Memori Codex dibuat oleh Codex, jadi suntingan manual bisa tertimpa pada perapian berikutnya: bawaannya hanya membaca. Penerapan selalu butuh persetujuan, bahkan dalam `auto`, dan `rollout_summaries/` serta `skills/` tidak pernah disentuh. Untuk mengecualikan Codex, tulis `{"codex": false}` di `settings.json` yang sama. Pengingat saat sesi dimulai berjalan di Claude Code dan Codex (Cursor tidak punya memori bawaan; Knowledge Antigravity menyusul di versi berikutnya)
-
-Jika sebelumnya Anda memasang memory-dreaming tersendiri, hapus pemasangannya (meski keduanya terpasang, hook tidak memberi tahu dua kali dalam sesi yang sama, tetapi satu salinan sudah cukup).
-
-```
-claude plugin uninstall memory-dreaming@memory-dreaming
-```
 
 ## Langsung mulai memakai
 

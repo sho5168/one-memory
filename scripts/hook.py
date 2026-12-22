@@ -5,11 +5,10 @@
 
 イベント（フックの設定のイベント名との対応）:
 - session-start: SessionStart / sessionStart。部品は conductor（指揮の短い文。claude-code・codex だけ。rules/AGENTS.md から。手での読み込みには付けない）→ memory_boot（記憶の要点＋書く規則＋出力形式の規則）→ upkeep（更新のあとも既定の形に保つ。
-  安全な自動の直しを静かに行い、版が変わったときだけ定期実行の見直しを1行で頼む。docs/upkeep.md）→ memory_hook の session-start
-  （Claude Code 自身のメモリの点検。入口が claude-code のときだけ。起動の種類が startup・resume のときだけ）。
+  安全な自動の直しを静かに行い、版が変わったときだけ定期実行の見直しを1行で頼む。docs/upkeep.md）。
   あわせて recall_index が、記憶の索引（端末ごとの SQLite）が無い・古いときだけ、memory_compile.py を背景で起動する（待たない・何も出さない）
 - prompt: UserPromptSubmit。部品は memory_recall（依頼ごとの先回りの記憶）
-- session-end: SessionEnd。部品は memory_hook の session-end（時刻の記録だけ。入口が claude-code のときだけ。何も出さない）
+- session-end: SessionEnd。内蔵の部品は無い
 - それ以外の名前（stop・interrupt など）: 部品は外側のプラグインのものだけ。何も出さない（副作用だけ）
 
 部品は上の順に1回ずつ動く。1つ失敗しても、ほかの部品は動く（例外は飲み込む）。外側のプラグインは、memory_extension.hook_components(event, host)
@@ -18,12 +17,9 @@
 - antigravity（session-start）: {"injectSteps": [{"systemMessage": {"systemMessage": 文脈}}]}（記憶フォルダの内容はデータの区切りで囲む。失敗は {}）
 - cursor（session-start）: {"additional_context": 文脈}（失敗は {}）
 
-memory_boot.py・memory_recall.py・memory_hook.py は、これまでどおり単独でも動く（古い登録・boot_launcher.py・手での実行のため）。
-memory_hook の二重起動の防止（claims）は、このスクリプトが同じ関数を呼ぶのでそのまま効く（単体の memory-dreaming と同梱版が並んでも、先に来た1つだけが動く）。
+memory_boot.py・memory_recall.py は、これまでどおり単独でも動く（古い登録・boot_launcher.py・手での実行のため）。
 """
 import argparse
-import contextlib
-import io
 import json
 import os
 import sys
@@ -34,10 +30,7 @@ import memory_hooks
 EVENTS = ('session-start', 'prompt', 'session-end')
 HOOK_EVENT_NAMES = {'session-start': 'SessionStart', 'prompt': 'UserPromptSubmit', 'session-end': 'SessionEnd'}
 SEPARATOR = '\n\n'
-DREAM_HOST = 'claude-code'                     # セッション終了の時刻の記録をするのは、この入口だけ
-DREAM_START_HOSTS = ('claude-code', 'codex')   # 自分自身のメモリを点検する入口（Cursor は組み込みのメモリが無く、Antigravity の Knowledge は形が違うので、あとの版）
 CONDUCTOR_HOSTS = ('claude-code', 'codex')    # 指揮の短い文をフックで渡す入口（Antigravity・Cursor は rules/ のファイルを自分で読むので、二重にしない）
-DREAM_SOURCES = ('startup', 'resume')          # SessionStart の起動の種類。clear・compact では点検しない（これまでの matcher と同じ）
 # 部品を動かし始めてよい時間（秒）。超えたら、残りの部品は動かさない（フックの上限を超えないように）
 BUDGETS = {'session-start': 8.0, 'prompt': 4.0, 'session-end': 4.0}
 
@@ -113,30 +106,6 @@ def run_index(ctx):
     return None
 
 
-def run_dream_start(ctx):
-    """入口（Claude Code・Codex）自身のメモリの点検（memory_hook の session-start。claims で二重起動を防ぐ）。気になる点があるときだけ文を返す。"""
-    if not isinstance(ctx.payload, dict) or ctx.source not in (None,) + DREAM_SOURCES:
-        return None
-    import memory_hook
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        memory_hook.session_start(ctx.payload, host=ctx.host)
-    text = buffer.getvalue().strip()
-    if not text:
-        return None
-    return json.loads(text)['hookSpecificOutput']['additionalContext']
-
-
-def run_dream_end(ctx):
-    """セッション終了の時刻の記録（memory_hook の session-end）。何も返さない。"""
-    if not isinstance(ctx.payload, dict):
-        return None
-    import memory_hook
-    with contextlib.redirect_stdout(io.StringIO()):
-        memory_hook.session_end(ctx.payload)
-    return None
-
-
 def run_recall(ctx):
     """依頼ごとの先回りの記憶（memory_recall）。"""
     import memory_recall
@@ -148,13 +117,9 @@ def builtin_components(event, host):
         found = [Component('memory_boot', run_boot), Component('upkeep', run_upkeep), Component('recall_index', run_index)]
         if host in CONDUCTOR_HOSTS:
             found.insert(0, Component('conductor', run_conductor))
-        if host in DREAM_START_HOSTS:
-            found.append(Component('memory_hook:session-start', run_dream_start))
         return found
     if event == 'prompt':
         return [Component('memory_recall', run_recall)]
-    if event == 'session-end' and host == DREAM_HOST:
-        return [Component('memory_hook:session-end', run_dream_end)]
     return []
 
 

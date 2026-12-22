@@ -35,7 +35,6 @@
 | `memory-conventions` | 關於寫在哪裡、怎麼寫、依什麼順序讀的唯一規則 |
 | `memory-index` | 建立並更新記憶資料夾的目錄 |
 | `dreaming` | 夜間整理（補記、移動經驗、清理、確認備忘、重建目錄） |
-| `dream` | 整理 Claude Code・Codex 自身的記憶（auto memory，內建 memory-dreaming）。與記憶資料夾的 `dreaming` 不同 |
 
 ## 與 personal-work-agent 的關係（巢狀）
 
@@ -44,22 +43,6 @@
 - **巢狀為兩層**：personal-work-agent ⊃ one-memory。personal-work-agent 原樣內建 one-memory 的記憶部分（含 `dreaming` 與共用腳本）。兩者只安裝其中一個（否則會出現兩個同名的 `dreaming`）
 - **one-memory 是獨立儲存庫**，直接在這裡修改。personal-work-agent 自帶類似腳本的副本，副本分開維護
 - 只有外層才有的功能，透過小型擴充介面加入（`scripts/memory_extension.py`，契約見 `docs/extension.md`）
-
-## 整理智慧代理自己的記憶（內建 memory-dreaming）
-
-本外掛內建了 [memory-dreaming](https://github.com/sho5168/memory-dreaming)，用來整理 Claude Code 自身的記憶（auto memory：`~/.claude/projects/` 下的 `MEMORY.md` 和主題檔案）以及 Codex 的記憶（`~/.codex/memories/`）。它與整理記憶資料夾的 `dreaming` 是兩回事。
-
-- 技能 `dream`：檢查 → 計畫 → 核准 → 套用。預設先提出方案，等你核准
-- 工作階段開始時做唯讀檢查，只在有值得注意的地方時才提示。工作階段結束時只記錄時間
-- 修改前一定先備份。不刪除檔案，而是移到 `archive/`
-- 要關閉 hook，請在 `~/.claude/memory-dreaming/settings.json` 寫入 `{"hooks": false}`。memory-dreaming 也以獨立儲存庫發布，這裡的副本分開維護
-- Codex 的記憶由 Codex 自己生成，手動修改可能在下次整理時被覆蓋，所以以唯讀為主。套用時即使在 `auto` 模式也每次都要核准，`rollout_summaries/` 和 `skills/` 不會被動。要排除 Codex，請在同一個 `settings.json` 中寫入 `{"codex": false}`。工作階段開始時的提示在 Claude Code 和 Codex 中生效（Cursor 沒有內建記憶；Antigravity 的 Knowledge 留待之後的版本）
-
-如果你之前裝過單獨的 memory-dreaming，請解除安裝（即使兩者都裝了，hook 在同一個工作階段也不會重複提示，但一份就夠了）。
-
-```
-claude plugin uninstall memory-dreaming@memory-dreaming
-```
 
 ## 馬上開始使用
 

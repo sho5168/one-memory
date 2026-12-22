@@ -362,10 +362,10 @@ class SchedulesCommand(unittest.TestCase):
     def test_report_filters_by_plugin(self):
         report = upkeep.schedules_report('one-memory')
         self.assertEqual([s['id'] for s in report['schedules']], ['memory-tidy'])
-        self.assertEqual(report['removed'], [])
+        self.assertEqual([r['id'] for r in report['removed']], ['agent-memory-tidy'])
         full = upkeep.schedules_report('personal-work-agent')
         self.assertEqual([s['id'] for s in full['schedules']], [s['id'] for s in upkeep_rules.SCHEDULES])
-        self.assertEqual([r['id'] for r in full['removed']], [r['id'] for r in upkeep_rules.REMOVED_SCHEDULES])
+        self.assertEqual([r['id'] for r in full['removed']], ['daily-check', 'task-completion-check'])
 
     def test_language_comes_from_the_name_table(self):
         report = upkeep.schedules_report(lang='en')

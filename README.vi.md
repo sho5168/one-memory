@@ -35,7 +35,6 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 | `memory-conventions` | Quy tắc duy nhất về ghi ở đâu, ghi thế nào và đọc theo thứ tự nào |
 | `memory-index` | Tạo và cập nhật mục lục của thư mục bộ nhớ |
 | `dreaming` | Dọn dẹp ban đêm (nhặt lại, chuyển bài học, dọn dẹp, ghi chú xác nhận, tạo lại mục lục) |
-| `dream` | Dọn bộ nhớ của chính Claude Code・Codex (auto memory) bằng memory-dreaming đi kèm. Khác với `dreaming` của thư mục bộ nhớ |
 
 ## Quan hệ với personal-work-agent (lồng nhau)
 
@@ -44,22 +43,6 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 - **Lồng nhau hai lớp**: personal-work-agent ⊃ one-memory. personal-work-agent kèm nguyên vẹn phần bộ nhớ của one-memory (gồm `dreaming` và các script dùng chung). Chỉ cài một trong hai (nếu không sẽ có hai `dreaming` trùng tên nằm cạnh nhau)
 - **one-memory là một kho độc lập** và được sửa trực tiếp tại đây. personal-work-agent kèm các bản sao tương tự của script như của riêng mình, và các bản sao được bảo trì tách biệt
 - Tính năng chỉ plugin bên ngoài mới có được thêm qua một vài điểm mở rộng (`scripts/memory_extension.py`; hợp đồng nằm trong `docs/extension.md`)
-
-## Sắp xếp bộ nhớ riêng của agent (đã kèm memory-dreaming)
-
-Plugin này kèm sẵn [memory-dreaming](https://github.com/sho5168/memory-dreaming), dùng để sắp xếp bộ nhớ riêng của Claude Code (auto memory: `MEMORY.md` và các tệp chủ đề dưới `~/.claude/projects/`) và của Codex (`~/.codex/memories/`). Việc này khác với việc sắp xếp thư mục bộ nhớ (`dreaming`).
-
-- Skill `dream`: kiểm tra, lập kế hoạch, phê duyệt, áp dụng. Mặc định là đề xuất rồi chờ bạn phê duyệt
-- Khi bắt đầu phiên, nó kiểm tra ở chế độ chỉ đọc và chỉ báo khi có điều đáng chú ý. Khi kết thúc phiên, nó chỉ ghi lại thời gian
-- Luôn sao lưu trước khi thay đổi. Không bao giờ xóa tệp, mà chuyển vào `archive/`
-- Để tắt hook, ghi `{"hooks": false}` vào `~/.claude/memory-dreaming/settings.json`. memory-dreaming cũng được phát hành thành kho riêng, và bản sao ở đây được bảo trì tách biệt
-- Bộ nhớ của Codex do Codex tạo ra, nên sửa tay có thể bị ghi đè ở lần sắp xếp sau: mặc định chỉ đọc. Việc áp dụng luôn cần phê duyệt, kể cả ở chế độ `auto`, và `rollout_summaries/` cùng `skills/` không bao giờ bị đụng đến. Để loại Codex ra, ghi `{"codex": false}` vào cùng tệp `settings.json`. Lời nhắc khi bắt đầu phiên chạy trong Claude Code và Codex (Cursor không có bộ nhớ tích hợp; Knowledge của Antigravity để phiên bản sau)
-
-Nếu trước đây bạn đã cài memory-dreaming riêng, hãy gỡ nó (dù cài cả hai, hook cũng không nhắc hai lần trong cùng một phiên, nhưng một bản là đủ).
-
-```
-claude plugin uninstall memory-dreaming@memory-dreaming
-```
 
 ## Bắt đầu dùng ngay
 
