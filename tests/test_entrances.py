@@ -267,8 +267,8 @@ class WorkHostEntrances(unittest.TestCase):
         local.mkdir(parents=True)
         self.assertEqual(work_host.plugin_dirs('cursor'), [local])
 
-    def test_transcripts_only_for_claude_code(self):
-        for host in ('antigravity', 'codex', 'cursor'):
+    def test_transcripts_only_for_claude_code_and_codex(self):
+        for host in ('antigravity', 'cursor'):
             with self.subTest(host):
                 with self.assertRaises(work_host.HostError) as caught:
                     work_host.activity_turns(0, 1, host=host)
@@ -277,7 +277,7 @@ class WorkHostEntrances(unittest.TestCase):
     def test_diary_backfill_returns_not_ok_for_other_hosts(self):
         import diary_backfill
         from datetime import date
-        report = diary_backfill.build(date(2026, 11, 20), host='codex', vault=self.home)
+        report = diary_backfill.build(date(2026, 11, 20), host='cursor', vault=self.home)
         self.assertFalse(report['ok'])
 
 
