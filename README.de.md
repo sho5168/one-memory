@@ -21,7 +21,7 @@ Der Weg, auf dem aus Gesprächen Gedächtnis wird und wächst, besteht aus vier 
 
 1. **Lesen**: Beim Start einer Sitzung werden der Ort des Gedächtnisordners, das Wichtigste der Einstellungen, das Inhaltsverzeichnis, die neuen Zeilen des Entscheidungsprotokolls, ungelöste Prüfnotizen und die Schreibregeln automatisch geladen (`scripts/memory_boot.py`). Bei Zugängen, wo das nicht automatisch geschieht, liest der Agent selbst anhand des Skills (`memory-core`). Außerdem werden bei jeder Anfrage höchstens 3 möglicherweise passende Gedächtniszeilen aus dem Index vorab mitgegeben (den `scripts/memory_compile.py` nachts und nach jedem Anhängen als geräteeigene SQLite-Datei außerhalb des Gedächtnisordners in `~/.work-agent/index/` erzeugt) (`scripts/memory_recall.py`. Dieses Vorab-Abrufen pro Anfrage läuft nur in Claude Code und Codex. Das sind nur Kandidaten und werden ignoriert, wenn sie danebenliegen. Zum Abschalten die Umgebungsvariable `WORK_AGENT_RECALL=0`)
 2. **Schreiben**: Im Gespräch kommen Entscheidungen, Vorlieben und „merk dir das“ an den Anfang von `decisions.md`, die Arbeit der Person nach `profile/`, und am Ende eines Zuges eine Zeile in den Abschnitt „Protokoll“ des Tagebuchs in `diary/` – jeweils sofort (`scripts/memory_append.py`)
-3. **Nachholen**: Nicht notierte Gespräche werden nachts in den lokalen Gesprächsprotokollen gesucht und ins Tagebuch ergänzt (`scripts/diary_backfill.py`. Nur Claude Code und Codex. Ganze Gespräche werden nicht gespeichert)
+3. **Nachholen**: Nicht notierte Gespräche werden während der Arbeit am PC und beim Aufräumen des Gedächtnisses in den lokalen Gesprächsprotokollen gesucht und ins Tagebuch ergänzt (`scripts/diary_backfill.py`. Nur Claude Code und Codex. Ganze Gespräche werden nicht gespeichert)
 4. **Wachsen lassen (Dreaming)**: Erkenntnisse aus dem Tagebuchprotokoll werden nach `profile/` und Ähnliches verschoben, Duplikate zusammengeführt, zu große Dateien geteilt, Widersprüche erkannt und das Inhaltsverzeichnis neu erstellt (`dreaming`). Widersprüche werden nicht korrigiert: Sie kommen in die Prüfnotizen und werden im nächsten Gespräch dem Benutzer vorgelegt
 
 Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist keine besondere App nötig; er lässt sich mit jedem Editor öffnen, auch aus einem Sync-Ordner (OneDrive, Google Drive usw.). Das Plugin ist für alle gleich; nur der Gedächtnisordner unterscheidet sich.
@@ -109,16 +109,6 @@ Voraussetzung sind Python 3.9 oder neuer und der Befehl des Zugangs, in den inst
 
 Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“ („richte die zeitgesteuerte Ausführung ein“), und der Agent legt in der Cloud die Aufgabe „`dreaming の手順で記憶整理をして`“ („räume das Gedächtnis nach dem Dreaming-Verfahren auf“) an, täglich um 3:00; sie läuft auch bei ausgeschaltetem PC. Auf Ihrem PC wird nichts eingeplant. Liegt der Gedächtnisordner nicht in einem Cloud-Laufwerk oder bietet Ihre App keine Läufe in der Cloud, läuft nichts automatisch: Bitten Sie „記憶整理をして“ („räume das Gedächtnis auf“), und es läuft sofort. Einzelheiten in [docs/scheduling.md](docs/scheduling.md).
 
-## Mehrere PCs nutzen (Hauptbuch)
-
-![Diagramm: Mehrere PCs hängen tagsüber an ihr eigenes Hauptbuch an, nachts führt eine einzige Maschine sie ins Entscheidungsprotokoll und ins Tagebuch zusammen](docs/images/ledger.svg)
-
-Wird ein Gedächtnisordner in einem Sync-Ordner von mehreren PCs genutzt, kann gleichzeitig in dieselbe `decisions.md` oder dasselbe Tagebuch geschrieben werden, und es entstehen Sync-Konfliktkopien. Legen Sie `ledger/` im Gedächtnisordner an, ist der „Hauptbuch-Modus“ aktiv: Tagsüber wird nur an die eigene Datei jedes Geräts angehängt (`ledger/YYYY-MM/<Gerätename>.md`), gemeinsame Dateien bleiben unberührt. Nachts führt **nur eine Maschine** sie ins Entscheidungsprotokoll und ins Tagebuch zusammen (`scripts/ledger_fold.py`, erledigt von der nächtlichen Aufräumarbeit); die nächtliche zeitgesteuerte Ausführung wird daher nur auf einer Maschine eingerichtet. Noch nicht zusammengeführte Zeilen lesen auch die Zusammenfassung zu Sitzungsbeginn, der Index und das Nachholen.
-
-- Die Ersteinrichtung legt `ledger/` für einen neuen Gedächtnisordner an. Bei einem vorhandenen Ordner: `python -X utf8 scripts/setup.py --vault <Pfad> --ledger on` (fügt nur `ledger/` hinzu; vorhandene Dateien bleiben unberührt). Zum Beenden `ledger/` einfach nicht mehr benutzen (der Inhalt wird nicht gelöscht)
-- Der Gerätename ist `device` in `~/.work-agent/config.json` (Umgebungsvariable `WORK_AGENT_DEVICE`). Fehlt er, wird der Hostname verwendet
-- Ein Gedächtnisordner ohne `ledger/` arbeitet wie bisher
-
 ## Einstellungen
 
 - **Ort des Gedächtnisordners und Zugang**: `~/.work-agent/config.json` (der Ort lässt sich mit der Umgebungsvariable `WORK_AGENT_CONFIG` ändern; nur der Gedächtnisordner mit `WORK_AGENT_VAULT`). Wird bei der Ersteinrichtung angelegt. Vorlage: `examples/config.example.json`
@@ -128,7 +118,7 @@ Wird ein Gedächtnisordner in einem Sync-Ordner von mehreren PCs genutzt, kann g
 
 ## Was im Gedächtnisordner liegt
 
-![Diagramm: Aufbau des Gedächtnisordners mit Einstellungen, Index, Entscheidungsprotokoll, Prüfnotizen, Tagebuch, Hauptbuch, Profil und Archiv](docs/images/memory-folder.svg)
+![Diagramm: Aufbau des Gedächtnisordners mit Einstellungen, Index, Entscheidungsprotokoll, Prüfnotizen, Tagebuch, Profil und Archiv](docs/images/memory-folder.svg)
 
 | Pfad | Inhalt |
 |---|---|
@@ -138,7 +128,6 @@ Wird ein Gedächtnisordner in einem Sync-Ordner von mehreren PCs genutzt, kann g
 | `review-notes.md` | Prüfnotizen (Widersprüche, Rückfragen, Vorschläge; Ungelöstes wird im Gespräch erfragt) |
 | `GOAL.md` | Ziele |
 | `diary/` | Aufzeichnungen je Tag (Zusammenfassung und Abschnitt „Protokoll“) |
-| `ledger/` | (Optional) Hauptbuch mit Anhängen je Gerät. Nachts ins Entscheidungsprotokoll und ins Tagebuch zusammengeführt (siehe oben „Mehrere PCs nutzen“) |
 | `profile/` | Die Arbeit der Person (Arbeitsweise, Vorlieben, beteiligte Personen) |
 | `work/` `research/` | Arbeitserkenntnisse und Recherchen |
 | `archive/` | Abgeschlossenes (wird nie gelöscht). `merged-YYYY-MM-DD/` und `sync-conflicts-YYYY-MM-DD/` |
@@ -171,8 +160,6 @@ python3 -X utf8 scripts/vault_check.py
 ## Deinstallieren
 
 ```
-# falls Sie das automatische Laden mit 0.1.x registriert haben, zuerst entfernen (ab 0.2.0 nicht mehr nötig)
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<Version>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 

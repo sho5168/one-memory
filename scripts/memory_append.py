@@ -15,11 +15,6 @@
   理由は平易な文で reason に、見つけた語は blocked_words に）。--mask を付けると、その語を「■■」に置き換えて書く（masked_words に出す）。
   すでにあるファイルの行は、夜の点検（vault_check.py の banned_hits）が見つけて確認メモへ挙げる。
 - 書いたあと（重複でないとき）、記憶フォルダの .agent/boot.md（セッション開始で渡す文脈と同じ内容。Python もフックも使えない入口が読む）を作り直す。失敗しても追記の結果は変えない。boot_file に書いたか（true/false）を出す。続けて、AI 用の索引と要約（.agent/build/。memory_compile.py）も作り直し、build_index に成功したか（true/false）を出す（失敗しても追記の結果は変えない）。
-- 台帳モード（記憶フォルダに台帳フォルダ ledger/ があるとき。ledger.py）: decision と log は、決定ログ・日記ではなく、この端末の台帳
-  ledger/YYYY-MM/<端末名>.md の末尾へ「- YYYY-MM-DD HH:MM decision|log 本文 ^ID」を1行足す（追記だけ。ID は日付・種類・本文から作る6桁）。
-  共有のファイルには触らないので、複数のPCが同時に書いても同期の競合が起きない。決定ログ・日記へは、夜に1台が ledger_fold.py で合流する。
-  重複の確認は、台帳の全ファイルと、決定ログ・日記の両方で行う。--replaces <ID> を付けると、その ID の行を置き換える件になる（本文に「（置換: ^ID）」が入り、前の行は消さない）。
-  report の path は書いた台帳のファイル、ledger は true、id は件の ID。
 - 出力は JSON {ok, path, line, ...}。ファイル名は設定ファイルの実名（vault_names）に従う。時刻・日付の既定はローカル時刻。
 - 記憶フォルダの形式（.agent/format.json。vault_format.py）がこのプラグインより新しいときは、書かずに ok を false にして理由を出す（読むだけ）。
 - 記憶フォルダがローカルでないときは ok を false にして理由を出し、終了コード 1 で終わる。
@@ -31,13 +26,11 @@ from collections import Counter
 from pathlib import Path
 
 import memory_boot
-import ledger
 import memory_compile
 import vault_format
 import vault_names
 import vault_settings
 import vault_tools
-import work_config
 
 TEMPLATES = Path(__file__).resolve().parent.parent / 'templates'
 MARKER = re.compile(r'^<!--\s*ここから')
@@ -116,52 +109,11 @@ def finish(path, original_lines, new_text, new_line, position, newline, bom, cre
     return {'ok': True, 'path': str(path), 'line': new_line, 'duplicate': False, 'created': created}
 
 
-def ledger_path(root, names, device, now):
-    return vault_names.inside(root, ledger.ledger_name(names), now.strftime('%Y-%m'), device + '.md')
-
-
-def ledger_header(device, now):
-    return ('# 台帳 %s（%s）\n\n'
-            '<!-- この端末（%s）だけが追記する台帳。1行が1件で、追記だけ（行は直さない・消さない）。夜に1台が、決定ログと日記へ合流する（scripts/ledger_fold.py）。\n'
-            '     形式： - YYYY-MM-DD HH:MM decision|log 本文 ^ID　（先頭の日付は、その件の日付。HH:MM は書いた時刻） -->\n\n'
-            % (now.strftime('%Y-%m'), device, device))
-
-
-def append_ledger(root, names, kind, day, text, now=None, device=None, replaces=None):
-    """この端末の台帳へ、1件を追記する。同じ件がすでにあれば何もせず duplicate を true にして返す。"""
-    now = now or vault_tools.now_local()
-    device = device or work_config.device()
-    body = one_line(text, '--text')
-    if replaces:
-        body += '（置換: ^%s）' % ledger.clean_id(replaces)
-    path = ledger_path(root, names, device, now)
-    with vault_tools.locked(root):
-        if ledger.exists(root, names, kind, day.isoformat(), body):
-            ident = ledger.atom_id(day.isoformat(), kind, body)
-            return {'ok': True, 'path': str(path), 'line': body, 'duplicate': True, 'created': False, 'ledger': True, 'id': ident}
-        new_line, ident = ledger.format_line(day.isoformat(), now.strftime('%H:%M'), kind, body)
-        created = not path.is_file()
-        if created:
-            text_in, newline, bom = ledger_header(device, now), '\n', False
-        else:
-            text_in, newline, bom = vault_tools.read_doc(path, strict=True)  # 書く直前に読む
-        lines = text_in.split('\n')
-        base = lines[:-1] if lines[-1] == '' else list(lines)   # 末尾の改行の分だけ外す（空行は残す）
-        new_lines = base + [new_line, '']
-        result = finish(path, lines, '\n'.join(new_lines), new_line, len(base), newline, bom, created)
-        result.update(ledger=True, id=ident)
-        return result
-
-
-def append_decision(root, field, text, day, now=None, device=None, replaces=None):
+def append_decision(root, field, text, day):
     names = vault_names.load(root)
     field = one_line(field, '--field').strip('[]').strip()
     if not field:
         raise ValueError('--field は、[] を除いた分野の名前を1語以上で指定してください')
-    if ledger.enabled(root, names):
-        return append_ledger(root, names, 'decision', day, '[%s] %s' % (field, one_line(text, '--text')), now, device, replaces)
-    if replaces:
-        raise ValueError('--replaces は、台帳モード（記憶フォルダに %s/ があるとき）だけで使えます' % names['ledger'])
     path = vault_names.inside(root, names['decisions'])
     new_line = '- %s [%s] %s' % (day.isoformat(), field, one_line(text, '--text'))
     with vault_tools.locked(root):
@@ -187,7 +139,7 @@ def clock_of(value, label):
     return '%02d:%s' % (int(match.group(1)), match.group(2))
 
 
-def append_log(root, text, time_text, day, end_text=None, category=None, now=None, device=None, replaces=None):
+def append_log(root, text, time_text, day, end_text=None, category=None):
     """end_text か category があれば新しい形「- 始まり〜終わり（分類）[タグ ]内容」。両方必要。無ければ古い形。"""
     names = vault_names.load(root)
     path = vault_names.inside(root, names['diary'], day.isoformat() + '.md')
@@ -205,10 +157,6 @@ def append_log(root, text, time_text, day, end_text=None, category=None, now=Non
         if end_stamp < stamp:
             raise ValueError('--end は --start より後にしてください')
         new_line = '- %s〜%s（%s）%s' % (stamp, end_stamp, category, body)
-    if ledger.enabled(root, names):
-        return append_ledger(root, names, 'log', day, new_line[2:], now, device, replaces)
-    if replaces:
-        raise ValueError('--replaces は、台帳モード（記憶フォルダに %s/ があるとき）だけで使えます' % names['ledger'])
     with vault_tools.locked(root):
         created = not path.is_file()
         if created:
@@ -264,7 +212,6 @@ def main(argv=None):
     decision.add_argument('--field', required=True, help='分野')
     decision.add_argument('--text', required=True, help='内容（出どころも書く）')
     decision.add_argument('--date', help='YYYY-MM-DD（既定はローカル時刻の今日）')
-    decision.add_argument('--replaces', metavar='ID', help='台帳モードのとき、置き換える前の行の ^ID（6桁）。前の行は消さない')
     decision.add_argument('--mask', action='store_true', help='禁止語が入っているとき、止めずに「■■」に置き換えて書く')
     log = sub.add_parser('log', help='日記の「ログ」節の末尾へ1行足す')
     log.add_argument('--text', required=True, help='話題 — やったこと')
@@ -273,7 +220,6 @@ def main(argv=None):
     log.add_argument('--end', help='話題が終わった時刻 HH:MM（新しい形。既定はローカル時刻の今）')
     log.add_argument('--category', help='分類（開発／文章・資料／調べもの／予定・タスク／学習／その他、または設定で足した分類）')
     log.add_argument('--date', help='YYYY-MM-DD（既定はローカル時刻の今日）')
-    log.add_argument('--replaces', metavar='ID', help='台帳モードのとき、置き換える前の行の ^ID（6桁）。前の行は消さない')
     log.add_argument('--mask', action='store_true', help='禁止語が入っているとき、止めずに「■■」に置き換えて書く')
     args = parser.parse_args(argv)
     root, reason = vault_tools.resolve_vault(args.vault)
@@ -297,15 +243,14 @@ def main(argv=None):
             args.category = texts[-1]
         if args.command == 'decision':
             args.field = texts[1]
-            report = append_decision(root, args.field, args.text, day, now=now, replaces=args.replaces)
+            report = append_decision(root, args.field, args.text, day)
         else:
             if args.start or args.end or args.category:
                 if not args.start or not args.category or args.time:
                     raise ValueError('新しい形は --start と --category が必要です（--time とは同時に使えません）')
-                report = append_log(root, args.text, args.start, day, args.end or now.strftime('%H:%M'), args.category,
-                                    now=now, replaces=args.replaces)
+                report = append_log(root, args.text, args.start, day, args.end or now.strftime('%H:%M'), args.category)
             else:
-                report = append_log(root, args.text, args.time or now.strftime('%H:%M'), day, now=now, replaces=args.replaces)
+                report = append_log(root, args.text, args.time or now.strftime('%H:%M'), day)
         if masked:
             report['masked_words'] = masked
         if report.get('ok') and not report.get('duplicate'):

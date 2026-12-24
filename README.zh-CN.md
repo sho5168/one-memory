@@ -21,7 +21,7 @@
 
 1. **读取**：会话开始时，会自动载入记忆文件夹的位置、设置要点、目录、决定日志的最新行、未解决的确认备忘和写作规则（`scripts/memory_boot.py`）。在不会自动载入的入口，由智能体按照技能（`memory-core`）自己去读。此外，每次提出请求时，还会从索引（夜间以及追加之后，由 `scripts/memory_compile.py` 生成为记忆文件夹之外、本设备专用的 SQLite 文件，位于 `~/.work-agent/index/`）中，预先递上最多 3 行可能相关的记忆（`scripts/memory_recall.py`。这种按请求的预先提示只在 Claude Code 和 Codex 上运行。这只是候选，不相关时会被忽略。要关闭，请设置环境变量 `WORK_AGENT_RECALL=0`）
 2. **写入**：对话过程中，决定、偏好和“记住这个”写到 `decisions.md` 的开头，本人工作方面的内容写到 `profile/`，每轮结束时写到 `diary/` 中当天日记的“日志”部分，都是当场写入（`scripts/memory_append.py`）
-3. **补记**：没来得及记录的对话，会在夜里从本地的对话日志中找出来，补进日记（`scripts/diary_backfill.py`。仅限 Claude Code 和 Codex。不保存对话全文）
+3. **补记**：没来得及记录的对话，会在你使用电脑工作时和整理记忆时，从本地的对话日志中找出来，补进日记（`scripts/diary_backfill.py`。仅限 Claude Code 和 Codex。不保存对话全文）
 4. **成长（做梦 dreaming）**：把日记日志中的经验移到 `profile/` 等处，合并重复、拆分过大的文件、检测矛盾，并重建目录（`dreaming`）。矛盾不会被擅自改掉，而是写进确认备忘，在下一次对话中询问用户
 
 记忆文件夹就是一个放着 Markdown 文件的普通文件夹。不需要特殊的应用，用任何编辑器都能打开，放在同步文件夹（OneDrive、Google 云端硬盘等）里也可以。插件对每个人都一样，不同的只有记忆文件夹。
@@ -109,16 +109,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 插件本身没有时钟。对它说“**定期実行を設定して**”（“设置定时运行”），智能体就会在云端创建“`dreaming の手順で記憶整理をして`”（“按 dreaming 的步骤整理记忆”）的定时运行（每天 3:00；电脑关机也会运行）。不会在本机创建。记忆文件夹不在云盘上，或应用不支持云端定时运行时，不会自动运行；说“記憶整理をして”（“整理记忆”）就会当场运行。详情见 [docs/scheduling.md](docs/scheduling.md)。
 
-## 在多台电脑上使用（台账）
-
-![示意图：多台电脑白天各自追加到自己的台账，夜里由 1 台合并到决定日志和日记](docs/images/ledger.svg)
-
-如果在同步文件夹中的记忆文件夹被多台电脑使用，可能会同时写入同一个 `decisions.md` 或日记，从而产生同步冲突副本。在记忆文件夹中创建 `ledger/` 就进入“台账模式”：白天的写入只是追加到每台设备自己的文件（`ledger/YYYY-MM/<设备名>.md`），不会碰共享文件。夜里**只有 1 台**把它们合并到决定日志和日记（`scripts/ledger_fold.py`，由夜间整理执行），所以夜间的定时运行只要设置在 1 台上。尚未合并的行，会话开始的要点、索引和补记也都会读取。
-
-- 新的记忆文件夹会在首次设置时创建 `ledger/`。已有的文件夹请执行 `python -X utf8 scripts/setup.py --vault <路径> --ledger on`（只会添加 `ledger/`，不碰已有文件）。要停用，就不再使用 `ledger/`（里面的内容不会删除）
-- 设备名是 `~/.work-agent/config.json` 中的 `device`（环境变量 `WORK_AGENT_DEVICE`）。都没有时使用主机名
-- 没有 `ledger/` 的记忆文件夹，和以前一样工作
-
 ## 设置
 
 - **记忆文件夹的位置和入口**：`~/.work-agent/config.json`（可用环境变量 `WORK_AGENT_CONFIG` 更改位置。只指定记忆文件夹时用 `WORK_AGENT_VAULT`）。由首次设置生成。模板是 `examples/config.example.json`
@@ -128,7 +118,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 记忆文件夹里有什么
 
-![示意图：记忆文件夹的内容布局，包括设置、目录、决定日志、确认备忘、日记、台账、个人资料和归档](docs/images/memory-folder.svg)
+![示意图：记忆文件夹的内容布局，包括设置、目录、决定日志、确认备忘、日记、个人资料和归档](docs/images/memory-folder.svg)
 
 | 路径 | 内容 |
 |---|---|
@@ -138,7 +128,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `review-notes.md` | 确认备忘（矛盾、确认、建议。未解决的会在对话中询问） |
 | `GOAL.md` | 目标 |
 | `diary/` | 按日记录（摘要和“日志”部分） |
-| `ledger/` | （可选）按设备划分的追加台账。夜里合并到决定日志和日记（见上文“在多台电脑上使用”） |
 | `profile/` | 本人的工作内容（工作方式、偏好、相关的人） |
 | `work/` `research/` | 工作经验、调查笔记 |
 | `archive/` | 已结束的内容（不删除）。`merged-YYYY-MM-DD/`、`sync-conflicts-YYYY-MM-DD/` |
@@ -171,8 +160,6 @@ python3 -X utf8 scripts/vault_check.py
 ## 卸载
 
 ```
-# 如果在 0.1.x 注册过自动载入，请先取消（0.2.0 以后无需注册）
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<版本>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 

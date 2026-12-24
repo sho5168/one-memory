@@ -1,7 +1,7 @@
 ﻿# One Memory のインストーラ（Windows PowerShell）。
 #
 #   irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
-#   .\install.ps1 [-Local] [-Vault PATH] [-Connector 説明] [-Entrance claude-code|antigravity|codex|cursor] [-Yes] [-OverwriteConfig] [-NoDoctor] [-NoAutoload]
+#   .\install.ps1 [-Local] [-Vault PATH] [-Connector 説明] [-Entrance claude-code|antigravity|codex|cursor] [-Yes] [-OverwriteConfig] [-NoDoctor]
 #
 # 引数を付けて GitHub から直接実行するとき:
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1))) -Vault "$HOME\Documents\Agent Memory" -Yes
@@ -17,8 +17,7 @@ param(
     [string]$HostName = '',
     [switch]$Yes,
     [switch]$OverwriteConfig,
-    [switch]$NoDoctor,
-    [switch]$NoAutoload
+    [switch]$NoDoctor
 )
 
 $ErrorActionPreference = 'Stop'
@@ -229,7 +228,6 @@ if ($OverwriteConfig) { $SetupArgs += '--overwrite-config' }
 Py (Join-Path $Scripts 'setup.py') @SetupArgs
 if ($LASTEXITCODE -ne 0) { Die "初回設定が終わらなかった。もう一度: python -X utf8 `"$(Join-Path $Scripts 'setup.py')`"" }
 
-# （会話の始めの自動読み込みは、0.2.0 からプラグイン自身のフックが行う。-NoAutoload は互換のために残してあり、何もしない）
 
 # --- 点検 ---
 if (-not $NoDoctor) {

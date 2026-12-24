@@ -109,7 +109,7 @@ class TranslationsFollowSource(unittest.TestCase):
                 self.assertEqual(link_targets(text), expected)
 
     def test_diagrams_exist_and_are_embedded_in_every_file(self):
-        for image in ('cycle', 'nested', 'memory-folder', 'ledger'):
+        for image in ('cycle', 'nested', 'memory-folder'):
             path = 'docs/images/%s.svg' % image
             self.assertTrue((ROOT / path).is_file())
             for name in ALL:

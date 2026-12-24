@@ -1,4 +1,4 @@
-"""案件の記憶（recall_project・source_cards・project_note_format・checked_storage）と、業務フォルダの決め方・手順文の確認（標準ライブラリだけ）。
+"""案件の記憶（recall_project・project_note_format・checked_storage）と、業務フォルダの決め方・手順文の確認（標準ライブラリだけ）。
 
 personal-work-agent の tests/test_project_memory.py のうち、案件の記憶の部分を移した（0.19.0）。
 - Python の版による失敗（hashlib.file_digest は 3.11 以上）
@@ -26,7 +26,6 @@ import checked_storage  # noqa: E402
 import memory_hooks  # noqa: E402
 import project_note_format  # noqa: E402
 import recall_project  # noqa: E402
-import source_cards  # noqa: E402
 import vault_format  # noqa: E402
 import vault_names  # noqa: E402
 
@@ -80,61 +79,6 @@ class Base(unittest.TestCase):
         args = Namespace(project='work/alpha', note=str(note.relative_to(self.vault)), id=issue,
                          action=action, answer=answer, condition=condition)
         return recall_project.transition(self.vault, args)
-
-
-class SourceCardTests(Base):
-    def test_fingerprint_works_without_file_digest(self):
-        # hashlib.file_digest が無い 3.9・3.10 と同じ状況にして、分けて読んでも同じ値になることを確かめる
-        data = os.urandom(5000)
-        path = self.base / 'blob.bin'
-        path.write_bytes(data)
-        fake = types.SimpleNamespace(sha256=hashlib.sha256)
-        with mock.patch.object(source_cards, 'hashlib', fake), mock.patch.object(source_cards, 'CHUNK', 7):
-            self.assertEqual(source_cards.fingerprint(path), hashlib.sha256(data).hexdigest())
-
-    def test_register_stores_vault_relative_path_and_verifies(self):
-        source = self.project / 'docs' / 'spec.xlsx'
-        source.parent.mkdir()
-        source.write_bytes(b'v1')
-        card = Path(source_cards.register(self.project, 'spec', source, '第3版', '一覧', '帳票の設計書', self.vault))
-        text = card.read_text(encoding='utf-8')
-        self.assertIn('- 原本: work/alpha/docs/spec.xlsx\n', text)
-        self.assertNotIn(str(self.base), text)
-        found = source_cards.search_cards(self.project, {'設計書'}, self.vault)
-        self.assertEqual(len(found), 1)
-        self.assertTrue(found[0]['verified'])
-        source.write_bytes(b'v2')
-        self.assertFalse(source_cards.search_cards(self.project, {'設計書'}, self.vault)[0]['verified'])
-
-    def test_register_rejects_source_outside_vault(self):
-        outside = self.base / 'outside.pdf'
-        outside.write_bytes(b'%PDF')
-        with self.assertRaises(ValueError):
-            source_cards.register(self.project, 'manual', outside, '1', '3', '手順書', self.vault)
-
-    def test_card_pointing_outside_vault_is_not_verified(self):
-        outside = self.base / 'outside.xlsx'
-        outside.write_bytes(b'x')
-        cards = self.project / 'Source-Cards'
-        cards.mkdir()
-        sha = hashlib.sha256(b'x').hexdigest()
-        for key, value in (('abs', str(outside)), ('up', '../outside.xlsx'), ('up2', 'work/../../outside.xlsx')):
-            (cards / (key + '.md')).write_text(f'# {key}\n\n- 用途: 設計書\n- 原本: {value}\n- SHA256: {sha}\n',
-                                               encoding='utf-8')
-        for item in source_cards.search_cards(self.project, {'設計書'}, self.vault):
-            self.assertFalse(item['verified'], item)
-
-    def test_crlf_card_fields(self):
-        source = self.project / 'spec.xls'
-        source.write_bytes(b'abc')
-        cards = self.project / 'Source-Cards'
-        cards.mkdir()
-        sha = hashlib.sha256(b'abc').hexdigest()
-        (cards / 'spec.md').write_bytes(
-            f'# spec\r\n\r\n- 用途: 設計書\r\n- 原本: work/alpha/spec.xls\r\n- SHA256: {sha}\r\n'.encode('utf-8'))
-        item = source_cards.search_cards(self.project, {'設計書'}, self.vault)[0]
-        self.assertEqual(item['原本'], 'work/alpha/spec.xls')
-        self.assertTrue(item['verified'])
 
 
 class IssueTransitionTests(Base):
@@ -241,7 +185,6 @@ class LayoutTests(Base):
         self.assertTrue(result['lessons'][0].endswith('締め処理.md'))
 
 
-
 class BusinessFolderTests(unittest.TestCase):
     """業務フォルダ: 差し込み口 → 表のキー business → ラベルの推定 → work。"""
 
@@ -319,7 +262,7 @@ class ContractTests(Base):
         self.assertEqual(done.returncode, 0, done.stderr)
         data = json.loads(done.stdout)
         self.assertEqual(data['contract'], 'recall_project/1')
-        self.assertEqual(list(data), ['contract', 'lessons', 'relations', 'source_cards', 'questions', 'pending', 'decisions'])
+        self.assertEqual(list(data), ['contract', 'lessons', 'relations', 'questions', 'pending', 'decisions'])
         self.assertEqual(len(data['questions']), 1)
 
     def test_ask_and_resolve_through_the_cli(self):

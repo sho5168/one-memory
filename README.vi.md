@@ -21,7 +21,7 @@ Quá trình cuộc trò chuyện trở thành bộ nhớ và lớn dần gồm 4
 
 1. **Đọc**: khi bắt đầu phiên, vị trí thư mục bộ nhớ, các điểm chính của cài đặt, mục lục, các dòng mới của nhật ký quyết định, ghi chú xác nhận chưa giải quyết và quy tắc ghi được nạp tự động (`scripts/memory_boot.py`). Ở những lối vào không nạp tự động, tác tử tự đọc theo skill (`memory-core`). Ngoài ra, mỗi lần có yêu cầu, tối đa 3 dòng bộ nhớ có vẻ liên quan được đưa trước từ chỉ mục (do `scripts/memory_compile.py` tạo ban đêm và sau mỗi lần ghi thêm, dưới dạng tệp SQLite riêng của thiết bị, nằm ngoài thư mục bộ nhớ, tại `~/.work-agent/index/`) (`scripts/memory_recall.py`. Việc nhắc trước theo từng yêu cầu này chỉ chạy trên Claude Code và Codex. Chỉ là ứng viên nên nếu không đúng sẽ bị bỏ qua. Để tắt, đặt biến môi trường `WORK_AGENT_RECALL=0`)
 2. **Ghi**: trong cuộc trò chuyện, điều đã quyết định, sở thích và "hãy nhớ điều này" được ghi ngay vào đầu `decisions.md`; việc của bản thân người dùng ghi vào `profile/`; còn cuối mỗi lượt thì ghi vào mục "nhật ký" của sổ tay ngày trong `diary/` (`scripts/memory_append.py`)
-3. **Nhặt lại**: các cuộc trò chuyện chưa được ghi sẽ được tìm ban đêm trong nhật ký trò chuyện trên máy rồi bổ sung vào sổ tay (`scripts/diary_backfill.py`. Chỉ Claude Code và Codex. Không lưu toàn văn cuộc trò chuyện)
+3. **Nhặt lại**: các cuộc trò chuyện chưa được ghi sẽ được tìm, khi bạn làm việc trên máy tính và khi dọn bộ nhớ, trong nhật ký trò chuyện trên máy rồi bổ sung vào sổ tay (`scripts/diary_backfill.py`. Chỉ Claude Code và Codex. Không lưu toàn văn cuộc trò chuyện)
 4. **Nuôi lớn (dreaming)**: chuyển các bài học từ nhật ký của sổ tay sang `profile/` và các nơi khác, gộp các mục trùng, tách các tệp quá lớn, phát hiện mâu thuẫn và tạo lại mục lục (`dreaming`). Mâu thuẫn không được sửa mà ghi vào ghi chú xác nhận, rồi hỏi người dùng ở cuộc trò chuyện sau
 
 Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các tệp Markdown. Không cần ứng dụng đặc biệt, mở được bằng bất kỳ trình soạn thảo nào, kể cả từ thư mục đồng bộ (OneDrive, Google Drive, v.v.). Plugin giống nhau với mọi người, chỉ khác ở thư mục bộ nhớ.
@@ -109,16 +109,6 @@ Yêu cầu Python 3.9 trở lên và lệnh của lối vào cần cài. Chọn 
 
 Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定して**" ("hãy thiết lập chạy định kỳ"), tác tử sẽ tạo trên đám mây tác vụ "`dreaming の手順で記憶整理をして`" ("sắp xếp bộ nhớ theo quy trình dreaming"), 3:00 hằng ngày; vẫn chạy khi máy tính tắt. Không có gì được đặt lịch trên máy của bạn. Nếu thư mục bộ nhớ không nằm trên ổ đám mây hoặc ứng dụng không có chạy định kỳ trên đám mây thì không tự chạy: hãy nhờ "記憶整理をして" ("hãy sắp xếp bộ nhớ") là chạy ngay. Chi tiết xem [docs/scheduling.md](docs/scheduling.md).
 
-## Dùng trên nhiều máy tính (sổ cái)
-
-![Sơ đồ: nhiều máy tính ban ngày ghi thêm vào sổ cái riêng của mình, ban đêm một máy duy nhất gộp chúng vào nhật ký quyết định và sổ tay](docs/images/ledger.svg)
-
-Khi một thư mục bộ nhớ nằm trong thư mục đồng bộ được dùng từ nhiều máy tính, có thể cùng lúc ghi vào cùng một `decisions.md` hoặc sổ tay và sinh ra bản sao xung đột đồng bộ. Tạo `ledger/` trong thư mục bộ nhớ sẽ bật "chế độ sổ cái": việc ghi ban ngày chỉ là ghi thêm vào tệp riêng của từng thiết bị (`ledger/YYYY-MM/<tên thiết bị>.md`) và không chạm vào tệp dùng chung. Ban đêm **chỉ một máy** gộp chúng vào nhật ký quyết định và sổ tay (`scripts/ledger_fold.py`, do việc dọn dẹp ban đêm thực hiện), nên chạy định kỳ ban đêm chỉ cần thiết lập trên một máy. Các dòng chưa được gộp vẫn được đọc bởi phần tóm tắt khi bắt đầu phiên, chỉ mục và việc nhặt lại.
-
-- Với thư mục bộ nhớ mới, cài đặt ban đầu sẽ tạo `ledger/`. Với thư mục đã có, chạy `python -X utf8 scripts/setup.py --vault <đường dẫn> --ledger on` (chỉ thêm `ledger/`, không đụng đến các tệp có sẵn). Muốn thôi thì ngừng dùng `ledger/` (nội dung không bị xóa)
-- Tên thiết bị là `device` trong `~/.work-agent/config.json` (biến môi trường `WORK_AGENT_DEVICE`). Nếu không có thì dùng tên máy chủ
-- Thư mục bộ nhớ không có `ledger/` vẫn hoạt động như trước
-
 ## Cài đặt
 
 - **Vị trí thư mục bộ nhớ và lối vào**: `~/.work-agent/config.json` (có thể đổi vị trí bằng biến môi trường `WORK_AGENT_CONFIG`; chỉ riêng thư mục bộ nhớ thì dùng `WORK_AGENT_VAULT`). Được tạo khi cài đặt ban đầu. Mẫu ở `examples/config.example.json`
@@ -128,7 +118,7 @@ Khi một thư mục bộ nhớ nằm trong thư mục đồng bộ được dù
 
 ## Bên trong thư mục bộ nhớ có gì
 
-![Sơ đồ: bố cục thư mục bộ nhớ, gồm cài đặt, mục lục, nhật ký quyết định, ghi chú xác nhận, sổ tay, sổ cái, hồ sơ và lưu trữ](docs/images/memory-folder.svg)
+![Sơ đồ: bố cục thư mục bộ nhớ, gồm cài đặt, mục lục, nhật ký quyết định, ghi chú xác nhận, sổ tay, hồ sơ và lưu trữ](docs/images/memory-folder.svg)
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -138,7 +128,6 @@ Khi một thư mục bộ nhớ nằm trong thư mục đồng bộ được dù
 | `review-notes.md` | Ghi chú xác nhận (mâu thuẫn, điều cần xác nhận, đề xuất; điều chưa giải quyết sẽ được hỏi trong cuộc trò chuyện) |
 | `GOAL.md` | Mục tiêu |
 | `diary/` | Ghi chép theo ngày (tóm tắt và mục "nhật ký") |
-| `ledger/` | (Tùy chọn) sổ cái ghi thêm theo từng thiết bị. Ban đêm được gộp vào nhật ký quyết định và sổ tay (xem "Dùng trên nhiều máy tính" ở trên) |
 | `profile/` | Việc của chính người dùng (cách làm việc, sở thích, những người liên quan) |
 | `work/` `research/` | Bài học công việc và tài liệu tìm hiểu |
 | `archive/` | Những thứ đã xong (không xóa). `merged-YYYY-MM-DD/` và `sync-conflicts-YYYY-MM-DD/` |
@@ -171,8 +160,6 @@ python3 -X utf8 scripts/vault_check.py
 ## Khi ngừng dùng
 
 ```
-# nếu đã đăng ký nạp tự động ở 0.1.x thì gỡ trước (từ 0.2.0 trở đi không cần đăng ký)
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<phiên bản>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 

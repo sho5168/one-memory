@@ -488,9 +488,9 @@ class SmallFixes(unittest.TestCase):
 
 
 class DocsMatchCode(unittest.TestCase):
-    def test_templates_settings_lists_ledger_folder_and_default_names_parse(self):
+    def test_templates_settings_default_names_parse(self):
         text = read(ROOT / 'templates' / 'settings.md')
-        self.assertIn('| 台帳フォルダ | ledger/ |', text)
+        self.assertNotIn('台帳フォルダ', text)
         names = vault_names.parse(text)
         self.assertEqual((names['ledger'], names['archive'], names['diary']), ('ledger', 'archive', 'diary'))
 

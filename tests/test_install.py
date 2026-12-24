@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 
 import doctor  # noqa: E402
 
-KEYS = ['python', 'claude', 'plugin', 'config', 'vault', 'starters', 'boot', 'format', 'skill_xml', 'storage', 'hooks', 'autoload']
+KEYS = ['python', 'claude', 'plugin', 'config', 'vault', 'starters', 'boot', 'format', 'skill_xml', 'storage', 'hooks']
 
 
 def run_doctor(env_extra, *args):
@@ -48,7 +48,7 @@ class InstallScripts(unittest.TestCase):
         for command in ('plugin marketplace add', 'plugin marketplace update', 'plugin install', 'plugin update', 'plugin list --json'):
             self.assertIn('claude ' + command, self.sh)
         for option in ('--local', '--vault', '--yes', '--connector', '/dev/tty', '--host', 'agy plugin install', 'codex plugin marketplace add',
-                       'codex plugin add', '.gemini/config/plugins', '--no-autoload', '.cursor/plugins/local', '.cursor-plugin/plugin.json', 'git -C "$PLUGIN_DIR" pull --ff-only'):
+                       'codex plugin add', '.gemini/config/plugins', '.cursor/plugins/local', '.cursor-plugin/plugin.json', 'git -C "$PLUGIN_DIR" pull --ff-only'):
             self.assertIn(option, self.sh)
 
     def test_install_sh_help_and_missing_claude(self):
@@ -68,7 +68,7 @@ class InstallScripts(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn('Claude Code', done.stderr.decode('utf-8'))
 
-    def test_install_sh_cursor_links_local_plugin_without_claude_autoload(self):
+    def test_install_sh_cursor_links_local_plugin_without_touching_claude(self):
         bash = shutil.which('bash')
         if not bash:
             self.skipTest('bash が無い')
@@ -87,7 +87,7 @@ class InstallScripts(unittest.TestCase):
         text = (ROOT / 'install.ps1').read_text(encoding='utf-8-sig')
         for token in ('param(', '$Local', '$Vault', '$Connector', '$Yes', 'claude plugin marketplace add', 'claude plugin install',
                       'claude plugin update', 'doctor.py', 'setup.py', '設定を始める', '$Entrance', 'agy plugin install',
-                      'codex plugin marketplace add', 'codex plugin add', 'pull --ff-only', '-NoAutoload', '.cursor/plugins/local', 'cursor'):
+                      'codex plugin marketplace add', 'codex plugin add', 'pull --ff-only', '.cursor/plugins/local', 'cursor'):
             self.assertIn(token, text)
         self.assertNotIn('RunAs', text)
 

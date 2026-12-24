@@ -21,7 +21,7 @@ Le chemin par lequel une conversation devient mémoire et grandit comporte quatr
 
 1. **Lire** : au début de la session, l'emplacement du dossier de mémoire, l'essentiel de la configuration, l'index, les lignes récentes du journal des décisions, les notes de revue non résolues et les règles d'écriture sont chargés automatiquement (`scripts/memory_boot.py`). Sur les entrées où ce n'est pas automatique, l'agent lit lui-même en suivant la skill (`memory-core`). De plus, à chaque demande, il vous est transmis à l'avance au plus 3 lignes de mémoire qui semblent liées, tirées de l'index (que `scripts/memory_compile.py` génère la nuit et après chaque ajout, sous forme d'un fichier SQLite propre à l'appareil, hors du dossier de mémoire, dans `~/.work-agent/index/`) (`scripts/memory_recall.py`. Ce rappel à chaque demande ne fonctionne que dans Claude Code et Codex. Ce ne sont que des candidates, ignorées si elles tombent à côté. Pour désactiver, la variable d'environnement `WORK_AGENT_RECALL=0`)
 2. **Écrire** : pendant la conversation, ce qui est décidé, les préférences et les « retiens ça » sont écrits en tête de `decisions.md` ; ce qui concerne le travail de la personne, dans `profile/` ; et à la fin de chaque tour, dans la section « journal » du carnet du jour dans `diary/`, sur le moment (`scripts/memory_append.py`)
-3. **Rattraper** : les conversations non notées sont retrouvées la nuit dans les journaux de conversation locaux et ajoutées au carnet (`scripts/diary_backfill.py`. Claude Code et Codex uniquement. La conversation complète n'est pas conservée)
+3. **Rattraper** : les conversations non notées sont retrouvées, pendant que vous travaillez sur le PC et lors du rangement de la mémoire, dans les journaux de conversation locaux et ajoutées au carnet (`scripts/diary_backfill.py`. Claude Code et Codex uniquement. La conversation complète n'est pas conservée)
 4. **Faire grandir (dreaming)** : les enseignements du journal du carnet sont déplacés vers `profile/` et consorts, les doublons fusionnés, les fichiers trop gros découpés, les contradictions détectées, et l'index refait (`dreaming`). Les contradictions ne sont pas corrigées : elles sont inscrites dans les notes de revue et posées à l'utilisateur à la conversation suivante
 
 Le dossier de mémoire est un simple dossier contenant des fichiers Markdown. Aucune application spéciale n'est nécessaire ; on peut l'ouvrir avec n'importe quel éditeur, ou depuis un dossier synchronisé (OneDrive, Google Drive, etc.). Le plugin est le même pour tout le monde ; seul le dossier de mémoire diffère.
@@ -109,16 +109,6 @@ Nécessite Python 3.9 ou supérieur et la commande de l'entrée dans laquelle on
 
 Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** » (« configure l'exécution planifiée »), l'agent crée dans le cloud la tâche « `dreaming の手順で記憶整理をして` » (« range la mémoire avec la procédure de dreaming »), chaque jour à 3:00 ; elle fonctionne PC éteint. Rien n'est planifié sur votre PC. Si le dossier de mémoire n'est pas sur un disque cloud ou si votre application n'a pas d'exécutions planifiées dans le cloud, rien ne s'exécute automatiquement : demandez « 記憶整理をして » (« range la mémoire ») et cela s'exécute aussitôt. Détails dans [docs/scheduling.md](docs/scheduling.md).
 
-## Utiliser plusieurs PC (registre)
-
-![Schéma : plusieurs PC ajoutent dans la journée à leur propre registre, puis une seule machine les fusionne dans le journal des décisions et le carnet la nuit](docs/images/ledger.svg)
-
-Quand un dossier de mémoire situé dans un dossier synchronisé est utilisé depuis plusieurs PC, le même `decisions.md` ou carnet peut être écrit en même temps et des copies de conflit de synchronisation peuvent apparaître. Créer `ledger/` dans le dossier de mémoire active le « mode registre » : les écritures de la journée deviennent de simples ajouts au fichier propre à chaque appareil (`ledger/YYYY-MM/<nom de l'appareil>.md`) et ne touchent pas aux fichiers partagés. La nuit, **une seule machine** les fusionne dans le journal des décisions et le carnet (`scripts/ledger_fold.py`, fait par le rangement nocturne) ; l'exécution planifiée nocturne ne se configure donc que sur une machine. Les lignes pas encore fusionnées sont aussi lues par le résumé de début de session, l'index et le rattrapage.
-
-- La configuration initiale crée `ledger/` pour un nouveau dossier de mémoire. Pour un dossier existant : `python -X utf8 scripts/setup.py --vault <chemin> --ledger on` (cela ajoute seulement `ledger/` ; les fichiers existants ne sont pas touchés). Pour arrêter, cessez d'utiliser `ledger/` (son contenu n'est pas supprimé)
-- Le nom de l'appareil est `device` dans `~/.work-agent/config.json` (variable d'environnement `WORK_AGENT_DEVICE`). À défaut, le nom d'hôte
-- Un dossier de mémoire sans `ledger/` fonctionne comme avant
-
 ## Configuration
 
 - **Emplacement du dossier de mémoire et entrée** : `~/.work-agent/config.json` (l'emplacement peut être changé avec la variable d'environnement `WORK_AGENT_CONFIG` ; pour le seul dossier de mémoire, `WORK_AGENT_VAULT`). Créé lors de la configuration initiale. Modèle dans `examples/config.example.json`
@@ -128,7 +118,7 @@ Quand un dossier de mémoire situé dans un dossier synchronisé est utilisé de
 
 ## Contenu du dossier de mémoire
 
-![Schéma : organisation du dossier de mémoire, avec configuration, index, journal des décisions, notes de revue, carnet, registre, profil et archives](docs/images/memory-folder.svg)
+![Schéma : organisation du dossier de mémoire, avec configuration, index, journal des décisions, notes de revue, carnet, profil et archives](docs/images/memory-folder.svg)
 
 | Chemin | Contenu |
 |---|---|
@@ -138,7 +128,6 @@ Quand un dossier de mémoire situé dans un dossier synchronisé est utilisé de
 | `review-notes.md` | Notes de revue (contradictions, questions, propositions ; ce qui reste non résolu est demandé en conversation) |
 | `GOAL.md` | Objectifs |
 | `diary/` | Notes par jour (résumé et section « journal ») |
-| `ledger/` | (Facultatif) registre d'ajouts par appareil. Fusionné la nuit dans le journal des décisions et le carnet (voir plus haut « Utiliser plusieurs PC ») |
 | `profile/` | Ce qui concerne le travail de la personne (façon de travailler, préférences, personnes avec qui elle travaille) |
 | `work/` `research/` | Enseignements du travail et notes de recherche |
 | `archive/` | Ce qui est terminé (jamais supprimé). `merged-YYYY-MM-DD/` et `sync-conflicts-YYYY-MM-DD/` |
@@ -171,8 +160,6 @@ python3 -X utf8 scripts/vault_check.py
 ## Désinstaller
 
 ```
-# si vous avez enregistré le chargement automatique avec la 0.1.x, retirez-le d'abord (inutile à partir de la 0.2.0)
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<version>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 
