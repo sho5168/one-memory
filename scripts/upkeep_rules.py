@@ -31,11 +31,12 @@ SCHEDULES = [
         'id': 'memory-tidy',
         'plugins': (PWA, ONE),
         'name': '記憶整理',
-        'time': '月〜金 17:00',
+        'time': '月〜金 16:45',
         'request': 'dreaming の手順で記憶整理をして',
         'old': [
             {'kind': 'name', 'value': '夜間の整理', 'since': '0.29.0'},
             {'kind': 'request', 'value': 'dreaming の手順で夜間の整理をして', 'since': '0.29.0'},
+            {'kind': 'time', 'value': '月〜金 17:00', 'since': '0.81.0', 'note': '旧い既定。月〜金 16:45 へ'},
         ],
     },
     {
