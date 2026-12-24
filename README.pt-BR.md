@@ -157,6 +157,7 @@ Há um exemplo em [examples/sample-vault](examples/sample-vault/README.md) (como
 - **Não se escrevem informações da empresa**: linhas com palavras proibidas não são escritas (a ferramenta de acréscimo as barra)
 - **Uma falha não interrompe a conversa**: o carregamento automático termina em silêncio diante de qualquer falha
 - **Nenhum dado pessoal nem chave no repositório**
+- **Na pasta de memória só entram registros e documentos**: nada de código (scripts ou programas). As skills que você criar também não ficam nela, e sim no local de skills do seu PC
 
 ## Verificação (doctor)
 

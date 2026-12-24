@@ -157,6 +157,7 @@ Un exemple se trouve dans [examples/sample-vault](examples/sample-vault/README.m
 - **Aucune information d'entreprise n'est écrite** : les lignes contenant des mots interdits ne sont pas écrites (l'outil d'ajout les bloque)
 - **Un échec n'arrête jamais la conversation** : le chargement automatique se termine en silence quel que soit l'échec
 - **Aucune donnée personnelle ni clé dans le dépôt**
+- **Le dossier mémoire ne contient que des notes et des documents** : pas de code (scripts ou programmes). Vos propres skills n'y vont pas non plus, mais dans l'emplacement des skills de votre PC
 
 ## Vérification (doctor)
 

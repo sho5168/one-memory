@@ -172,6 +172,7 @@ A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how pre
 - **A failure never stops the conversation**: automatic loading ends silently on any failure
 - **Keep the memory folder where others cannot write**: `settings.md` in the memory folder decides which irreversible actions skip confirmation, so a folder that others can edit lets them steer what runs
 - **No personal data or keys in the repository**
+- **Only records and documents go in the memory folder**: no code (scripts or programs). Skills you create also stay out of it, in your PC's skill location
 
 ## Check (doctor)
 

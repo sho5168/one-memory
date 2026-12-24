@@ -157,6 +157,7 @@ Có bản mẫu tại [examples/sample-vault](examples/sample-vault/README.md) (
 - **Không ghi thông tin công ty**: dòng có từ cấm không được ghi (công cụ ghi thêm sẽ chặn)
 - **Lỗi không làm dừng cuộc trò chuyện**: việc nạp tự động kết thúc lặng lẽ dù gặp lỗi gì
 - **Không đưa thông tin cá nhân và khóa vào kho mã**
+- **Thư mục bộ nhớ chỉ chứa ghi chép và tài liệu**: không đặt mã (script, chương trình). Skill tự tạo cũng không để ở đó mà để ở nơi chứa skill của máy
 
 ## Kiểm tra (doctor)
 
