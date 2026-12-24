@@ -512,7 +512,7 @@ class DocsMatchCode(unittest.TestCase):
 
     def test_spec_lists_every_extension_name(self):
         import memory_hooks
-        spec = read(ROOT / 'SPEC.md')
+        spec = read(ROOT / 'docs' / 'architecture.md')
         guide = read(ROOT / 'docs' / 'extension.md')
         for name in ('NAMES', 'FOLDER_KEYS', 'ROOT_FILE_KEYS', 'KEY_HEADINGS', 'context_sections', 'doctor_items', 'add_arguments',
                      'prepare_setup', 'starter_folders', 'starter_text', 'VAULT_FOLDER_NAME'):
