@@ -157,6 +157,7 @@ Ein Beispiel liegt in [examples/sample-vault](examples/sample-vault/README.md) (
 - **Keine Firmeninformationen**: Zeilen mit verbotenen Wörtern werden nicht geschrieben (das Anhänge-Werkzeug stoppt sie)
 - **Ein Fehler stoppt das Gespräch nie**: Das automatische Laden endet bei jedem Fehler stillschweigend
 - **Keine persönlichen Daten und keine Schlüssel im Repository**
+- **Im Gedächtnisordner liegen nur Aufzeichnungen und Dokumente**: kein Code (Skripte oder Programme). Auch selbst erstellte Skills gehören nicht hinein, sondern an den Skill-Speicherort Ihres PCs
 
 ## Prüfung (doctor)
 

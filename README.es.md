@@ -157,6 +157,7 @@ Hay un ejemplo en [examples/sample-vault](examples/sample-vault/README.md) (cóm
 - **No se escribe información de la empresa**: las líneas con palabras prohibidas no se escriben (lo impide la herramienta de adición)
 - **Un fallo no detiene la conversación**: la carga automática termina en silencio ante cualquier fallo
 - **Nada de datos personales ni claves en el repositorio**
+- **En la carpeta de memoria solo hay registros y documentos**: nada de código (scripts o programas). Las skills que crees tampoco van ahí, sino en la ubicación de skills de tu PC
 
 ## Comprobación (doctor)
 

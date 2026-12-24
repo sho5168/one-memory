@@ -157,6 +157,7 @@ Contohnya ada di [examples/sample-vault](examples/sample-vault/README.md) (bagai
 - **Informasi perusahaan tidak ditulis**: baris dengan kata terlarang tidak ditulis (alat penambah menghentikannya)
 - **Kegagalan tidak menghentikan percakapan**: pemuatan otomatis berakhir diam-diam apa pun kegagalannya
 - **Tidak ada data pribadi dan kunci di repositori**
+- **Folder memori hanya berisi catatan dan dokumen**: tanpa kode (skrip atau program). Skill buatan sendiri juga tidak disimpan di sana, melainkan di lokasi skill pada PC Anda
 
 ## Pemeriksaan (doctor)
 
