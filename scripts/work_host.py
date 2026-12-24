@@ -3,10 +3,10 @@
 host は work_config.host()（環境変数 WORK_AGENT_HOST／設定の "host"。claude-code / antigravity / codex / cursor）。
 入口ごとの違いをこの層に閉じ込める。呼び出し側（diary_backfill.py・doctor.py）は入口の違いを意識しない。
 
-- 会話の記録の読み取り: その日に始まった応答回（activity_turns。作業フォルダ cwd も付く）。読めるのは claude-code だけ。他の入口は HostError（理由つき）
+- 会話の記録の読み取り: その日に始まった応答回（activity_turns。作業フォルダ cwd も付く）。読めるのは claude-code と codex。他の入口は HostError（理由つき）
 - このプラグインの入っていそうな場所（plugin_dirs）: doctor や案内が使う
 
-会話ログ: ~/.claude/projects/<プロジェクト>/*.jsonl（JSON Lines）を読む。環境変数 CLAUDE_CONFIG_DIR があればそこを使う。
+会話ログ: ~/.claude/projects/<プロジェクト>/*.jsonl と、~/.codex の sessions/・archived_sessions/（JSON Lines）を読む。環境変数 CLAUDE_CONFIG_DIR・CODEX_HOME があればそこを使う。
   形式は公開仕様ではなく推測を含む。読めない形（時刻や種別が1件も読み取れない等）に当たったときは、
   理由つきの HostError で止まる。一部の行だけ読めないときは読み飛ばし、notes に件数を返す。
 """
@@ -178,13 +178,115 @@ def _claude_parse(path):
     return turns, bad, valid
 
 
-def _claude_turns(base, since):
-    """since 以降に更新された会話ログの全応答回と、読み取りの注記。形式が読めなければ HostError。"""
-    files = _claude_files(base, since)
+def _activity(found, source, since, until):
+    turns = []
+    for turn in found:
+        pending = turn['status'] == 'inprogress'
+        if turn['started_at'] >= until or (not pending and turn['end'] < since):
+            continue
+        turns.append(dict(thread_id=turn['thread_id'], turn_id=turn['turn_id'], started_at=turn['started_at'],
+                          completed_at=None if pending else turn['end'],
+                          duration_ms=None if pending else int(round((turn['end'] - turn['started_at']) * 1000)),
+                          status=turn['status'], source=source, title=turn['title'], cwd=turn.get('cwd'),
+                          user_text=turn['user_text'][:500], user_text_full=turn['user_text'], assistant_text=turn['assistant_text'][:500]))
+    turns.sort(key=lambda t: (t['started_at'], t['turn_id']))
+    return turns
+
+
+# ---- 会話の記録（Codex） ---------------------------------------------------------
+
+IDE_REQUEST = '## My request for Codex:'   # IDE の拡張が依頼の前に足す文脈の、区切りの行
+
+
+def codex_home():
+    return Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
+
+
+def _codex_parse(path):
+    """Codex の会話ログ1つから応答回の一覧を作る。戻り値は (turns, 読めなかった行数, 種別を読めた行数)。
+    形式は公開仕様ではなく推測を含む。利用者の依頼は event_msg の user_message、返事は agent_message。子エージェントの会話は数えない。"""
+    turns, current, bad, valid, title = [], None, 0, 0, ''
+    thread_id, cwd = path.stem, None
+    try:
+        modified = path.stat().st_mtime
+    except OSError:
+        modified = 0
+    with path.open(encoding='utf-8', errors='replace') as stream:
+        for line in stream:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                bad += 1
+                continue
+            payload = entry.get('payload') if isinstance(entry, dict) else None
+            if not isinstance(payload, dict):
+                continue
+            kind = payload.get('type') if entry.get('type') in ('event_msg', 'response_item') else entry.get('type')
+            if entry.get('type') == 'session_meta':
+                valid += 1
+                if isinstance(payload.get('source'), dict) and 'subagent' in payload['source']:
+                    return [], bad, valid
+                thread_id = str(payload.get('id') or thread_id)
+                cwd = payload.get('cwd') or cwd
+                continue
+            if entry.get('type') == 'turn_context':
+                cwd = payload.get('cwd') or cwd
+                continue
+            stamp = _timestamp(entry.get('timestamp'))
+            if stamp is None or not isinstance(kind, str):
+                continue
+            valid += 1
+            text = payload.get('message') if isinstance(payload.get('message'), str) else ''
+            if kind == 'user_message':
+                text = text.split(IDE_REQUEST, 1)[-1].strip()
+                if text:
+                    title = title or text[:160]
+                    current = dict(thread_id=thread_id, turn_id='%s-%d' % (thread_id, len(turns)), started_at=stamp, end=stamp, cwd=cwd,
+                                   user_text=text, assistant_text='', interrupted=False, answered=False)
+                    turns.append(current)
+                continue
+            if current is None:
+                continue
+            current['end'] = max(current['end'], stamp)
+            if kind == 'agent_message' and text.strip():
+                current['assistant_text'] = text.strip()
+                current['answered'] = True
+            elif kind == 'turn_aborted':
+                current['interrupted'] = True
+    for turn in turns:
+        turn['title'] = title
+    if turns and time.time() - modified < IN_PROGRESS_SECONDS and not turns[-1]['answered'] and not turns[-1]['interrupted']:
+        turns[-1]['status'] = 'inprogress'
+    for turn in turns:
+        turn.setdefault('status', 'interrupted' if turn['interrupted'] else 'completed' if turn['answered'] else 'failed')
+    return turns, bad, valid
+
+
+def _codex_files(base, since):
+    """sessions/（いまの会話）と archived_sessions/（片づけた会話）の、since 以降に更新されたログ。"""
+    base = Path(base)
+    if not (base / 'sessions').is_dir():
+        raise HostError('Codex の会話ログの場所が見つかりません: %s（CODEX_HOME を確認してください）' % (base / 'sessions'))
+    files = []
+    for folder in ('sessions', 'archived_sessions'):
+        for path in (base / folder).glob('**/*.jsonl'):
+            try:
+                if path.stat().st_mtime >= since:
+                    files.append(path)
+            except OSError:
+                continue
+    return sorted(files)
+
+
+def _read_turns(files, parse, label):
+    """会話ログの全応答回と、読み取りの注記。どれも読めなければ HostError。"""
     turns, notes, unreadable, bad_lines = [], [], [], 0
     for path in files:
         try:
-            found, bad, valid = _claude_parse(path)
+            found, bad, valid = parse(path)
         except OSError as error:
             unreadable.append('%s（%s）' % (path.name, type(error).__name__))
             continue
@@ -194,27 +296,11 @@ def _claude_turns(base, since):
         bad_lines += bad
         turns.extend(found)
     if files and len(unreadable) == len(files):
-        raise HostError('Claude Code の会話ログの形式を読み取れません（形式が変わった可能性）: ' + '、'.join(unreadable[:3]))
+        raise HostError('%s の会話ログの形式を読み取れません（形式が変わった可能性）: ' % label + '、'.join(unreadable[:3]))
     if unreadable:
         notes.append('読み取れない会話ログを %d 件読み飛ばしました: %s' % (len(unreadable), '、'.join(unreadable[:3])))
     if bad_lines:
         notes.append('JSON として読めない行を %d 行読み飛ばしました' % bad_lines)
-    return turns, notes
-
-
-def _claude_activity(base, since, until):
-    found, notes = _claude_turns(base, since)
-    turns = []
-    for turn in found:
-        pending = turn['status'] == 'inprogress'
-        if turn['started_at'] >= until or (not pending and turn['end'] < since):
-            continue
-        turns.append(dict(thread_id=turn['thread_id'], turn_id=turn['turn_id'], started_at=turn['started_at'],
-                          completed_at=None if pending else turn['end'],
-                          duration_ms=None if pending else int(round((turn['end'] - turn['started_at']) * 1000)),
-                          status=turn['status'], source='claude-code', title=turn['title'], cwd=turn.get('cwd'),
-                          user_text=turn['user_text'][:500], user_text_full=turn['user_text'], assistant_text=turn['assistant_text'][:500]))
-    turns.sort(key=lambda t: (t['started_at'], t['turn_id']))
     return turns, notes
 
 
@@ -223,6 +309,11 @@ def _claude_activity(base, since, until):
 def activity_turns(since, until, home_dir=None, host=None):
     """日記の拾い直しの元になる応答回（since 以降に終わった・まだ終わっていない・until より前に始まった）と注記。"""
     host = _check(host)
-    if host != 'claude-code':
+    if host == 'claude-code':
+        files, parse, label = _claude_files(home_dir or home(host), since), _claude_parse, 'Claude Code'
+    elif host == 'codex':
+        files, parse, label = _codex_files(home_dir or codex_home(), since), _codex_parse, 'Codex'
+    else:
         raise HostError('この入口の会話ログはまだ読めません。会話中の書き込みが基本です')
-    return _claude_activity(home_dir or home(host), since, until)
+    turns, notes = _read_turns(files, parse, label)
+    return _activity(turns, host, since, until), notes
