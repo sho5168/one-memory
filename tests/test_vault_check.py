@@ -68,6 +68,17 @@ class VaultCheck(unittest.TestCase):
     def test_root_extra_ignores_known_and_hidden(self):
         self.assertEqual(self.report()['root_extra'], ['stray.md'])
 
+    def test_naming_flags_only_names_against_the_rules(self):
+        write(self.root / 'research' / 'market-research.md', 'x\n')
+        write(self.root / 'research' / '市場調査.md', 'x\n')
+        write(self.root / 'research' / 'plan-v2.md', 'x\n')
+        write(self.root / 'research' / '見積書.pdf.md', 'x\n')
+        write(self.root / 'work' / 'projects' / '社内ポータル' / 'context.md', 'x\n')
+        write(self.root / 'work' / 'meetings' / '2026-11-01-定例.md', 'x\n')
+        report = self.report()
+        self.assertEqual(report['naming'], ['profile/likes (1).md', 'research/plan-v2.md', 'research/市場調査.md'])
+        self.assertEqual(report['summary']['naming'], 3)
+
     def test_readme_missing_skips_inside_archive(self):
         missing = self.report()['readme_missing']
         self.assertIn('noreadme/', missing)
