@@ -7,6 +7,7 @@
 
 出力の項目:
 - root_extra: 直下にある、起点ファイル（目次・決定ログ・確認メモ・目標・設定ファイル。外側のプラグインが足したものも）と README.md 以外のファイル
+- naming: 名前の決まり（英語の小文字・数字・ハイフン。版や状態を入れない）に合わないフォルダと .md（最大 NAMING_LIMIT 件）。固有名詞の置き場（案件・人・資格の中）、日記・会議・台帳・アーカイブ・要約カード、設定ファイルに書いたフォルダは見ない。知らせるだけで、改名はしない
 - readme_missing: README.md の無いフォルダ（アーカイブの中の下のフォルダは見ない）
 - readme_mismatch: README の表の先頭の列に書かれたパスが実在しない（listed_missing）／実物が README のどこにも書かれていない（unlisted）
 - oversized: 行数が --max-lines（既定300）を超える .md
@@ -59,6 +60,11 @@ MONTH_DIR = re.compile(r'^\d{4}-\d{2}$')
 COPY_SUFFIX = re.compile(r'(?:\s*\(\d+\)|\s*[-_ ]?copy(?:\s*\d+)?|\s*のコピー(?:\s*\(?\d+\)?)?|\s*-\s*コピー)\s*$', re.I)
 FRONTMATTER_LIMIT = 100
 CARDS_LIMIT = 100
+NAMING_LIMIT = 100
+GOOD_NAME = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
+VERSION_MARK = re.compile(r'(^|-)(v\d+|final|copy|new|old|latest)($|-)')
+PROPER_PARENTS = frozenset(['projects', 'people', 'exams', 'meetings', 'lessons'])   # この下の名前は、利用者の固有名詞や決まった形
+FIXED_NAMES = frozenset(['README.md', 'GOAL.md', 'Lessons'])
 COPY_PREFIX = re.compile(r'^(?:copy of |コピー\s*[~～]\s*)', re.I)
 
 
@@ -147,6 +153,29 @@ def check_readme(root, rel):
     unlisted = [p.name + ('/' if p.is_dir() else '') for p in entries(folder)
                 if p.name != 'README.md' and p.name not in text and not (patterns and (DATED_FILE.match(p.name) or MONTH_DIR.match(p.name)))]
     return missing, unlisted
+
+
+def find_naming(root, names, folders):
+    """名前の決まりに合わないフォルダ・.md のパス。"""
+    skipped = [names['archive'], names['ledger'], names['diary']]
+    text, _, _ = vault_tools.read_doc(root / vault_names.SETTINGS_NAMES[0]) if (root / vault_names.SETTINGS_NAMES[0]).is_file() else ('', None, None)
+    found = []
+    for rel in [Path('.')] + folders:
+        if any(_within(rel, name) for name in skipped) or any(part.lower() in PROPER_PARENTS for part in rel.parts):
+            continue
+        for child in entries(root / rel):
+            path = (rel / child.name).as_posix()
+            is_dir = child.is_dir()
+            if child.name in FIXED_NAMES or any(_within(rel / child.name, name) for name in skipped):
+                continue
+            if is_dir and path + '/' in text:
+                continue
+            if not is_dir and (rel == Path('.') or child.suffix.lower() != '.md' or Path(child.stem).suffix):
+                continue
+            stem = child.name if is_dir else child.stem
+            if not GOOD_NAME.match(stem) or VERSION_MARK.search(stem):
+                found.append(path + ('/' if is_dir else ''))
+    return sorted(found)
 
 
 def copy_key(name, siblings=None):
@@ -299,6 +328,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     report['root_extra'] = [p.name for p in entries(root) if p.is_file() and p.name not in root_files and p.name not in conflict_names]
 
     all_dirs, readme_dirs = walk_dirs(root, names['archive'], names['ledger'], Path(names['decisions'].replace('\\', '/')).with_suffix(''))
+    naming = find_naming(root, names, [rel for rel in all_dirs if rel != Path(names['decisions'].replace('\\', '/')).with_suffix('')])
     report['readme_missing'] = [rel.as_posix() + '/' for rel in readme_dirs if not (root / rel / 'README.md').is_file()]
     mismatch = []
     for rel in [Path('.')] + readme_dirs:
@@ -332,10 +362,13 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
         m = lambda text: vault_settings.mask(text, banned_names)
         report['conflict_copies'] = [dict(c, path=m(c['path']), original=m(c['original'])) for c in report['conflict_copies']]
         report['root_extra'] = [m(n) for n in report['root_extra']]
+        naming = [m(n) for n in naming]
         oversized = [dict(o, path=m(o['path'])) for o in oversized]
         report['oversized'] = oversized
         report['duplicates'] = [dict(g, folder=m(g['folder']), newest=m(g['newest']),
                                      files=[dict(f, name=m(f['name'])) for f in g['files']]) for g in report['duplicates']]
+
+    report['naming'] = naming[:NAMING_LIMIT]
 
     no_field, due, decisions_exists = [], 0, False
     path = vault_names.safe_inside(root, names['decisions'])   # 記憶フォルダの外を指すリンクは読まない
@@ -440,6 +473,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     report['summary'] = {
         'root_extra': len(report['root_extra']),
         'conflict_copies': len(report['conflict_copies']),
+        'naming': len(naming),
         'readme_missing': len(report['readme_missing']),
         'readme_mismatch': len(mismatch),
         'oversized': len(oversized),
