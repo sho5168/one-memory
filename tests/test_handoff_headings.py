@@ -14,5 +14,14 @@ class HandoffHeadingsTest(unittest.TestCase):
                 self.assertIn('- ' + heading + '：', text, relative + ' ' + heading)
 
 
+    def test_both_copies_point_to_naming_rules(self):
+        for relative in ('skills/memory-conventions/SKILL.md', 'skills/dreaming/references/memory-conventions.md'):
+            path = ROOT / relative
+            text = path.read_text(encoding='utf-8')
+            link = text.split('[置き場所・名前・作り方の決まり](')[1].split(')')[0]
+            self.assertTrue((path.parent / link).is_file(), relative)
+            self.assertNotIn('どれにも合わないときだけ新しいサブフォルダ', text, relative)
+
+
 if __name__ == '__main__':
     unittest.main()
