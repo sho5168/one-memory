@@ -30,7 +30,7 @@ La carpeta de memoria es una carpeta normal con archivos Markdown. No hace falta
 
 | Skill | Función |
 |---|---|
-| `setup` | Configuración inicial. El usuario elige la ubicación de la carpeta de memoria y se crean el archivo de configuración y la estructura inicial. También configura la ejecución programada de la puesta en orden nocturna (opcional). (La carga al inicio de la conversación la hace el hook del plugin) |
+| `setup` | Configuración inicial. El usuario elige la ubicación de la carpeta de memoria (se recomienda la nube) y se crean el archivo de configuración y la estructura inicial. También configura la ejecución programada de la puesta en orden nocturna (opcional). (La carga al inicio de la conversación la hace el hook del plugin) |
 | `memory-core` | La base de leer y escribir. El compromiso para que las entradas sin carga automática lean la memoria al comenzar la conversación. Tratamiento de acciones irreversibles, textos externos, información de la empresa y secretos |
 | `memory-conventions` | La única norma sobre dónde y cómo escribir y en qué orden leer |
 | `memory-index` | Crea y actualiza el índice de la carpeta de memoria |
@@ -107,7 +107,7 @@ Requiere Python 3.9 o superior y el comando de la entrada en la que se instala. 
 
 ## Ejecutar la puesta en orden nocturna automáticamente
 
-El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**» («configura la ejecución programada»), el agente crea, en la ejecución programada de la aplicación de escritorio que estés usando (Claude, Codex o Antigravity), la tarea «`dreaming の手順で夜間の整理をして`» («haz la puesta en orden nocturna con el procedimiento de dreaming») de lunes a viernes a las 16:45. Hay que dejar la aplicación abierta y el PC activo. Más detalles en [docs/scheduling.md](docs/scheduling.md). En los CLI y en Cursor, basta con pedir «記憶を整理して» («ordena la memoria») y se ejecuta en el momento.
+El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**» («configura la ejecución programada»), el agente crea la tarea «`dreaming の手順で記憶整理をして`» («ordena la memoria con el procedimiento de dreaming»). Si la carpeta de memoria está en una unidad en la nube y tu aplicación tiene ejecuciones programadas en la nube, se usan primero (cada día a las 3:00; funciona con el PC apagado). Si no, se crea en la aplicación de escritorio que uses (Claude, Codex o Antigravity), de lunes a viernes a las 16:45, con la aplicación abierta y el PC activo. Más detalles en [docs/scheduling.md](docs/scheduling.md). En los CLI y en Cursor, basta con pedir «記憶を整理して» («ordena la memoria») y se ejecuta en el momento.
 
 ## Usarlo en varios PC (libro mayor)
 

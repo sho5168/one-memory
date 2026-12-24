@@ -30,7 +30,7 @@ The memory folder is an ordinary folder of Markdown files. No special app is nee
 
 | Skill | Role |
 |---|---|
-| `setup` | First-time setup. You choose the memory folder, and it creates the settings file and the starting structure. It also sets up the nightly pass as a scheduled run (optional). (Loading at the start of a conversation is done by the plugin's hook.) |
+| `setup` | First-time setup. You choose the memory folder (cloud storage recommended), and it creates the settings file and the starting structure. It also sets up the nightly pass as a scheduled run (optional). (Loading at the start of a conversation is done by the plugin's hook.) |
 | `memory-core` | The foundation for reading and writing: the promise that entrances without automatic loading read memory at the start of a conversation. Handling of irreversible actions, outside text, company information and secrets |
 | `memory-conventions` | The single set of rules for where to write, how to write, and in what order to read |
 | `memory-index` | Builds and updates the memory folder's index |
@@ -121,7 +121,7 @@ The basic way is to install it as a plugin in Claude Code or Codex. If you also 
 
 ## Running the nightly pass automatically
 
-The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a scheduled run (on weekdays, Monday to Friday, at 16:45) of "`dreaming の手順で夜間の整理をして`" ("do the nightly pass following the dreaming procedure") in the desktop app you are using now (Claude, Codex or Antigravity). The app must stay open and the PC must be awake. For details, see [docs/scheduling.md](docs/scheduling.md). In the CLIs and Cursor, just ask "記憶を整理して" ("tidy my memory") and it runs on the spot.
+The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a scheduled run of "`dreaming の手順で記憶整理をして`" ("tidy the memory following the dreaming procedure"). If the memory folder is on a cloud drive and your app has cloud scheduled runs, those come first (every day at 3:00; it runs with the PC closed). Otherwise it is created in the desktop app you are using (Claude, Codex or Antigravity), Monday to Friday at 16:45; the app must stay open and the PC awake. For details, see [docs/scheduling.md](docs/scheduling.md). In the CLIs and Cursor, just ask "記憶を整理して" ("tidy my memory") and it runs on the spot.
 
 ## Using several PCs (ledger)
 

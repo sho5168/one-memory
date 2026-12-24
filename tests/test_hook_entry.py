@@ -290,8 +290,8 @@ class Components(Base):
         self.assertEqual(hook.registered('session-start', 'codex'), ['conductor', 'memory_boot', 'upkeep', 'recall_index'])
         self.assertEqual(hook.registered('session-start', 'cursor'), ['memory_boot', 'upkeep', 'recall_index'])
         self.assertEqual(hook.registered('session-start', 'antigravity'), ['memory_boot', 'upkeep', 'recall_index'])
-        self.assertEqual(hook.registered('prompt', 'claude-code'), ['memory_recall'])
-        self.assertEqual(hook.registered('prompt', 'codex'), ['memory_recall'])
+        self.assertEqual(hook.registered('prompt', 'claude-code'), ['memory_recall', 'backfill'])
+        self.assertEqual(hook.registered('prompt', 'codex'), ['memory_recall', 'backfill'])
         self.assertEqual(hook.registered('session-end', 'claude-code'), [])
         self.assertEqual(hook.registered('session-end', 'codex'), [])
         self.assertEqual(hook.registered('stop', 'codex'), [])
@@ -423,7 +423,7 @@ class ExtensionComponents(Base):
             raise RuntimeError('x')
         p1, p2 = self.with_ext(hook_components=broken)
         with p1, p2:
-            self.assertEqual(hook.registered('prompt', 'codex'), ['memory_recall'])
+            self.assertEqual(hook.registered('prompt', 'codex'), ['memory_recall', 'backfill'])
         p1, p2 = self.with_ext(hook_components=lambda e, h: [lambda ctx: 1 / 0, lambda ctx: 'OK'])
         with p1, p2, mock.patch.object(memory_recall, 'recall_text', return_value=''):
             self.assertEqual(hook.collect('prompt', 'codex', 'claude', {'prompt': 'x'}), ['OK'])

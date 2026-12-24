@@ -30,7 +30,7 @@ A pasta de memória é uma pasta comum com arquivos Markdown. Não é preciso ne
 
 | Skill | Função |
 |---|---|
-| `setup` | Configuração inicial. O usuário escolhe o local da pasta de memória e são criados o arquivo de configuração e a estrutura inicial. Também configura a execução agendada da arrumação noturna (opcional). (O carregamento no início da conversa é feito pelo hook do plugin) |
+| `setup` | Configuração inicial. O usuário escolhe o local da pasta de memória (nuvem recomendada) e são criados o arquivo de configuração e a estrutura inicial. Também configura a execução agendada da arrumação noturna (opcional). (O carregamento no início da conversa é feito pelo hook do plugin) |
 | `memory-core` | A base de ler e escrever. O compromisso para que as entradas sem carregamento automático leiam a memória no início da conversa. Tratamento de ações irreversíveis, textos externos, informações da empresa e segredos |
 | `memory-conventions` | A regra única sobre onde e como escrever e em que ordem ler |
 | `memory-index` | Cria e atualiza o índice da pasta de memória |
@@ -107,7 +107,7 @@ Requer Python 3.9 ou superior e o comando da entrada em que se instala. Com `--h
 
 ## Executar a arrumação noturna automaticamente
 
-O plugin não tem relógio próprio. Se você disser "**定期実行を設定して**" ("configure a execução agendada"), o agente cria, na execução agendada do aplicativo de desktop que você está usando (Claude, Codex ou Antigravity), a tarefa "`dreaming の手順で夜間の整理をして`" ("faça a arrumação noturna pelo procedimento do dreaming") de segunda a sexta às 16:45. O aplicativo precisa ficar aberto e o PC acordado. Mais detalhes em [docs/scheduling.md](docs/scheduling.md). Nos CLIs e no Cursor, basta pedir "記憶を整理して" ("arrume a memória") e ele executa na hora.
+O plugin não tem relógio próprio. Se você disser "**定期実行を設定して**" ("configure a execução agendada"), o agente cria a tarefa "`dreaming の手順で記憶整理をして`" ("arrume a memória pelo procedimento do dreaming"). Se a pasta de memória está numa unidade na nuvem e o seu app tem execuções agendadas na nuvem, elas vêm primeiro (todo dia às 3:00; roda com o PC desligado). Senão, ela é criada no aplicativo de desktop em uso (Claude, Codex ou Antigravity), de segunda a sexta às 16:45; o aplicativo precisa ficar aberto e o PC acordado. Mais detalhes em [docs/scheduling.md](docs/scheduling.md). Nos CLIs e no Cursor, basta pedir "記憶を整理して" ("arrume a memória") e ele executa na hora.
 
 ## Usar em vários PCs (livro-razão)
 

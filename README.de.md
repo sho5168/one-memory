@@ -30,7 +30,7 @@ Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist 
 
 | Skill | Aufgabe |
 |---|---|
-| `setup` | Ersteinrichtung. Der Benutzer wählt den Ort des Gedächtnisordners; Einstellungsdatei und Anfangsstruktur werden angelegt. Richtet auch die zeitgesteuerte Ausführung der nächtlichen Aufräumarbeit ein (optional). (Das automatische Laden zu Gesprächsbeginn übernimmt der Hook des Plugins) |
+| `setup` | Ersteinrichtung. Der Benutzer wählt den Ort des Gedächtnisordners (Cloud empfohlen); Einstellungsdatei und Anfangsstruktur werden angelegt. Richtet auch die zeitgesteuerte Ausführung der nächtlichen Aufräumarbeit ein (optional). (Das automatische Laden zu Gesprächsbeginn übernimmt der Hook des Plugins) |
 | `memory-core` | Das Fundament für Lesen und Schreiben. Die Zusage, dass Zugänge ohne automatisches Laden das Gedächtnis zu Gesprächsbeginn lesen. Umgang mit unumkehrbaren Aktionen, Fremdtexten, Firmeninformationen und Geheimnissen |
 | `memory-conventions` | Die einzige Regel dafür, wo und wie geschrieben und in welcher Reihenfolge gelesen wird |
 | `memory-index` | Erstellt und aktualisiert das Inhaltsverzeichnis des Gedächtnisordners |
@@ -107,7 +107,7 @@ Voraussetzung sind Python 3.9 oder neuer und der Befehl des Zugangs, in den inst
 
 ## Die nächtliche Aufräumarbeit automatisch ausführen
 
-Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“ („richte die zeitgesteuerte Ausführung ein“), und der Agent legt in der zeitgesteuerten Ausführung der Desktop-App, die Sie gerade nutzen (Claude, Codex oder Antigravity), die Aufgabe „`dreaming の手順で夜間の整理をして`“ („führe die nächtliche Aufräumarbeit nach dem Dreaming-Verfahren durch“) an, werktags (Montag bis Freitag) um 16:45 Uhr. Die App muss geöffnet und der PC wach bleiben. Einzelheiten in [docs/scheduling.md](docs/scheduling.md). In den CLIs und in Cursor genügt die Bitte „記憶を整理して“ („räume das Gedächtnis auf“), und es läuft sofort.
+Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“ („richte die zeitgesteuerte Ausführung ein“), und der Agent legt die Aufgabe „`dreaming の手順で記憶整理をして`“ („räume das Gedächtnis nach dem Dreaming-Verfahren auf“) an. Liegt der Gedächtnisordner in einem Cloud-Laufwerk und bietet Ihre App zeitgesteuerte Läufe in der Cloud, werden diese zuerst genutzt (täglich um 3:00; läuft auch bei ausgeschaltetem PC). Sonst wird sie in der genutzten Desktop-App (Claude, Codex oder Antigravity) angelegt, Montag bis Freitag um 16:45; dann muss die App geöffnet und der PC wach bleiben. Einzelheiten in [docs/scheduling.md](docs/scheduling.md). In den CLIs und in Cursor genügt die Bitte „記憶を整理して“ („räume das Gedächtnis auf“), und es läuft sofort.
 
 ## Mehrere PCs nutzen (Hauptbuch)
 

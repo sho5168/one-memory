@@ -30,7 +30,7 @@ Le dossier de mémoire est un simple dossier contenant des fichiers Markdown. Au
 
 | Skill | Rôle |
 |---|---|
-| `setup` | Configuration initiale. L'utilisateur choisit l'emplacement du dossier de mémoire, et le fichier de configuration ainsi que la structure de départ sont créés. Elle configure aussi l'exécution planifiée du rangement nocturne (facultatif). (Le chargement au début de la conversation est assuré par le hook du plugin) |
+| `setup` | Configuration initiale. L'utilisateur choisit l'emplacement du dossier de mémoire (le cloud est recommandé), et le fichier de configuration ainsi que la structure de départ sont créés. Elle configure aussi l'exécution planifiée du rangement nocturne (facultatif). (Le chargement au début de la conversation est assuré par le hook du plugin) |
 | `memory-core` | Le socle de la lecture et de l'écriture. L'engagement pour que les entrées sans chargement automatique lisent la mémoire au début de la conversation. Traitement des actions irréversibles, des textes externes, des informations de l'entreprise et des secrets |
 | `memory-conventions` | La règle unique sur où écrire, comment écrire et dans quel ordre lire |
 | `memory-index` | Crée et met à jour l'index du dossier de mémoire |
@@ -107,7 +107,7 @@ Nécessite Python 3.9 ou supérieur et la commande de l'entrée dans laquelle on
 
 ## Lancer le rangement nocturne automatiquement
 
-Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** » (« configure l'exécution planifiée »), l'agent crée, dans l'exécution planifiée de l'application de bureau que vous utilisez (Claude, Codex ou Antigravity), la tâche « `dreaming の手順で夜間の整理をして` » (« fais le rangement nocturne avec la procédure de dreaming ») du lundi au vendredi à 16:45. L'application doit rester ouverte et le PC éveillé. Détails dans [docs/scheduling.md](docs/scheduling.md). Dans les CLI et Cursor, il suffit de demander « 記憶を整理して » (« range la mémoire ») et cela s'exécute aussitôt.
+Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** » (« configure l'exécution planifiée »), l'agent crée la tâche « `dreaming の手順で記憶整理をして` » (« range la mémoire avec la procédure de dreaming »). Si le dossier de mémoire est sur un disque cloud et que votre application propose des exécutions planifiées dans le cloud, celles-ci passent en premier (chaque jour à 3:00 ; fonctionne PC éteint). Sinon, elle est créée dans l'application de bureau que vous utilisez (Claude, Codex ou Antigravity), du lundi au vendredi à 16:45 ; l'application doit alors rester ouverte et le PC éveillé. Détails dans [docs/scheduling.md](docs/scheduling.md). Dans les CLI et Cursor, il suffit de demander « 記憶を整理して » (« range la mémoire ») et cela s'exécute aussitôt.
 
 ## Utiliser plusieurs PC (registre)
 

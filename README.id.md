@@ -30,7 +30,7 @@ Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu apl
 
 | Skill | Peran |
 |---|---|
-| `setup` | Pengaturan awal. Pengguna memilih lokasi folder memori, lalu berkas pengaturan dan struktur awal dibuat. Juga mengatur eksekusi terjadwal untuk perapian malam hari (opsional). (Pemuatan di awal percakapan dilakukan oleh hook plugin) |
+| `setup` | Pengaturan awal. Pengguna memilih lokasi folder memori (disarankan di cloud), lalu berkas pengaturan dan struktur awal dibuat. Juga mengatur eksekusi terjadwal untuk perapian malam hari (opsional). (Pemuatan di awal percakapan dilakukan oleh hook plugin) |
 | `memory-core` | Dasar membaca dan menulis. Janji agar pintu masuk tanpa pemuatan otomatis membaca memori di awal percakapan. Penanganan tindakan yang tidak bisa dibatalkan, teks dari luar, informasi perusahaan, dan rahasia |
 | `memory-conventions` | Satu-satunya aturan tentang menulis di mana, menulis bagaimana, dan membaca dalam urutan apa |
 | `memory-index` | Membuat dan memperbarui daftar isi folder memori |
@@ -107,7 +107,7 @@ Prasyaratnya Python 3.9 atau lebih baru dan perintah dari pintu masuk tempat mem
 
 ## Menjalankan perapian malam hari secara otomatis
 
-Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して**" ("atur eksekusi terjadwal"), agen akan membuat, pada eksekusi terjadwal aplikasi desktop yang sedang Anda pakai (Claude, Codex, atau Antigravity), tugas "`dreaming の手順で夜間の整理をして`" ("lakukan perapian malam hari dengan prosedur dreaming") setiap hari kerja (Senin sampai Jumat) pukul 16:45. Aplikasi harus tetap terbuka dan PC tetap menyala. Detailnya di [docs/scheduling.md](docs/scheduling.md). Di CLI dan Cursor, cukup minta "記憶を整理して" ("rapikan memori") dan langsung berjalan.
+Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して**" ("atur eksekusi terjadwal"), agen akan membuat tugas "`dreaming の手順で記憶整理をして`" ("rapikan memori dengan prosedur dreaming"). Jika folder memori ada di drive cloud dan aplikasi Anda punya eksekusi terjadwal di cloud, itu yang dipakai lebih dulu (setiap hari pukul 3:00; tetap berjalan meski PC mati). Jika tidak, tugas dibuat di aplikasi desktop yang Anda pakai (Claude, Codex, atau Antigravity), Senin sampai Jumat pukul 16:45; aplikasi harus tetap terbuka dan PC tetap menyala. Detailnya di [docs/scheduling.md](docs/scheduling.md). Di CLI dan Cursor, cukup minta "記憶を整理して" ("rapikan memori") dan langsung berjalan.
 
 ## Dipakai di beberapa PC (buku besar)
 
