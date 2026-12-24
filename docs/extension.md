@@ -36,7 +36,7 @@ one-memory の `scripts/` と似た共有スクリプトは、入れ子の外側
 定義ファイル（`hooks/hooks.json`・`codex.json`・`cursor.json`・ルートの `hooks.json`）は、イベントごとに `hook.py <イベント> --host <入口>` を1つだけ呼ぶ。外側のプラグインは、自分の定義ファイルを直さずに、部品を足せる。
 
 - イベント: `session-start`（SessionStart）・`prompt`（UserPromptSubmit）・`session-end`（SessionEnd）。ほかの名前（`stop`・`interrupt` など）も受ける。そのときは差し込みの部品だけが動き、何も出力しない（副作用だけ）
-- 内蔵の部品（この順）: session-start は `memory_boot`。prompt は `memory_recall`。session-end は無い
+- 内蔵の部品（この順）: session-start は `memory_boot`。prompt は `memory_recall`・`backfill`。session-end は無い
 - 差し込み: `hook_components(event, host)` が、関数か `{'name': 名前, 'run': 関数, 'where': 'first' か 'last'}` のリストを返す。関数は `run(ctx)` で、文字列（文脈に足す文）か `None` を返す。`where` を省くと内蔵の部品のあと（`last`）、`first` は内蔵の部品の前。`ctx` は `event`・`host`・`fmt`（`claude`・`cursor`・`antigravity`）・`payload`（フックの入力。dict か `None`）・`valid`（この入力が、そのイベントの入力として正しいか。Claude 系の出力で、SessionStart 以外の入力なら False）・`source`（SessionStart の起動の種類）
 - 各部品は隔離される。例外（`SystemExit` を含む）は飲み込み、次の部品へ進む。`hook_components` 自体が失敗しても、内蔵の部品だけで動く。部品を動かし始めてよい時間には上限があり（session-start 8秒・prompt と session-end 4秒）、超えたら残りは動かさない
 - 出力: 部品が返した文を空行1つで区切って1つの文脈にし、入口が期待する形で1回だけ出す（claude-code・codex は `hookSpecificOutput.additionalContext`、cursor は `additional_context`、antigravity は `injectSteps` の `systemMessage`。後ろ2つは、文が無いとき `{}`）。**データの囲みの外に置きたい文（手順・規則）は `where: 'first'` で返す**（antigravity の systemMessage でも、記憶フォルダの内容の囲みより前に入る）

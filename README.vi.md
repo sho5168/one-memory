@@ -30,7 +30,7 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 
 | Skill | Vai trò |
 |---|---|
-| `setup` | Cài đặt ban đầu. Người dùng chọn vị trí thư mục bộ nhớ, rồi tạo tệp cài đặt và cấu trúc ban đầu. Cũng thiết lập chạy định kỳ cho việc dọn dẹp ban đêm (tùy chọn). (Việc nạp khi bắt đầu trò chuyện do hook của plugin đảm nhận) |
+| `setup` | Cài đặt ban đầu. Người dùng chọn vị trí thư mục bộ nhớ (khuyến nghị đám mây), rồi tạo tệp cài đặt và cấu trúc ban đầu. Cũng thiết lập chạy định kỳ cho việc dọn dẹp ban đêm (tùy chọn). (Việc nạp khi bắt đầu trò chuyện do hook của plugin đảm nhận) |
 | `memory-core` | Nền tảng của việc đọc và ghi. Cam kết để các lối vào không có nạp tự động đọc bộ nhớ ở đầu cuộc trò chuyện. Cách xử lý thao tác không thể hoàn tác, văn bản bên ngoài, thông tin công ty và bí mật |
 | `memory-conventions` | Quy tắc duy nhất về ghi ở đâu, ghi thế nào và đọc theo thứ tự nào |
 | `memory-index` | Tạo và cập nhật mục lục của thư mục bộ nhớ |
@@ -107,7 +107,7 @@ Yêu cầu Python 3.9 trở lên và lệnh của lối vào cần cài. Chọn 
 
 ## Tự động chạy dọn dẹp ban đêm
 
-Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定して**" ("hãy thiết lập chạy định kỳ"), tác tử sẽ tạo, trong mục chạy định kỳ của ứng dụng máy tính bạn đang dùng (Claude, Codex hoặc Antigravity), tác vụ "`dreaming の手順で夜間の整理をして`" ("dọn dẹp ban đêm theo quy trình dreaming") chạy từ thứ Hai đến thứ Sáu lúc 16:45. Cần để ứng dụng mở và máy tính không ngủ. Chi tiết xem [docs/scheduling.md](docs/scheduling.md). Với CLI và Cursor, chỉ cần nhờ "記憶を整理して" ("hãy sắp xếp bộ nhớ") là chạy ngay.
+Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定して**" ("hãy thiết lập chạy định kỳ"), tác tử sẽ tạo tác vụ chạy định kỳ "`dreaming の手順で記憶整理をして`" ("sắp xếp bộ nhớ theo quy trình dreaming"). Nếu thư mục bộ nhớ nằm trên ổ đám mây và ứng dụng có chạy định kỳ trên đám mây thì dùng cách đó trước (3:00 hằng ngày; vẫn chạy khi máy tính tắt). Nếu không, tác vụ được tạo trong ứng dụng máy tính bạn đang dùng (Claude, Codex hoặc Antigravity), từ thứ Hai đến thứ Sáu lúc 16:45; khi đó cần để ứng dụng mở và máy tính không ngủ. Chi tiết xem [docs/scheduling.md](docs/scheduling.md). Với CLI và Cursor, chỉ cần nhờ "記憶を整理して" ("hãy sắp xếp bộ nhớ") là chạy ngay.
 
 ## Dùng trên nhiều máy tính (sổ cái)
 

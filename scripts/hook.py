@@ -7,7 +7,7 @@
 - session-start: SessionStart / sessionStart。部品は conductor（指揮の短い文。claude-code・codex だけ。rules/AGENTS.md から。手での読み込みには付けない）→ memory_boot（記憶の要点＋書く規則＋出力形式の規則）→ upkeep（更新のあとも既定の形に保つ。
   安全な自動の直しを静かに行い、版が変わったときだけ定期実行の見直しを1行で頼む。docs/upkeep.md）。
   あわせて recall_index が、記憶の索引（端末ごとの SQLite）が無い・古いときだけ、memory_compile.py を背景で起動する（待たない・何も出さない）
-- prompt: UserPromptSubmit。部品は memory_recall（依頼ごとの先回りの記憶）
+- prompt: UserPromptSubmit。部品は memory_recall（依頼ごとの先回りの記憶）→ backfill_prompt（定期実行がクラウドのとき、日記に無い会話の拾い直し）
 - session-end: SessionEnd。内蔵の部品は無い
 - それ以外の名前（stop・interrupt など）: 部品は外側のプラグインのものだけ。何も出さない（副作用だけ）
 
@@ -112,6 +112,14 @@ def run_recall(ctx):
     return memory_recall.recall_text(ctx.payload) or None
 
 
+def run_backfill(ctx):
+    """定期実行がクラウドのとき、日記に無い会話の拾い直しを頼む（backfill_prompt）。"""
+    if not ctx.valid:
+        return None
+    import backfill_prompt
+    return backfill_prompt.text(ctx.payload)
+
+
 def builtin_components(event, host):
     if event == 'session-start':
         found = [Component('memory_boot', run_boot), Component('upkeep', run_upkeep), Component('recall_index', run_index)]
@@ -119,7 +127,7 @@ def builtin_components(event, host):
             found.insert(0, Component('conductor', run_conductor))
         return found
     if event == 'prompt':
-        return [Component('memory_recall', run_recall)]
+        return [Component('memory_recall', run_recall), Component('backfill', run_backfill)]
     return []
 
 

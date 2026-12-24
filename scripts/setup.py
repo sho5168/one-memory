@@ -8,7 +8,7 @@
     python -X utf8 scripts/setup.py --claude-autoload off   # 旧い方式で登録したものを外す（やめるとき・移るとき）
     python -X utf8 scripts/setup.py self-test             # 一時フォルダでの自己点検
 
-- 記憶フォルダの場所は利用者が決める。見つかった同期フォルダとこのPCの中のフォルダを、それぞれ何かを書いて中立に並べ、番号か好きなパスで選んでもらう（おすすめ・自動の選択はしない。--yes だけでは場所を選ばず、--vault PATH を求めて止まる）。
+- 記憶フォルダの場所は利用者が決める。見つかった同期フォルダとこのPCの中のフォルダを、それぞれ何かを書いて並べ（クラウドに置くことをおすすめする）、番号か好きなパスで選んでもらう（おすすめ・自動の選択はしない。--yes だけでは場所を選ばず、--vault PATH を求めて止まる）。
   会社の OneDrive・個人の OneDrive・iCloud・Google ドライブ・Dropbox・このPCの中だけ、のどれにするかは利用者の環境しだい。同期フォルダなら、別の PC・クラウドのコネクタからも同じ記憶を使える。
 - 設定ファイルは ~/.work-agent/config.json（環境変数 WORK_AGENT_CONFIG があればその場所）。examples/config.example.json をもとにする。
 - 記憶フォルダに既に中身があるときは「既存の記憶フォルダ」として、設定ファイルの実名（起点ファイルの実名・テーマ別フォルダの構成）に従い、足りないものだけ作る。--dry-run で作る予定だけを見られる。
@@ -70,7 +70,7 @@ def existing_or_default(parent):
 
 def vault_candidates(home=None, windows_drives=None, work_pc=None):
     """記憶フォルダの候補 [(説明, パス)]。見つかった同期フォルダを、それぞれが何かを平易に書いて並べ、最後にこのPCの中のフォルダ。
-    どれかをおすすめ・先に選んでおくことはしない（選ぶのは利用者）。work_pc は互換のため受け取るだけ。"""
+    おすすめはクラウド（同期フォルダ）だが、先に選んでおくことはしない（選ぶのは利用者）。work_pc は互換のため受け取るだけ。"""
     home = Path(home) if home else Path.home()
     roots = storage_roots.find_roots(home, windows_drives)
     documents = home / 'Documents'
@@ -87,10 +87,11 @@ def vault_candidates(home=None, windows_drives=None, work_pc=None):
 
 
 def choose_vault_text(input_fn=input, out=print, home=None, work_pc=None):
-    """候補を中立に並べ、利用者に番号か好きなパスで選んでもらう。選ばれたパスの文字列を返す。何も選ばれないときは SetupError（おすすめも自動の選択もしない）。"""
+    """候補を並べ、利用者に番号か好きなパスで選んでもらう。選ばれたパスの文字列を返す。何も選ばれないときは SetupError（自動の選択はしない）。"""
     candidates = vault_candidates(home)
     other = len(candidates) + 1
     out('記憶フォルダは、記憶と設定を置くフォルダです。場所は利用者が決めます（あとで変えられます）。')
+    out('おすすめはクラウドに置くこと（会社の情報なら会社の OneDrive や SharePoint など）です。このPCの中だけでも使えます。')
     out('見つかった場所:')
     for number, (label, path) in enumerate(candidates, 1):
         out('  %d. %s  %s' % (number, path, label))

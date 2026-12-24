@@ -85,13 +85,13 @@ class Roots(unittest.TestCase):
         paths = [p for _, p in self.labels()]
         self.assertEqual(len(paths), len(set(map(str, paths))))
 
-    def test_interactive_lists_everything_without_recommendation(self):
+    def test_interactive_recommends_cloud_and_lists_everything(self):
         self.mk('OneDrive')
         company = self.mk('OneDrive - Contoso')
         lines = []
         chosen = setup_module.choose_vault_text(lambda _q: '1', lines.append, self.home)
         self.assertEqual(chosen, str(company / 'Agent Memory'))
-        self.assertFalse(any('おすすめ' in l for l in lines))
+        self.assertTrue(any('おすすめはクラウド' in l for l in lines))
         self.assertEqual(setup_module.choose_vault_text(lambda _q: '/some/where', lambda _l: None, self.home), '/some/where')
 
     def test_classify_path(self):
