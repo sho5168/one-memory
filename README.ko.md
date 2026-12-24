@@ -21,7 +21,7 @@ Claude Code, Codex, Cursor, Antigravity의 플러그인으로 쓸 수 있습니�
 
 1. **읽기**: 세션을 시작하면 기억 폴더의 위치·설정의 요점·목차·결정 로그의 새 줄·확인 메모의 미해결 항목·쓰기 규칙이 자동으로 들어옵니다(`scripts/memory_boot.py`). 자동으로 들어오지 않는 입구에서는 스킬(`memory-core`)에 따라 에이전트가 직접 읽습니다. 또한 요청할 때마다, 색인(밤과 추가 뒤에 `scripts/memory_compile.py`가 기억 폴더 밖의 이 기기 전용 SQLite 파일로 `~/.work-agent/index/`에 만듭니다)에서 관련 있어 보이는 기억 줄을 최대 3줄만 미리 건네줍니다(`scripts/memory_recall.py`. 이 요청별 미리 건네주기는 Claude Code와 Codex에서만 동작합니다. 후보일 뿐이라 빗나가면 무시됩니다. 끄려면 환경 변수 `WORK_AGENT_RECALL=0`)
 2. **쓰기**: 대화 중에 결정한 것·취향·'기억해'는 `decisions.md`의 맨 위에, 본인의 업무 내용은 `profile/`에, 턴이 끝날 때 `diary/`의 일기 '로그' 절에 그 자리에서 씁니다(`scripts/memory_append.py`)
-3. **다시 줍기**: 적지 못한 대화는 밤에 로컬의 대화 로그에서 찾아 일기에 채웁니다(`scripts/diary_backfill.py`. Claude Code와 Codex만 해당. 대화 전문은 저장하지 않습니다)
+3. **다시 줍기**: 적지 못한 대화는 PC에서 작업하는 동안과 기억 정리 때 로컬의 대화 로그에서 찾아 일기에 채웁니다(`scripts/diary_backfill.py`. Claude Code와 Codex만 해당. 대화 전문은 저장하지 않습니다)
 4. **키우기(드리밍)**: 일기 로그에서 배운 점을 `profile/` 등으로 옮기고, 중복 통합·비대해진 파일 분할·모순 검출을 하고, 목차를 다시 만듭니다(`dreaming`). 모순은 고치지 않고 확인 메모에 적어 두었다가 다음 대화에서 사용자에게 묻습니다
 
 기억 폴더는 Markdown 파일을 넣어 둔 평범한 폴더입니다. 특별한 앱은 필요 없고, 어떤 편집기로든, 동기화 폴더(OneDrive·Google 드라이브 등)에서도 열 수 있습니다. 플러그인은 누구에게나 같고, 다른 것은 기억 폴더뿐입니다.
@@ -109,16 +109,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 플러그인은 시각을 갖고 있지 않습니다. "**定期実行を設定して**"('정기 실행을 설정해 줘')라고 말을 걸면, 에이전트가 "`dreaming の手順で記憶整理をして`"('dreaming 절차로 기억을 정리해') 정기 실행을 클라우드에 만듭니다(매일 3:00. PC가 꺼져 있어도 실행). PC에는 만들지 않습니다. 기억 폴더가 클라우드 드라이브에 없거나 앱에 클라우드 정기 실행이 없으면 자동으로 실행되지 않으니 "記憶整理をして"('기억을 정리해 줘')라고 부탁하면 그 자리에서 실행됩니다. 자세한 내용은 [docs/scheduling.md](docs/scheduling.md)를 보세요.
 
-## 여러 PC에서 사용하기(원장)
-
-![그림: 여러 PC가 낮에 각자의 원장에 추가하고, 밤에 1대가 결정 로그와 일기로 합류시키는 흐름](docs/images/ledger.svg)
-
-동기화 폴더 안의 기억 폴더를 여러 PC에서 쓰면, 같은 `decisions.md`·일기에 동시에 써서 동기화 충돌 사본이 생기는 일이 있습니다. 기억 폴더에 `ledger/`를 만들면 '원장 모드'가 되어, 낮의 쓰기는 기기별 자기 파일(`ledger/YYYY-MM/<기기 이름>.md`)에 추가하는 것뿐이고 공유 파일은 건드리지 않습니다. 밤에 **1대만** 결정 로그·일기로 합류시키므로(`scripts/ledger_fold.py`. 밤 정리가 합니다), 밤 정기 실행은 1대에만 설정합니다. 합류 전의 줄도 세션 시작의 요점·색인·다시 줍기가 읽습니다.
-
-- 새 기억 폴더에는 처음 설정이 `ledger/`를 만듭니다. 기존 폴더에서는 `python -X utf8 scripts/setup.py --vault <경로> --ledger on`(`ledger/`를 추가할 뿐 기존 파일은 건드리지 않습니다). 그만두려면 `ledger/`를 쓰지 않으면 됩니다(내용은 지우지 않습니다)
-- 기기 이름은 `~/.work-agent/config.json`의 `device`(환경 변수 `WORK_AGENT_DEVICE`)입니다. 없으면 호스트 이름
-- `ledger/`가 없는 기억 폴더는 지금까지처럼 동작합니다
-
 ## 설정
 
 - **기억 폴더의 위치와 입구**: `~/.work-agent/config.json`(환경 변수 `WORK_AGENT_CONFIG`로 위치를 바꿀 수 있습니다. 기억 폴더만이라면 `WORK_AGENT_VAULT`). 처음 설정에서 만들어집니다. 견본은 `examples/config.example.json`
@@ -128,7 +118,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 기억 폴더의 내용
 
-![그림: 설정·목차·결정 로그·확인 메모·일기·원장·프로필·아카이브 등 기억 폴더의 배치](docs/images/memory-folder.svg)
+![그림: 설정·목차·결정 로그·확인 메모·일기·프로필·아카이브 등 기억 폴더의 배치](docs/images/memory-folder.svg)
 
 | 경로 | 내용 |
 |---|---|
@@ -138,7 +128,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `review-notes.md` | 확인 메모(모순·확인·제안. 미해결 항목을 대화에서 물음) |
 | `GOAL.md` | 목표 |
 | `diary/` | 날짜별 기록(요약과 '로그' 절) |
-| `ledger/` | (선택) 기기별 추가 원장. 밤에 결정 로그·일기로 합류(위의 '여러 PC에서 사용하기') |
 | `profile/` | 본인의 업무 관련 내용(진행 방식·취향·관련된 사람) |
 | `work/` `research/` | 업무에서 배운 점·조사 자료 |
 | `archive/` | 끝난 것(지우지 않음). `merged-YYYY-MM-DD/`·`sync-conflicts-YYYY-MM-DD/` |
@@ -171,8 +160,6 @@ python3 -X utf8 scripts/vault_check.py
 ## 그만둘 때
 
 ```
-# 0.1.x에서 자동 읽기를 등록했다면 먼저 해제(0.2.0 이후는 등록 불필요)
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<버전>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 

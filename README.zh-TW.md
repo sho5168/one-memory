@@ -21,7 +21,7 @@
 
 1. **讀取**：工作階段開始時，會自動載入記憶資料夾的位置、設定重點、目錄、決定日誌的最新行、未解決的確認備忘與寫作規則（`scripts/memory_boot.py`）。在不會自動載入的入口，由代理人依照技能（`memory-core`）自己去讀。此外，每次提出請求時，還會從索引（夜間以及追加之後，由 `scripts/memory_compile.py` 產生為記憶資料夾之外、本裝置專用的 SQLite 檔案，位於 `~/.work-agent/index/`）中，預先遞上最多 3 行可能相關的記憶（`scripts/memory_recall.py`。這種依請求的預先提示只在 Claude Code 與 Codex 上運作。這只是候選，不相關時會被忽略。要停用，請設定環境變數 `WORK_AGENT_RECALL=0`）
 2. **寫入**：對話過程中，決定、偏好與「記住這個」寫到 `decisions.md` 的開頭，本人工作方面的內容寫到 `profile/`，每輪結束時寫到 `diary/` 中當天日記的「日誌」部分，都是當場寫入（`scripts/memory_append.py`）
-3. **補記**：沒來得及記錄的對話，會在夜裡從本機的對話日誌中找出來，補進日記（`scripts/diary_backfill.py`。僅限 Claude Code 和 Codex。不儲存對話全文）
+3. **補記**：沒來得及記錄的對話，會在你使用電腦工作時和整理記憶時，從本機的對話日誌中找出來，補進日記（`scripts/diary_backfill.py`。僅限 Claude Code 和 Codex。不儲存對話全文）
 4. **成長（做夢 dreaming）**：把日記日誌中的經驗移到 `profile/` 等處，合併重複、拆分過大的檔案、偵測矛盾，並重建目錄（`dreaming`）。矛盾不會被擅自改掉，而是寫進確認備忘，在下一次對話中詢問使用者
 
 記憶資料夾就是一個放著 Markdown 檔案的一般資料夾。不需要特殊的應用程式，用任何編輯器都能開啟，放在同步資料夾（OneDrive、Google 雲端硬碟等）裡也可以。外掛對每個人都一樣，不同的只有記憶資料夾。
@@ -109,16 +109,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 外掛本身沒有時鐘。對它說「**定期実行を設定して**」（「設定定期執行」），代理人就會在雲端建立「`dreaming の手順で記憶整理をして`」（「依 dreaming 的步驟整理記憶」）的定期執行（每天 3:00；電腦關機也會執行）。不會在本機建立。記憶資料夾不在雲端硬碟上，或應用程式不支援雲端定期執行時，不會自動執行；說「記憶整理をして」（「整理記憶」）就會當場執行。詳情見 [docs/scheduling.md](docs/scheduling.md)。
 
-## 在多台電腦上使用（台帳）
-
-![示意圖：多台電腦白天各自追加到自己的台帳，夜裡由 1 台合併到決定日誌與日記](docs/images/ledger.svg)
-
-如果在同步資料夾中的記憶資料夾被多台電腦使用，可能會同時寫入同一個 `decisions.md` 或日記，因而產生同步衝突副本。在記憶資料夾中建立 `ledger/` 就進入「台帳模式」：白天的寫入只是追加到每台裝置自己的檔案（`ledger/YYYY-MM/<裝置名稱>.md`），不會碰共用檔案。夜裡**只有 1 台**把它們合併到決定日誌與日記（`scripts/ledger_fold.py`，由夜間整理執行），所以夜間的定期執行只要設定在 1 台上。尚未合併的行，工作階段開始的重點、索引與補記也都會讀取。
-
-- 新的記憶資料夾會在首次設定時建立 `ledger/`。既有的資料夾請執行 `python -X utf8 scripts/setup.py --vault <路徑> --ledger on`（只會新增 `ledger/`，不碰既有檔案）。要停用，就不再使用 `ledger/`（裡面的內容不會刪除）
-- 裝置名稱是 `~/.work-agent/config.json` 中的 `device`（環境變數 `WORK_AGENT_DEVICE`）。都沒有時使用主機名稱
-- 沒有 `ledger/` 的記憶資料夾，和以前一樣運作
-
 ## 設定
 
 - **記憶資料夾的位置與入口**：`~/.work-agent/config.json`（可用環境變數 `WORK_AGENT_CONFIG` 變更位置。只指定記憶資料夾時用 `WORK_AGENT_VAULT`）。由首次設定建立。範本是 `examples/config.example.json`
@@ -128,7 +118,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 記憶資料夾裡有什麼
 
-![示意圖：記憶資料夾的內容配置，包括設定、目錄、決定日誌、確認備忘、日記、台帳、個人資料與封存](docs/images/memory-folder.svg)
+![示意圖：記憶資料夾的內容配置，包括設定、目錄、決定日誌、確認備忘、日記、個人資料與封存](docs/images/memory-folder.svg)
 
 | 路徑 | 內容 |
 |---|---|
@@ -138,7 +128,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `review-notes.md` | 確認備忘（矛盾、確認、建議。未解決的會在對話中詢問） |
 | `GOAL.md` | 目標 |
 | `diary/` | 按日紀錄（摘要與「日誌」部分） |
-| `ledger/` | （選用）按裝置劃分的追加台帳。夜裡合併到決定日誌與日記（見上文「在多台電腦上使用」） |
 | `profile/` | 本人的工作內容（工作方式、偏好、相關的人） |
 | `work/` `research/` | 工作經驗、調查筆記 |
 | `archive/` | 已結束的內容（不刪除）。`merged-YYYY-MM-DD/`、`sync-conflicts-YYYY-MM-DD/` |
@@ -171,8 +160,6 @@ python3 -X utf8 scripts/vault_check.py
 ## 解除安裝
 
 ```
-# 如果在 0.1.x 註冊過自動載入，請先取消（0.2.0 以後不需註冊）
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<版本>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 

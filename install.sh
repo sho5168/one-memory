@@ -2,7 +2,7 @@
 # One Memory のインストーラ（macOS / Linux）。
 #
 #   curl -fsSL https://raw.githubusercontent.com/sho5168/one-memory/main/install.sh | bash
-#   bash install.sh [--local] [--vault PATH] [--connector 説明] [--host claude-code|antigravity|codex|cursor] [--yes] [--overwrite-config] [--no-doctor] [--no-autoload]
+#   bash install.sh [--local] [--vault PATH] [--connector 説明] [--host claude-code|antigravity|codex|cursor] [--yes] [--overwrite-config] [--no-doctor]
 #
 # やること: 入口（既定は Claude Code。--host で Antigravity・Codex・Cursor も選べる）にプラグインを入れる（入っていれば更新）→ 初回設定（scripts/setup.py）→ 点検（scripts/doctor.py）。
 # sudo は使わない。記憶フォルダの場所は利用者が決める。
@@ -27,14 +27,12 @@ usage() {
   --yes                確認に「はい」と答える（対話なし。場所は --vault PATH で必ず指定する）
   --overwrite-config   既存の設定ファイルの記憶フォルダを書き換える
   --no-doctor          最後の点検を行わない
-  --no-autoload        （互換のため残してある。0.2.0 から会話の始めの読み込みはプラグインのフックが行うので、何もしない）
   -h, --help           この説明
 USAGE
 }
 
 LOCAL=0
 DOCTOR=1
-AUTOLOAD=1
 YES=0
 HAVE_TARGET=0
 SETUP_ARGS=()
@@ -44,7 +42,6 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --local) LOCAL=1 ;;
     --no-doctor) DOCTOR=0 ;;
-    --no-autoload) AUTOLOAD=0 ;;
     --yes|-y) YES=1; SETUP_ARGS+=(--yes) ;;
     --overwrite-config) SETUP_ARGS+=(--overwrite-config) ;;
     --vault|--connector|--host)
@@ -254,7 +251,6 @@ run_setup() {
 }
 run_setup || die "初回設定が終わらなかった。もう一度: $PY -X utf8 \"$PLUGIN_DIR/scripts/setup.py\""
 
-# （会話の始めの自動読み込みは、0.2.0 からプラグイン自身のフックが行う。--no-autoload は互換のために残してあり、何もしない）
 
 # --- 点検 ---
 if [ "$DOCTOR" = 1 ]; then

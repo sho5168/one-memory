@@ -28,7 +28,7 @@ one-memory の `scripts/` と似た共有スクリプトは、入れ子の外側
 | `starter_files(names)` | `[(実名, 本文)]` を返す | `starters`（`setup`・移行の段 `0004-starter-files`） | 記憶フォルダの直下に、**無いときだけ**作るファイルを足す（既にあれば読まず・上書きしない）。新しい記憶フォルダの作成と、既存の記憶フォルダへの定期の直しの両方で使う。one-memory 単体は差し込みが無いので何も作らない |
 | `starter_text(template_name, text, names)` | 文字列を返す | `setup`（one-memory） | 写す雛形（`index.md`・`settings.md`・`diary.md` など）の本文を加工する |
 | `VAULT_FOLDER_NAME` | 文字列 | `setup`（one-memory） | 新しく作る記憶フォルダの既定の名前 |
-| `business_root(vault, names)` | 記憶フォルダからの相対フォルダ（`/` 区切り）か `None` を返す | `vault_names.business_folder`（`recall_project`・`source_cards`） | 案件・業務のフォルダを、外側の設定（例: `paths.business_root`）で決める。`None`（や絶対パス・`..` を含む値）なら、設定の表のキー `business` → ラベルの推定 → `work` の順で決まる。`vault` が `None`（記憶フォルダが未設定）のときも呼ばれる |
+| `business_root(vault, names)` | 記憶フォルダからの相対フォルダ（`/` 区切り）か `None` を返す | `vault_names.business_folder`（`recall_project`） | 案件・業務のフォルダを、外側の設定（例: `paths.business_root`）で決める。`None`（や絶対パス・`..` を含む値）なら、設定の表のキー `business` → ラベルの推定 → `work` の順で決まる。`vault` が `None`（記憶フォルダが未設定）のときも呼ばれる |
 | `hook_components(event, host)` | 部品のリストを返す | `hook`（`scripts/hook.py`） | フックの入口が、そのイベント・入口で動かす部品を足す。下の「フックの入口」を見る |
 
 ## フックの入口（`scripts/hook.py`）

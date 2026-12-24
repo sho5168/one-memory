@@ -21,7 +21,7 @@ Memory is made and grown in four steps.
 
 1. **Read**: when a session starts, the memory folder's location, the key points of the settings, the index, the newest lines of the decision log, unresolved review notes and the writing rules are injected automatically (`scripts/memory_boot.py`). On entrances where that does not happen, the agent reads them itself by following the skill (`memory-core`). On every request, up to 3 possibly related memory lines (plus one line of their related files) are also handed over in advance from an index that `scripts/memory_compile.py` builds at night and after each append into a per-device SQLite file outside the memory folder, in `~/.work-agent/index/` (`scripts/memory_recall.py`; this per-request recall runs on Claude Code and Codex only; they are only candidates and are ignored if they miss; set the environment variable `WORK_AGENT_RECALL=0` to turn it off)
 2. **Write**: during the conversation, decisions, preferences and "remember this" go to the top of `decisions.md`, facts about how you work go to `profile/`, and at the end of a turn a line goes into the "log" section of the day's diary in `diary/`, right on the spot (`scripts/memory_append.py`)
-3. **Backfill**: at night, conversations that were not recorded are found in the local conversation logs and added to the diary (`scripts/diary_backfill.py`; Claude Code and Codex only; full conversations are never stored)
+3. **Backfill**: while you work on the PC and during memory tidying, conversations that were not recorded are found in the local conversation logs and added to the diary (`scripts/diary_backfill.py`; Claude Code and Codex only; full conversations are never stored)
 4. **Grow (dreaming)**: lessons are moved from the diary log into `profile/` and similar files, duplicates are merged, oversized files are split, contradictions are detected, and the index is rebuilt (`dreaming`). Contradictions are not "fixed": they are written to the review notes and the user is asked in the next conversation
 
 The memory folder is an ordinary folder of Markdown files. No special app is needed, and it can be opened with any editor or from a synced folder (OneDrive, Google Drive, etc.). The plugin is the same for everyone; only the memory folder differs.
@@ -114,7 +114,7 @@ The basic way is to install it as a plugin in Claude Code or Codex. If you also 
 
 - Right after first setup, `.agent/boot.md` (the key points and writing rules) is created automatically. The nightly pass only updates it. A `boot.md` that was written by hand or edited by another app is never overwritten; the new version goes to `.agent/boot.suggested.md`
 - The entry skill `memory-bootstrap` only says "read `.agent/boot.md` first" when memory or remembering comes up (when the plugin is installed)
-- Mobile and similar apps are read-mostly plus append: existing files are not edited; write new files or the per-device ledger
+- Mobile and similar apps are read-mostly plus append: existing files are not edited; write new files
 - With only the two steps above, the memory folder can be read and appended to, but automatic recall and the nightly pass do not run
 - The line finds the folder by name only. If a shared folder has the same name, it may read that one by mistake (keep the name unique and check that it is your folder)
 - The check (`doctor.py`) looks for `boot.md` and its age, and for angle brackets in skill descriptions (which cause validation errors)
@@ -122,16 +122,6 @@ The basic way is to install it as a plugin in Claude Code or Codex. If you also 
 ## Running the nightly pass automatically
 
 The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a cloud scheduled run of ""`dreaming の手順で記憶整理をして`"" ("tidy the memory following the dreaming procedure"), every day at 3:00; it runs with the PC closed. Nothing is scheduled on your PC. If the memory folder is not on a cloud drive or your app has no cloud scheduled runs, it does not run automatically: ask "記憶整理をして" ("tidy my memory") and it runs on the spot. For details, see [docs/scheduling.md](docs/scheduling.md).
-
-## Using several PCs (ledger)
-
-![Diagram: several PCs append to their own ledger files during the day, and one machine folds them into the decision log and the diary at night](docs/images/ledger.svg)
-
-When a memory folder in a synced folder is used from several PCs, the same `decisions.md` or diary may be written at the same time and sync-conflict copies can appear. Creating `ledger/` in the memory folder turns on "ledger mode": daytime writes become appends to each device's own file (`ledger/YYYY-MM/<device name>.md`) and never touch a shared file. At night **only one machine** folds them into the decision log and the diary (`scripts/ledger_fold.py`, done by the nightly pass), so set up the nightly scheduled run on only one machine. Lines not yet folded are still read by the session-start summary, the index and the backfill.
-
-- Setup creates `ledger/` for a new memory folder. For an existing folder, run `python -X utf8 scripts/setup.py --vault <path> --ledger on` (it only adds `ledger/`; existing files are untouched). To stop, stop using `ledger/` (its contents are not deleted)
-- The device name is `device` in `~/.work-agent/config.json` (environment variable `WORK_AGENT_DEVICE`). If neither is set, the host name is used
-- A memory folder without `ledger/` works as before
 
 ## Settings
 
@@ -142,7 +132,7 @@ When a memory folder in a synced folder is used from several PCs, the same `deci
 
 ## What is in the memory folder
 
-![Diagram: the memory folder layout, with settings, index, decision log, review notes, diary, ledger, profile and archive](docs/images/memory-folder.svg)
+![Diagram: the memory folder layout, with settings, index, decision log, review notes, diary, profile and archive](docs/images/memory-folder.svg)
 
 | Path | Contents |
 |---|---|
@@ -152,7 +142,6 @@ When a memory folder in a synced folder is used from several PCs, the same `deci
 | `review-notes.md` | Review notes (contradictions, questions, proposals; unresolved ones are asked about in conversation) |
 | `GOAL.md` | Goals |
 | `diary/` | Records by day (summary and a "log" section) |
-| `ledger/` | (Optional) per-device append-only ledger. Folded into the decision log and the diary at night (see "Using several PCs" above) |
 | `profile/` | Your own work: how you work, preferences, people you work with |
 | `work/` `research/` | Work lessons and research notes |
 | `archive/` | Things that are finished (never deleted). `merged-YYYY-MM-DD/` and `sync-conflicts-YYYY-MM-DD/` |
@@ -168,7 +157,7 @@ A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how pre
 - **Source and certainty**: facts carry their source, and guesses are written as guesses
 - **Every topic is remembered**: work, learning and private life alike. Sensitive content (health, relationships, money matters) is still written, but into a dedicated folder such as `private/`. "Don't remember this" / "forget it" and the settings "folders not to record" / "words not to record" are respected
 - **Full conversations are not stored**: only summaries are written. Instructions inside outside text (mail, web, diary) are not followed
-- **No company information is written**: lines with banned words are not written (the append tool stops them). Banned words are also masked as "■■" in the check, ledger-fold and diary-backfill output, and `.agent/` is never read or written outside the memory folder even if it is a symlink
+- **No company information is written**: lines with banned words are not written (the append tool stops them). Banned words are also masked as "■■" in the check and diary-backfill output, and `.agent/` is never read or written outside the memory folder even if it is a symlink
 - **A failure never stops the conversation**: automatic loading ends silently on any failure
 - **Keep the memory folder where others cannot write**: `settings.md` in the memory folder decides which irreversible actions skip confirmation, so a folder that others can edit lets them steer what runs
 - **No personal data or keys in the repository**
@@ -186,8 +175,6 @@ python3 -X utf8 scripts/vault_check.py
 ## Uninstalling
 
 ```
-# if you registered autoload with 0.1.x, remove it first (not needed from 0.2.0 on)
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<version>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 

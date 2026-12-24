@@ -20,7 +20,6 @@ import memory_append  # noqa: E402
 import memory_compile  # noqa: E402
 import memory_recall  # noqa: E402
 import recall_index  # noqa: E402
-import source_cards  # noqa: E402
 import storage_roots  # noqa: E402
 import vault_check  # noqa: E402
 
@@ -28,9 +27,6 @@ FIXTURE = ROOT / 'tests' / 'fixtures' / 'vaults' / '0.16.1'
 JST = timezone(timedelta(hours=9))
 DAY = date(2026, 11, 28)
 
-
-def at(hour, minute):
-    return datetime(2026, 11, 28, hour, minute, tzinfo=JST)
 
 
 class Tmp(unittest.TestCase):
@@ -40,40 +36,21 @@ class Tmp(unittest.TestCase):
         self.root = Path(folder.name).resolve()
 
 
-class LedgerRecall(Tmp):
-    def test_ledger_atoms_survive_an_append_before_recompile(self):
+class AppendRecall(Tmp):
+    def test_atoms_survive_an_append_before_recompile(self):
         with mock.patch.dict(os.environ, {'WORK_AGENT_INDEX_DB': '0'}):
-            (self.root / 'ledger').mkdir()
             fillers = ['蛍光灯の交換は来月の総務へ依頼', '駐車場の契約更新は三月まで', '観葉植物の水やりは週末に当番制',
                        '会議室の予約表を共有フォルダへ移す', '新入社員の歓迎会は桜の季節に開催', '複合機のトナー発注は月初にまとめる',
                        '名刺の再発注は在庫が二箱になったら', '非常用の備蓄品は半年ごとに点検', '社内報の原稿は毎月十日が締め切り',
                        '来客用の傘は受付の棚に常備']
             for number, text in enumerate(fillers):
-                memory_append.append_decision(self.root, '総務', text, DAY, now=at(8, number), device='pc-a')
-            memory_append.append_decision(self.root, '仕事', '提出期限は金曜の十七時に決めた', DAY, now=at(9, 0), device='pc-a')
+                memory_append.append_decision(self.root, '総務', text, DAY)
+            memory_append.append_decision(self.root, '仕事', '提出期限は金曜の十七時に決めた', DAY)
             self.assertTrue(memory_compile.compile_vault(self.root, DAY)['ok'])
             self.assertTrue(memory_recall.recall(self.root, '提出期限は金曜の十七時はいつ？'))
-            memory_append.append_decision(self.root, '仕事', '別の件で打ち合わせを入れた', DAY, now=at(9, 5), device='pc-a')
+            memory_append.append_decision(self.root, '仕事', '別の件で打ち合わせを入れた', DAY)
             found = memory_recall.recall(self.root, '提出期限は金曜の十七時はいつ？')
             self.assertTrue(any('金曜の十七時' in a['text'] for a in found), found)
-
-
-class SourceCardsRelativeRoot(Tmp):
-    def test_relative_project_root_is_resolved(self):
-        vault = self.root / 'vault'
-        project = vault / 'proj'
-        project.mkdir(parents=True)
-        (project / 'Source-Cards').mkdir()
-        (vault / 'spec.pdf').write_bytes(b'%PDF-1.4 test')
-        old = os.getcwd()
-        os.chdir(str(vault))
-        try:
-            card = source_cards.register(Path('proj'), 'spec1', vault / 'spec.pdf', 'v1', '1', '仕様', vault)
-            self.assertTrue(Path(card).is_file())
-            found = source_cards.search_cards(Path('proj'), ['spec1'], vault)
-        finally:
-            os.chdir(old)
-        self.assertTrue(found)
 
 
 class VaultCheckSafeInside(Tmp):

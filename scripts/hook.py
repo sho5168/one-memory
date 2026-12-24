@@ -17,7 +17,7 @@
 - antigravity（session-start）: {"injectSteps": [{"systemMessage": {"systemMessage": 文脈}}]}（記憶フォルダの内容はデータの区切りで囲む。失敗は {}）
 - cursor（session-start）: {"additional_context": 文脈}（失敗は {}）
 
-memory_boot.py・memory_recall.py は、これまでどおり単独でも動く（古い登録・boot_launcher.py・手での実行のため）。
+memory_boot.py・memory_recall.py は、これまでどおり単独でも動く（古い登録・手での実行のため）。
 """
 import argparse
 import json
@@ -83,7 +83,19 @@ def run_boot(ctx):
         return None
     if ctx.fmt == 'print':   # 手での読み込み（--print）。副作用なし（boot.md の書き出し・写しなどをしない）
         return memory_boot.memory_context(host=ctx.host, side_effects=False)
-    return memory_boot.combined(host=ctx.host, wrap=ctx.fmt == 'antigravity')
+    note = retire_ledger()   # 要点を作る前に、旧い台帳の行を決定ログ・日記へ移す
+    text = memory_boot.combined(host=ctx.host, wrap=ctx.fmt == 'antigravity')
+    return SEPARATOR.join(t for t in (text, note) if t) if note else text
+
+
+def retire_ledger():
+    """旧い台帳（ledger/）が残っていれば引き上げる。知らせる1行か None。"""
+    import memory_boot
+    state, vault = memory_boot.setup_state()
+    if state != 'ready' or vault is None:
+        return None
+    import ledger_fold
+    return ledger_fold.retire_quietly(vault)
 
 
 def run_upkeep(ctx):

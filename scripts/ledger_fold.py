@@ -1,22 +1,20 @@
-"""台帳の合流（夜間に1台だけが行う）: 各端末の台帳（ledger/）にあって、決定ログ・日記にまだ無い行を、決定ログと日記へ足す。
+"""旧い台帳（ledger/）の引き上げ。0.91.0 で複数PC向けの台帳モードをなくしたので、残っている行を決定ログ・日記へ移し、フォルダごと archive/ へ移す。
 
     python -X utf8 scripts/ledger_fold.py            # 予定だけ表示（何も書かない）。JSON
-    python -X utf8 scripts/ledger_fold.py --apply    # 実際に足す
+    python -X utf8 scripts/ledger_fold.py --apply    # 移して、ledger/ を archive/ledger/ へ移す
 
-- 台帳モード（記憶フォルダに台帳フォルダ ledger/ がある）のときだけ働く。無ければ ledger を false にして何もしない。
-- 決定: 「- YYYY-MM-DD [分野] 内容（出どころ） ^ID」を、決定ログの先頭（memory_append.py の decision と同じ場所）へ足す。古い日付の件から順に足すので、足した分は新しい順に並ぶ。
-- ログ: 「- 本文 ^ID」を、その日の日記（日記フォルダ/YYYY-MM-DD.md）の「ログ」節の末尾へ足す。日記が無ければ雛形から作る。
-- 合流済みかは、ID と本文が同じ行、または日付と本文が同じ行があるか（決定ログと月別ファイル／その日の日記）で決める（ID だけでは決めない）。同じ ID で本文が違う件は、どちらも足し、JSON の id_collisions に出す。何度実行しても、足すのは無い行だけ。
-- 既存の行は1行も消さない・書き換えない。台帳のファイルには書かない・消さない。置き換えられた件（「（置換: ^ID）」）も、前の行を消さずに両方足す（読むときに除く）。
-- 書いたら読み戻して、元の行が全部残り、足した行があることを確かめる。失敗したら、すでに書いた既存のファイルを元に戻し、ok を false にして理由を出す
-  （新しく作った日記は消さない）。書き込みはロックして行う。
-- 足したあと、boot.md と索引（.agent/build/）を作り直す（失敗しても結果は変えない）。
-- 記憶フォルダがローカルでないときは ok を false にして、終了コード 1 で終わる。
-- 複数のPCが同時に合流すると競合コピーの元になるので、夜間の定期実行は1台だけに設定する（ほかのPCは台帳へ書くだけ）。
+- ledger/ が無ければ ledger を false にして何もしない。PC のセッション開始（hook.py）と記憶整理（dreaming）が呼ぶ。
+- 決定: 「- YYYY-MM-DD [分野] 内容（出どころ） ^ID」を、決定ログの先頭（memory_append.py の decision と同じ場所）へ足す。
+- ログ: 「- 本文 ^ID」を、その日の日記の「ログ」節の末尾へ足す。日記が無ければ雛形から作る。
+- 移し済みかは、ID と本文が同じ行、または日付と本文が同じ行があるかで決める。同じ ID で本文が違う件は、どちらも足し、JSON の id_collisions に出す。
+- 既存の行は1行も消さない・書き換えない。書いたら読み戻して確かめ、失敗したら書いた既存のファイルを元に戻して ok を false にする（ledger/ は動かさない）。
+- ledger/ の中身は消さず、archive/ledger/（同じ名前があれば ledger-2 …）へ移す。読めないファイルがあるとき（同期がまだ終わっていないなど）は移さない。
+  形が違って移せなかった「- 」の行は、確認メモに1行書いて知らせる（行は移した先に残る）。
 """
 import argparse
 import sys
 from collections import Counter
+from pathlib import Path
 
 import ledger
 import memory_append
@@ -125,11 +123,66 @@ def apply_plan(root, names, todo):
     return count, [str(item[0]) for item in done]
 
 
+def check_files(root, names):
+    """(読めないファイル, 形が違って移せない「- 」の行の数)。"""
+    unreadable, leftover = [], 0
+    for path in ledger.files(root, names):
+        try:
+            text, _, _ = vault_tools.read_doc(path, strict=True)
+        except (OSError, ValueError):
+            unreadable.append(path.relative_to(root).as_posix())
+            continue
+        leftover += sum(1 for line in text.split('\n') if line.startswith('- ') and ledger.parse_line(line) is None)
+    return unreadable, leftover
+
+
+def move_aside(root, names):
+    """ledger/ を archive/ の下へ移す（消さない）。移した先の相対パス。記憶フォルダの外を指すリンクは動かさず None。"""
+    source = Path(root) / names['ledger']
+    if source.is_symlink() or vault_names.safe_inside(root, names['ledger']) is None:
+        return None
+    number = 1
+    while True:
+        name = 'ledger' if number == 1 else 'ledger-%d' % number
+        target = vault_names.inside(root, names['archive'], name)
+        if not target.exists():
+            break
+        number += 1
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source.rename(target)
+    return (Path(names['archive']) / name).as_posix()
+
+
+def note_leftover(root, names, moved_to, count):
+    path = vault_names.inside(root, names['review'])
+    if path.is_file():
+        body, newline, bom = vault_tools.read_doc(path, strict=True)
+    else:
+        body, newline, bom = memory_append.template('review-notes.md'), '\n', False
+    line = '- %s [確認] 旧い台帳に、形が違って決定ログ・日記へ移せなかった行が%d件あります（%s/） — 未解決' % (
+        vault_tools.today_local().isoformat(), count, moved_to or names['ledger'])
+    vault_tools.write_doc(path, body.rstrip('\n') + '\n' + line + '\n', newline, bom)
+
+
+def retire_quietly(root):
+    """セッション開始で呼ぶ。ledger/ があれば引き上げて、知らせる1行を返す。無い・失敗は None（会話は止めない）。"""
+    try:
+        if not ledger.enabled(root, vault_names.load(root)):
+            return None
+        report = build(Path(root), apply=True)
+        if not report.get('moved_to'):
+            return None
+        return '[形の維持] 旧い %s/ の記録を決定ログ・日記へ移し（%d行）、フォルダは %s/ へ移しました。' % (
+            vault_names.load(root)['ledger'].rstrip('/'), report['folded'], report['moved_to'])
+    except Exception:
+        return None
+
+
 def build(root, apply=False):
     names = vault_names.load(root)
-    report = {'ok': True, 'apply': bool(apply), 'ledger': ledger.enabled(root, names)}
+    report = {'ok': True, 'apply': bool(apply), 'ledger': ledger.enabled(root, names), 'moved_to': None}
     if not report['ledger']:
-        report.update(decisions=[], logs=[], folded=0, note='台帳フォルダ（%s/）が無いので、台帳モードではありません。何もしていません' % names['ledger'])
+        report.update(decisions=[], logs=[], folded=0, note='台帳フォルダ（%s/）は無いので、何もしていません' % names['ledger'])
         return report
     with vault_tools.locked(root):
         todo = plan(root, names)
@@ -143,9 +196,16 @@ def build(root, apply=False):
         report['id_collisions'] = [{'id': ident, 'lines': [ledger.view_line(masked_atom(a, banned)) for a in found]}
                                    for ident, found in sorted(ledger.collisions(every).items())]
         report['id_mismatched'] = [{'file': a['file'], 'claimed': a['claimed'], 'computed': a['id']} for a in ledger.mismatched_claims(every)]
-        if apply and (todo['decisions'] or todo['logs']):
-            report['folded'], report['written'] = apply_plan(root, names, todo)
-    if apply and report['folded']:
+        if apply:
+            unreadable, leftover = check_files(root, names)
+            if unreadable:
+                raise ValueError('読めない台帳のファイルがあるので、何もしていません: %s' % '・'.join(unreadable))
+            if todo['decisions'] or todo['logs']:
+                report['folded'], report['written'] = apply_plan(root, names, todo)
+            report['moved_to'] = move_aside(root, names)
+            if leftover:
+                note_leftover(root, names, report['moved_to'], leftover)
+    if apply and (report['folded'] or report['moved_to']):
         report['boot_file'] = memory_boot.write_boot_file(root) is not None
         report['build_index'] = bool(memory_compile.compile_vault(root).get('ok'))
     return report
@@ -154,7 +214,7 @@ def build(root, apply=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から）')
-    parser.add_argument('--apply', action='store_true', help='実際に決定ログ・日記へ足す（無いときは予定だけ表示）')
+    parser.add_argument('--apply', action='store_true', help='実際に移す（無いときは予定だけ表示）')
     args = parser.parse_args(argv)
     root, reason = vault_tools.resolve_vault(args.vault)
     if root is None:
