@@ -6,7 +6,7 @@
     python scripts/diary_backfill.py --since-last-run             # 前回の記憶整理の日から今日まで（最大 --max-days 日。既定7）を、まとめて1つの JSON で
     python scripts/diary_backfill.py --mark-done                  # 記憶整理が終わったので、今日の日付をこのPCに記録する
 
-- host（work_config.host(): claude-code）のローカルの会話ログを、scripts/work_host.py の読み取り口で読む（読み取り専用）。会話ログを読めるのは Claude Code だけ。
+- host（work_config.host(): claude-code・codex）のローカルの会話ログを、scripts/work_host.py の読み取り口で読む（読み取り専用）。会話ログを読めるのは Claude Code と Codex だけ。
 - 会話ごと（セッションごと）に、同じ会話の応答回をすき間15分未満でひとまとめにした「帯」を、ID・始まりと終わりの時刻・分類・最初の依頼（短く切る）・応答回の数・
   書く行の頭（line_head: 「HH:MM〜HH:MM（分類）」）つきで JSON を標準出力に出す。会話の全文は出さず、ファイルにも書かない。
 - 分類は、キーワードで決める（scripts/usage_categories.py。設定の「ログの分類（log-categories）」が先、次に既定）。内蔵の私生活の語に当たる帯も、ほかの帯と同じに出す（分類名が「プライベート」になるだけ）。出さないのは、利用者が設定の「除外」「プライベート」の行に足した語に当たる帯だけ（private_skipped に件数だけ出す。無ければ 0）。
