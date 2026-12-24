@@ -1,7 +1,7 @@
 """案件内の学びと個別の確認事項を検索する（記憶の部品。案件のフォルダは、設定の表のキー business の行から決める）。
 
 - 業務フォルダは vault_names.business_folder（外側のプラグインの差し込み口 business_root → 表のキー business → ラベルの推定 → work）
-- 案件のフォルダ（<業務フォルダ>/<案件名>/。既定の置き場は <業務フォルダ>/projects/<案件名>/。作るのは project_folder.py）の下の Lessons/（学びノート）と Source-Cards/（原本カード。source_cards.py）が対象
+- 案件のフォルダ（<業務フォルダ>/<案件名>/。既定の置き場は <業務フォルダ>/projects/<案件名>/。作るのは project_folder.py）の下の Lessons/（学びノート）が対象
 - 案件のフォルダの context.md（案件の文脈）と rules.md（案件のルール）は、このスクリプトでは引かない。エージェントが直接読む（project_rules の手順文）
 - search・ask・resolve の JSON の名札は "recall_project/1"（変えない）
 """
@@ -16,7 +16,6 @@ import shlex
 import sys
 
 from checked_storage import lock, write_checked
-from source_cards import search_cards
 from project_note_format import JST, lifecycle, links, within
 import vault_names
 from work_config import FriendlyError, vault_path
@@ -25,8 +24,8 @@ from work_config import FriendlyError, vault_path
 ISSUE = re.compile(r'^- 確認事項\[([\w-]+)\] (未質問|回答待ち|解決済み) (.+?)\r?$', re.M)
 ISSUE_LOCK = ('locks', 'project-issues.lock')
 
-LAYOUT_HINT = ('案件の検索は、案件ごとのフォルダ（例: {business}/projects/<案件名>/ の下に、学びノートの Lessons/ と'
-               '原本カードの Source-Cards/ を置く構成）が対象です。'
+LAYOUT_HINT = ('案件の検索は、案件ごとのフォルダ（例: {business}/projects/<案件名>/ の下に、学びノートの Lessons/ を'
+               '置く構成）が対象です。'
                '{business}/projects/<案件名>.md のような1ファイルの案件メモには対応していません。'
                'そのファイルは、このスクリプトを使わずに直接読んでください。')
 
@@ -130,9 +129,9 @@ def recall(vault, project, query):
     for name in selected + redirects:
         source = vault / name
         relations.extend(related_notes(root, vault, source, source.read_text(encoding='utf-8-sig'), catalog, name in redirects))
-    result = dict(lessons=selected, relations=relations, source_cards=search_cards(root, terms, vault),
+    result = dict(lessons=selected, relations=relations,
                   questions=questions, pending=pending, decisions=decisions)
-    if not (root / 'Lessons').is_dir() and not (root / 'Source-Cards').is_dir():
+    if not (root / 'Lessons').is_dir():
         result['notice'] = LAYOUT_HINT.format(business=vault_names.business_folder(vault))
     return result
 
@@ -191,8 +190,7 @@ def project_rules():
             'lessons と relations の根拠・後継を1段読み、適用条件の合う事実を回答に使う。'
             '必要な矛盾は ask --project ... --note ... --id ... で記録し、ask=trueなら本人に質問する。'
             '明示回答は resolve に同じ引数と --answer 回答 --condition 適用条件を渡して保存する。'
-            'pending は再質問せず、decisions は条件を確認して再利用する。'
-            'source_cards は verified=true の原本を開き、指定シートまたはページを確認して回答に使う。')
+            'pending は再質問せず、decisions は条件を確認して再利用する。')
 
 
 CONTRACT = 'recall_project/1'   # search・ask・resolve の JSON の名札（docs/contracts.md）

@@ -262,10 +262,6 @@ class MemoryBoot(BootBase):
         self.assertIn(str(self.vault), text)
         self.assertIn('記憶のルール', text)
 
-    def test_launcher_is_what_the_registered_hook_runs(self):
-        self.assertTrue((ROOT / 'scripts' / 'boot_launcher.py').is_file())
-        self.assertIn('boot_launcher.py', (ROOT / 'scripts' / 'setup.py').read_text(encoding='utf-8'))
-
 
 class DiaryBackfill(unittest.TestCase):
     DAY = datetime(2026, 11, 20)

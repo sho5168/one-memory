@@ -72,7 +72,6 @@ class Extension(unittest.TestCase):
     def test_identity_follows_manifest(self):
         manifest = json.loads((ROOT / '.claude-plugin' / 'plugin.json').read_text(encoding='utf-8'))
         self.assertEqual(plugin_identity.name(), manifest['name'])
-        self.assertEqual(setup.AUTOLOAD_DIR_NAME, manifest['name'])
 
     def test_doctor_appends_extension_items(self):
         item = doctor.item('extra', '追加の点検', True, '詳しく', required=False)

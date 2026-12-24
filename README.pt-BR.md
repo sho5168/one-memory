@@ -21,7 +21,7 @@ O caminho em que uma conversa vira memória e cresce tem quatro etapas.
 
 1. **Ler**: ao iniciar a sessão, entram automaticamente o local da pasta de memória, o essencial da configuração, o índice, as linhas novas do registro de decisões, as notas de revisão não resolvidas e as regras de escrita (`scripts/memory_boot.py`). Nas entradas em que isso não é automático, o agente lê por conta própria, seguindo a skill (`memory-core`). Além disso, a cada pedido, são adiantadas no máximo 3 linhas de memória que parecem relacionadas, tiradas do índice (que o `scripts/memory_compile.py` gera à noite e depois de cada acréscimo, como um arquivo SQLite próprio do dispositivo, fora da pasta de memória, em `~/.work-agent/index/`) (`scripts/memory_recall.py`. Essa recuperação por solicitação só funciona no Claude Code e no Codex. São apenas candidatas e são ignoradas se não servirem. Para desligar, use a variável de ambiente `WORK_AGENT_RECALL=0`)
 2. **Escrever**: durante a conversa, o que foi decidido, as preferências e os "lembre-se disto" vão para o topo de `decisions.md`; o que diz respeito ao trabalho da pessoa vai para `profile/`; e, ao fim de cada turno, para a seção "registro" do diário em `diary/`, tudo na hora (`scripts/memory_append.py`)
-3. **Recolher**: as conversas que ficaram sem registro são procuradas à noite nos logs de conversa locais e acrescentadas ao diário (`scripts/diary_backfill.py`. Somente Claude Code e Codex. A conversa completa não é guardada)
+3. **Recolher**: as conversas que ficaram sem registro são procuradas, enquanto você trabalha no PC e na organização da memória, nos logs de conversa locais e acrescentadas ao diário (`scripts/diary_backfill.py`. Somente Claude Code e Codex. A conversa completa não é guardada)
 4. **Crescer (dreaming)**: as lições do registro do diário são movidas para `profile/` e afins, duplicatas são unidas, arquivos grandes demais são divididos, contradições são detectadas e o índice é refeito (`dreaming`). Contradições não são corrigidas: são anotadas nas notas de revisão e perguntadas ao usuário na próxima conversa
 
 A pasta de memória é uma pasta comum com arquivos Markdown. Não é preciso nenhum aplicativo especial, e ela pode ser aberta em qualquer editor ou a partir de uma pasta sincronizada (OneDrive, Google Drive etc.). O plugin é igual para todos; só a pasta de memória muda.
@@ -109,16 +109,6 @@ Requer Python 3.9 ou superior e o comando da entrada em que se instala. Com `--h
 
 O plugin não tem relógio próprio. Se você disser "**定期実行を設定して**" ("configure a execução agendada"), o agente cria na nuvem a tarefa "`dreaming の手順で記憶整理をして`" ("arrume a memória pelo procedimento do dreaming"), todo dia às 3:00; roda com o PC desligado. Nada é agendado no seu PC. Se a pasta de memória não está numa unidade na nuvem ou o seu app não tem execuções agendadas na nuvem, nada roda sozinho: peça "記憶整理をして" ("arrume a memória") e ele executa na hora. Mais detalhes em [docs/scheduling.md](docs/scheduling.md).
 
-## Usar em vários PCs (livro-razão)
-
-![Diagrama: vários PCs acrescentam durante o dia ao seu próprio livro-razão e, à noite, uma única máquina os incorpora ao registro de decisões e ao diário](docs/images/ledger.svg)
-
-Quando uma pasta de memória em uma pasta sincronizada é usada em vários PCs, o mesmo `decisions.md` ou diário pode ser escrito ao mesmo tempo e surgir cópias de conflito de sincronização. Ao criar `ledger/` na pasta de memória, ativa-se o "modo livro-razão": as escritas do dia passam a ser apenas acréscimos ao arquivo próprio de cada dispositivo (`ledger/YYYY-MM/<nome do dispositivo>.md`) e não tocam nos arquivos compartilhados. À noite, **só uma máquina** os incorpora ao registro de decisões e ao diário (`scripts/ledger_fold.py`, feito pela arrumação noturna), por isso a execução agendada noturna é configurada em uma única máquina. As linhas ainda não incorporadas também são lidas pelo resumo de início de sessão, pelo índice e pela coleta.
-
-- A configuração inicial cria `ledger/` nas pastas de memória novas. Em uma pasta existente: `python -X utf8 scripts/setup.py --vault <caminho> --ledger on` (só acrescenta `ledger/`; não mexe nos arquivos existentes). Para deixar de usar, basta não usar mais `ledger/` (o conteúdo não é apagado)
-- O nome do dispositivo é `device` em `~/.work-agent/config.json` (variável de ambiente `WORK_AGENT_DEVICE`). Se não houver, usa-se o nome do host
-- Uma pasta de memória sem `ledger/` funciona como sempre
-
 ## Configuração
 
 - **Local da pasta de memória e entrada**: `~/.work-agent/config.json` (o local pode ser mudado com a variável de ambiente `WORK_AGENT_CONFIG`; só a pasta de memória, com `WORK_AGENT_VAULT`). Criado na configuração inicial. Modelo em `examples/config.example.json`
@@ -128,7 +118,7 @@ Quando uma pasta de memória em uma pasta sincronizada é usada em vários PCs, 
 
 ## O que há na pasta de memória
 
-![Diagrama: organização da pasta de memória, com configuração, índice, registro de decisões, notas de revisão, diário, livro-razão, perfil e arquivo](docs/images/memory-folder.svg)
+![Diagrama: organização da pasta de memória, com configuração, índice, registro de decisões, notas de revisão, diário, perfil e arquivo](docs/images/memory-folder.svg)
 
 | Caminho | Conteúdo |
 |---|---|
@@ -138,7 +128,6 @@ Quando uma pasta de memória em uma pasta sincronizada é usada em vários PCs, 
 | `review-notes.md` | Notas de revisão (contradições, dúvidas, propostas; o que não foi resolvido é perguntado na conversa) |
 | `GOAL.md` | Objetivos |
 | `diary/` | Registro por dia (resumo e seção "registro") |
-| `ledger/` | (Opcional) livro-razão de acréscimos por dispositivo. À noite é incorporado ao registro de decisões e ao diário (veja acima "Usar em vários PCs") |
 | `profile/` | O que diz respeito ao trabalho da pessoa (jeito de trabalhar, preferências, pessoas com quem trabalha) |
 | `work/` `research/` | Lições de trabalho e anotações de pesquisa |
 | `archive/` | O que já terminou (não se apaga). `merged-YYYY-MM-DD/` e `sync-conflicts-YYYY-MM-DD/` |
@@ -171,8 +160,6 @@ python3 -X utf8 scripts/vault_check.py
 ## Desinstalar
 
 ```
-# se você registrou o carregamento automático na 0.1.x, remova-o primeiro (a partir da 0.2.0 não é preciso registrar)
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<versão>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 

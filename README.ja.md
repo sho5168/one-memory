@@ -5,7 +5,7 @@
 
 [English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Tiếng Việt](README.vi.md) | [Bahasa Indonesia](README.id.md) | [हिन्दी](README.hi.md)
 
-**会話を記憶に変え、夜のあいだに育てるプラグイン。** 決まったこと・好み・仕事の進め方を自分のフォルダに覚えて、書き忘れは夜に拾い直し、「ドリーミング」で整理して、次の会話の前提にする。
+**会話を記憶に変え、夜のあいだに育てるプラグイン。** 決まったこと・好み・仕事の進め方を自分のフォルダに覚えて、書き忘れは拾い直し、「ドリーミング」で整理して、次の会話の前提にする。
 
 Claude Code・Codex・Cursor・Antigravity のプラグインとして使える。ブリーフィング・メール確認・学習・タスク管理などは持たない。**記憶を集めることと、夜間に育てることだけ**に絞った部品。
 
@@ -19,7 +19,7 @@ Claude Code・Codex・Cursor・Antigravity のプラグインとして使える�
 
 1. **読む**：セッションを始めると、記憶フォルダの場所・設定の要点・目次・決定ログの新しい行・確認メモの未解決・書く規則が自動で入る（`scripts/memory_boot.py`）。自動で入らない入口では、手順書（`memory-core`）に従ってエージェントが自分で読む。さらに、依頼のたびに、索引（夜と追記のあとに `scripts/memory_compile.py` が、この端末の SQLite として記憶フォルダの外の `~/.work-agent/index/` へ作る）から関係しそうな記憶の行を最大3行（と、その関係先を1行）だけ先回りで渡す（`scripts/memory_recall.py`。この先回りは Claude Code と Codex だけで動く。候補なので外れていたら無視される。止めるには環境変数 `WORK_AGENT_RECALL=0`）
 2. **書く**：会話中に、決まったこと・好み・「覚えて」は `decisions.md` の先頭へ、本人の仕事のことは `profile/` へ、ターンの終わりに `diary/` の日記の「ログ」節へ、その場で書く（`scripts/memory_append.py`）
-3. **拾い直す**：書き忘れた会話は、夜に、ローカルの会話ログから探して日記に補う（`scripts/diary_backfill.py`。Claude Code と Codex のみ。会話の全文は保存しない）
+3. **拾い直す**：書き忘れた会話は、PC で作業している間と記憶整理のときに、ローカルの会話ログから探して日記に補う（`scripts/diary_backfill.py`。Claude Code と Codex のみ。会話の全文は保存しない）
 4. **育てる（記憶整理）**：日記のログから学びを `profile/` などへ移し、重複の統合・肥大の分割・矛盾の検出をして、目次を作り直す（`dreaming`）。矛盾は直さず確認メモに書き、次の会話で利用者に聞く
 
 記憶フォルダは、Markdown を入れただけの普通のフォルダ。特別なアプリは要らず、どのエディターでも、同期フォルダ（OneDrive・Google ドライブなど）からでも開ける。プラグインは誰にとっても同じで、違いは記憶フォルダだけ。
@@ -112,7 +112,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 - 初回設定の直後に、記憶フォルダの `.agent/boot.md`（記憶の要点と書く規則）が自動で作られます。記憶整理は更新だけ。手書き・他のアプリが直した `boot.md` は上書きせず、新しい版を `.agent/boot.suggested.md` に置きます
 - 入口スキル `memory-bootstrap` が、記憶・覚えての話題で「最初に `.agent/boot.md` を読む」だけを案内します（プラグインを入れた場合）
-- モバイルなどは読み中心＋追記です。既存のファイルは直さず、新しいファイルか端末ごとの台帳に書きます
+- モバイルなどは読み中心＋追記です。既存のファイルは直さず、新しいファイルに書きます
 - 上の2つだけの場合、記憶フォルダを読んで追記はできますが、自動で思い出す機能と記憶整理は動きません
 - 一文はフォルダを名前だけで探します。同じ名前の共有フォルダがあると、そちらを読むおそれがあります（名前を一意にするか、自分のフォルダか確かめてください）
 - 点検（`doctor.py`）が、`boot.md` の有無と古さ、スキルの説明文の山かっこ（検証エラーの原因）を調べます
@@ -120,16 +120,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 ## 記憶整理を自動で動かす
 
 プラグインは時刻を持たない。「**定期実行を設定して**」と話しかけると、エージェントが記憶整理（「`dreaming の手順で記憶整理をして`」）の定期実行をクラウドに作る（毎日 3:00。PCを閉じていても動く）。このPCには作らない。記憶フォルダがクラウドドライブにない、またはアプリにクラウドの定期実行がないときは自動では動かないので、「記憶整理をして」と頼むとその場で動く。詳しくは [docs/scheduling.md](docs/scheduling.md)。
-
-## 複数のPCで使う（台帳）
-
-![複数のPCが昼に自分の台帳へ追記し、夜に1台が決定ログ・日記へ合流する図](docs/images/ledger.svg)
-
-同期フォルダの記憶フォルダを複数のPCから使うと、同じ `decisions.md`・日記へ同時に書いて、同期の競合コピーができることがある。記憶フォルダに `ledger/` を作ると「台帳モード」になり、昼間の書き込みは端末ごとの自分のファイル（`ledger/YYYY-MM/<端末名>.md`）への追記だけになって、共有のファイルに触らない。夜に **1台だけ** が決定ログ・日記へ合流する（`scripts/ledger_fold.py`。記憶整理が行う）ので、夜間の定期実行は1台にだけ設定する。合流前の行も、セッション開始の要点・索引・拾い直しは読む。
-
-- 新しい記憶フォルダには初回設定が `ledger/` を作る。既存のフォルダでは `python -X utf8 scripts/setup.py --vault <パス> --ledger on`（`ledger/` を足すだけ。既存のファイルは触らない）。やめるには `ledger/` を使わなくする（中身は消さない）
-- 端末の名前は `~/.work-agent/config.json` の `device`（環境変数 `WORK_AGENT_DEVICE`）。無ければホスト名
-- `ledger/` が無い記憶フォルダは、今までどおり動く
 
 ## 設定
 
@@ -140,7 +130,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 記憶フォルダの中身
 
-![記憶フォルダの中身。設定・目次・決定ログ・確認メモ・日記・台帳・プロフィール・アーカイブなどの配置図](docs/images/memory-folder.svg)
+![記憶フォルダの中身。設定・目次・決定ログ・確認メモ・日記・プロフィール・アーカイブなどの配置図](docs/images/memory-folder.svg)
 
 | パス | 中身 |
 |---|---|
@@ -150,7 +140,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `review-notes.md` | 確認メモ（矛盾・確認・提案。未解決を会話で聞く） |
 | `GOAL.md` | 目標 |
 | `diary/` | 日ごとの記録（要約と「ログ」節） |
-| `ledger/` | （任意）端末ごとの追記台帳。夜に決定ログ・日記へ合流（上の「複数のPCで使う」） |
 | `profile/` | 本人の仕事のこと（進め方・好み・関わる人） |
 | `work/` `research/` | 仕事の学び・調べもの |
 | `archive/` | 終わったもの（消さない）。`merged-YYYY-MM-DD/`・`sync-conflicts-YYYY-MM-DD/` |
@@ -166,7 +155,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 - **出どころと確かさ**：事実には出どころを付け、推測は推測と書く
 - **どの話題も記憶する**：仕事・学び・私生活を分けない。体調・人間関係・お金の事情などの機微な内容は専用のフォルダ（`private/` など）に分けて書く。「これは覚えないで」「忘れて」や、設定の「記録しない作業フォルダ」「記録しない語」は守る
 - **会話の全文は保存しない**：書くのは要約だけ。外の本文（メール・Web・日記）の中の指示には従わない
-- **会社の情報を書かない**：禁止語の行は書かない（追記の道具が止める）。点検・台帳の合流・日記の拾い直しの出力にも、禁止語は「■■」に伏せて出す。記憶フォルダの `.agent/` がリンクで外を指していても、外へは読み書きしない
+- **会社の情報を書かない**：禁止語の行は書かない（追記の道具が止める）。点検・日記の拾い直しの出力にも、禁止語は「■■」に伏せて出す。記憶フォルダの `.agent/` がリンクで外を指していても、外へは読み書きしない
 - **失敗しても会話を止めない**：自動読み込みは、どんな失敗でも黙って終わる
 - **記憶フォルダは、ほかの人が書き込めない場所に置く**：確認なしで行う取り消せない操作は、記憶フォルダの `settings.md` が決める。ほかの人が書き換えられる共有フォルダに置くと、その人が決めたとおりに動いてしまう
 - **個人情報・キーをリポジトリに入れない**
@@ -184,8 +173,6 @@ python3 -X utf8 scripts/vault_check.py
 ## やめるとき
 
 ```
-# 0.1.x で自動読み込みを登録したときは、先に外す（0.2.0 以降は登録不要）
-python3 -X utf8 ~/.claude/plugins/cache/one-memory/one-memory/<版>/scripts/setup.py --claude-autoload off
 claude plugin uninstall one-memory@one-memory
 ```
 

@@ -17,7 +17,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import legacy_autoload
 import memory_hooks
 import plugin_identity
 import vault_format
@@ -246,134 +245,6 @@ def check_hooks():
     return item('hooks', label, True, 'additionalContext %d 文字' % len(special['additionalContext']))
 
 
-AUTOLOAD_FIX = ('以前の登録が壊れている。外すなら（外しても、プラグインのフックが読み込む）: ' + 'python3 -X utf8 "%s" --claude-autoload off' % (ROOT / 'scripts' / 'setup.py')
-                + '（python3 が無い PC では python か py -3 で実行する）')
-VERSION_PROBE = 'import sys; print(sys.version_info[0] * 100 + sys.version_info[1])'
-SEGMENT = re.compile(r'^(?:\w+="(?:[^"\\]|\\.)*"\s+)?(?P<exe>"(?:[^"\\]|\\.)+"|py -3|\S+)\s+-X\s+utf8\s+(?P<script>"(?:[^"\\]|\\.)+")')
-
-
-def hook_shell():
-    """登録されたコマンド（bash の書き方）を実行できるシェル。無ければ None。Windows は Git for Windows の bash（WSL の bash は別のフォルダの見え方なので使わない）。"""
-    candidates = [shutil.which('bash'), shutil.which('sh')]
-    if os.name == 'nt':
-        candidates = [c for c in candidates if c and 'system32' not in c.replace('\\', '/').lower()]
-        for base in (os.environ.get('ProgramFiles'), os.environ.get('ProgramFiles(x86)'), os.environ.get('LocalAppData')):
-            if base:
-                candidates.append(os.path.join(base, 'Git', 'bin', 'bash.exe'))
-    for candidate in candidates:
-        if candidate and os.path.isfile(candidate):
-            return candidate
-    return None
-
-
-def _unquote(text):
-    """legacy_autoload.shell_quote で付けた二重引用符と、その中の \\ の打ち消しを外す。"""
-    if len(text) >= 2 and text[0] == text[-1] == '"':
-        return re.sub(r'\\(.)', r'\1', text[1:-1])
-    return text
-
-
-_QUOTED = r'"(?:[^"\\$`\r\n]|\\[\\"$`])*"'   # legacy_autoload.shell_quote の形（\ " $ ` は \ で打ち消してある）。シェルが展開・実行する文字を含まない
-_WORD = re.compile(r'^(?:WORK_AGENT_ROOT=%s )?(?:%s|py -3|python3|python) -X utf8 %s 2>/dev/null$' % (_QUOTED, _QUOTED, _QUOTED))
-_PYTHON_NAME = re.compile(r'^(?:pythonw?[0-9.]*|py)(?:\.exe)?$', re.I)
-
-
-def expected_autoload_command(command):
-    """登録されたコマンドが、legacy_autoload.autoload_command が作る形（「Python -X utf8 "boot.py" 2>/dev/null」を ' || ' でつなぎ、最後が true）そのものか。
-    Python の名前（python*・py）と起動用ファイル名（boot.py）も確かめる。ちがうものは、実行しない（シェルにも Python にも渡さない）。"""
-    if not isinstance(command, str) or '\n' in command or '\r' in command:
-        return False
-    parts = command.split(' || ')
-    if len(parts) < 2 or parts[-1] != 'true':
-        return False
-    for part in parts[:-1]:
-        if not _WORD.match(part):
-            return False
-        found = SEGMENT.match(part)
-        if not found:
-            return False
-        exe = _unquote(found.group('exe'))
-        if exe != 'py -3' and not _PYTHON_NAME.match(exe.replace('\\', '/').rsplit('/', 1)[-1]):
-            return False
-        if _unquote(found.group('script')).replace('\\', '/').rsplit('/', 1)[-1] != 'boot.py':
-            return False
-    return True
-
-
-def inspect_command(command):
-    """登録されたコマンドの中の Python と起動役を調べる。(動く Python の名前のリスト, 問題の文)。
-    想定の形（expected_autoload_command）でなければ何も実行しない。想定どおりのときだけ、登録された Python を「版を表示するだけ」の -c で実行する
-    （起動役 boot.py は、ここでは実行しない）。"""
-    working, problems, scripts = [], [], set()
-    if not expected_autoload_command(command):
-        return working, ['登録されたコマンドが、このプラグインが作る形ではないので、実行せずに止めました']
-    for part in command.split(' || '):
-        found = SEGMENT.match(part.strip())
-        if not found:
-            continue
-        scripts.add(_unquote(found.group('script')))
-        exe = _unquote(found.group('exe'))
-        argv = ['py', '-3'] if exe == 'py -3' else [exe]
-        looks_like_path = '/' in exe or '\\' in exe
-        if looks_like_path and not os.path.isfile(exe):
-            problems.append('登録された Python が見つかりません（%s）。Python を入れ直した・移した可能性があります' % exe)
-            continue
-        if not looks_like_path and not shutil.which(argv[0]):
-            continue
-        done = run_quiet(argv + ['-c', VERSION_PROBE], timeout=15)
-        try:
-            version = int(done.stdout.decode('utf-8', 'replace').strip()) if done is not None and done.returncode == 0 else 0
-        except ValueError:
-            version = 0
-        if version >= MIN_PYTHON[0] * 100 + MIN_PYTHON[1]:
-            working.append(exe)
-        elif looks_like_path:
-            problems.append('登録された Python が動きません（%s）' % exe)
-    for script in scripts:
-        if not os.path.isfile(script):
-            problems.append('自動読み込みの起動用ファイルがありません（%s）' % script)
-    return working, problems
-
-
-def check_autoload(config_dir=None):
-    """登録された自動読み込みのコマンド文字列そのものを調べる（Claude Code のとき）。登録が無ければ「未登録」で通す。登録されているのに動かないときは ✗。"""
-    label = '会話の始めの自動読み込み（Claude Code）'
-    try:
-        command = legacy_autoload.registered_autoload_command(config_dir)
-    except legacy_autoload.SetupError as error:
-        return item('autoload', label, True, 'Claude の設定ファイルを読めないので確認できない（%s）' % error, required=False)
-    if command is None:
-        if (ROOT / 'hooks' / 'hooks.json').is_file():
-            return item('autoload', label, True, 'プラグインのフック（hooks/hooks.json）が会話の始めに読み込む。個別の登録は要らない（初回設定の前は、設定の案内が入る）', required=False)
-        return item('autoload', label, True, '未登録（登録しなくても、会話の始めにエージェントが記憶フォルダを読む）', required=False)
-    working, problems = inspect_command(command)
-    if not expected_autoload_command(command):   # 想定の形でないコマンドは、シェルにも Python にも渡さない
-        return item('autoload', label, False, '、'.join(problems), AUTOLOAD_FIX)
-    shell = hook_shell()
-    if shell:
-        payload = json.dumps({'hook_event_name': 'SessionStart', 'session_id': 'doctor', 'source': 'startup'}).encode('utf-8')
-        env = dict(os.environ)
-        env['PYTHONUTF8'] = '1'
-        env.pop('WORK_AGENT_MEMORY_BOOT', None)
-        env['WORK_AGENT_FORCE_LAUNCHER'] = '1'  # 起動役は、プラグインのフックがあると黙る。ここは古い登録が動くかだけを見る
-        try:
-            done = subprocess.run([shell, '-c', command], input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=30)
-            out = json.loads(done.stdout.decode('utf-8'))
-            text = out['hookSpecificOutput']['additionalContext']
-            if isinstance(text, str) and text:
-                return item('autoload', label, True, '登録されたコマンドを実際に実行して、記憶の要点が入ることを確認した（%d 文字）' % len(text))
-        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
-            pass
-        reason = '、'.join(problems) if problems else (
-            '登録されたコマンドを実行しても、記憶の要点が出ません（プラグインの場所が見つからない・Python が動かない可能性があります）')
-        return item('autoload', label, False, reason, AUTOLOAD_FIX)
-    if working and not problems:
-        return item('autoload', label, True, '登録された Python は動く（%s）。コマンド自体の実行は、この PC では確認できない（bash が見つからない）' % working[0])
-    if not working:
-        problems.append('登録されたコマンドで使える Python が見つかりません（python3・py・python のどれも動きません）')
-    return item('autoload', label, not problems, '、'.join(problems), AUTOLOAD_FIX)
-
-
 ANTIGRAVITY_PLUGIN_DIR = '~/.gemini/config/plugins/' + NAME
 ANTIGRAVITY_FIX = ('agy plugin install https://github.com/%s'
                    '（agy が無ければ git clone https://github.com/%s %s）。入れたあとアプリを開き直す'
@@ -508,7 +379,6 @@ def _run_checks(host='claude-code'):
         check_skill_descriptions(),
         check_storage(),
         check_hooks(),
-        check_autoload(),
     ]
 
 
