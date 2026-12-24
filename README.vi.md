@@ -107,7 +107,7 @@ Yêu cầu Python 3.9 trở lên và lệnh của lối vào cần cài. Chọn 
 
 ## Tự động chạy dọn dẹp ban đêm
 
-Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定して**" ("hãy thiết lập chạy định kỳ"), tác tử sẽ tạo tác vụ chạy định kỳ "`dreaming の手順で記憶整理をして`" ("sắp xếp bộ nhớ theo quy trình dreaming"). Nếu thư mục bộ nhớ nằm trên ổ đám mây và ứng dụng có chạy định kỳ trên đám mây thì dùng cách đó trước (3:00 hằng ngày; vẫn chạy khi máy tính tắt). Nếu không, tác vụ được tạo trong ứng dụng máy tính bạn đang dùng (Claude, Codex hoặc Antigravity), từ thứ Hai đến thứ Sáu lúc 16:45; khi đó cần để ứng dụng mở và máy tính không ngủ. Chi tiết xem [docs/scheduling.md](docs/scheduling.md). Với CLI và Cursor, chỉ cần nhờ "記憶を整理して" ("hãy sắp xếp bộ nhớ") là chạy ngay.
+Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定して**" ("hãy thiết lập chạy định kỳ"), tác tử sẽ tạo trên đám mây tác vụ "`dreaming の手順で記憶整理をして`" ("sắp xếp bộ nhớ theo quy trình dreaming"), 3:00 hằng ngày; vẫn chạy khi máy tính tắt. Không có gì được đặt lịch trên máy của bạn. Nếu thư mục bộ nhớ không nằm trên ổ đám mây hoặc ứng dụng không có chạy định kỳ trên đám mây thì không tự chạy: hãy nhờ "記憶整理をして" ("hãy sắp xếp bộ nhớ") là chạy ngay. Chi tiết xem [docs/scheduling.md](docs/scheduling.md).
 
 ## Dùng trên nhiều máy tính (sổ cái)
 
