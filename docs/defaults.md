@@ -2,13 +2,13 @@
 
 <!-- このファイルは scripts/upkeep.py が作る。手で直さない（直すのは scripts/upkeep_rules.py と雛形。そのあと `python -X utf8 scripts/upkeep.py defaults --write`）。 -->
 
-いまの版（one-memory 0.36.0）の既定の形。すでに使っている人の設定・登録・記憶フォルダを、この手本と見比べて、旧い形だけを直す案にする（`docs/upkeep.md`）。機械で読む形は `python -X utf8 scripts/upkeep.py schedules --json`。
+いまの版（one-memory 0.37.0）の既定の形。すでに使っている人の設定・登録・記憶フォルダを、この手本と見比べて、旧い形だけを直す案にする（`docs/upkeep.md`）。機械で読む形は `python -X utf8 scripts/upkeep.py schedules --json`。
 
 **利用者が自分で変えたもの（手本にも旧い形にも一致しないもの）は直さない。**
 
 ## 版
 
-- プラグイン: one-memory 0.36.0
+- プラグイン: one-memory 0.37.0
 - 記憶フォルダの形式: 1（`.agent/format.json` に記録。変えるときは `scripts/migrate.py` の移行の段）
 
 ## 記憶フォルダの既定の形
@@ -59,7 +59,7 @@
 
 | id | 名前 | 日・時刻 | 依頼文 | 作るプラグイン |
 |---|---|---|---|---|
-| memory-tidy | 記憶整理 | 月〜金 17:00 | dreaming の手順で記憶整理をして | personal-work-agent・one-memory |
+| memory-tidy | 記憶整理 | 月〜金 16:45 | dreaming の手順で記憶整理をして | personal-work-agent・one-memory |
 
 ## 外した定期実行（残っていれば消す案）
 
@@ -73,6 +73,7 @@
 |---|---|---|---|---|
 | memory-tidy | 名前 | 夜間の整理 | 記憶整理 | 0.29.0 |
 | memory-tidy | 依頼文 | dreaming の手順で夜間の整理をして | dreaming の手順で記憶整理をして | 0.29.0 |
+| memory-tidy | 時刻 | 月〜金 17:00 | 月〜金 16:45 | 0.81.0 |
 
 - 重複: 同じ依頼文の定期実行が2つ以上ある（このプラグインが重ねて作ったもの）→ 1つにする案（消すほうは、利用者に選んでもらう）
 - 旧い形と一字一句同じでないもの（利用者が自分で変えた名前・時刻・依頼文）は、直さない・一覧にも入れない
