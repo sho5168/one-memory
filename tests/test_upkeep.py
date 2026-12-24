@@ -339,6 +339,14 @@ class Proposals(unittest.TestCase):
         other = {'name': '夜間の整理', 'request': '自分の依頼文'}   # 名前だけ旧い（依頼文が違う）なら、利用者のもの
         self.assertEqual(upkeep.propose([other], 'personal-work-agent'), [])
 
+    def test_memory_tidy_registered_on_this_pc_is_proposed_for_removal(self):
+        request = 'dreaming の手順で記憶整理をして'
+        registered = [{'name': '記憶整理', 'request': request, 'time': '月〜金 16:45'},
+                      {'name': '記憶整理', 'request': request + '。記憶フォルダは ドライブの Agent Memory', 'time': '毎日 3:00'}]
+        proposals = upkeep.propose(registered, 'one-memory')
+        self.assertEqual([(p['index'], p['action'], p['id']) for p in proposals], [(0, 'delete', 'memory-tidy')])
+        self.assertIn('クラウド', proposals[0]['reason'])
+
     def test_removed_features_and_duplicates(self):
         registered = [{'name': 'x', 'request': '定期実行ガイドの日次点検に従い、チャットの記録漏れを確認して'},
                       {'name': 'y', 'request': '毎週の定期完了確認をして'},

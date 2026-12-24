@@ -107,7 +107,7 @@ Requer Python 3.9 ou superior e o comando da entrada em que se instala. Com `--h
 
 ## Executar a arrumação noturna automaticamente
 
-O plugin não tem relógio próprio. Se você disser "**定期実行を設定して**" ("configure a execução agendada"), o agente cria a tarefa "`dreaming の手順で記憶整理をして`" ("arrume a memória pelo procedimento do dreaming"). Se a pasta de memória está numa unidade na nuvem e o seu app tem execuções agendadas na nuvem, elas vêm primeiro (todo dia às 3:00; roda com o PC desligado). Senão, ela é criada no aplicativo de desktop em uso (Claude, Codex ou Antigravity), de segunda a sexta às 16:45; o aplicativo precisa ficar aberto e o PC acordado. Mais detalhes em [docs/scheduling.md](docs/scheduling.md). Nos CLIs e no Cursor, basta pedir "記憶を整理して" ("arrume a memória") e ele executa na hora.
+O plugin não tem relógio próprio. Se você disser "**定期実行を設定して**" ("configure a execução agendada"), o agente cria na nuvem a tarefa "`dreaming の手順で記憶整理をして`" ("arrume a memória pelo procedimento do dreaming"), todo dia às 3:00; roda com o PC desligado. Nada é agendado no seu PC. Se a pasta de memória não está numa unidade na nuvem ou o seu app não tem execuções agendadas na nuvem, nada roda sozinho: peça "記憶整理をして" ("arrume a memória") e ele executa na hora. Mais detalhes em [docs/scheduling.md](docs/scheduling.md).
 
 ## Usar em vários PCs (livro-razão)
 
