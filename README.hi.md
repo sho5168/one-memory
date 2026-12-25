@@ -118,7 +118,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## मेमोरी फ़ोल्डर के भीतर क्या है
 
-![चित्र: मेमोरी फ़ोल्डर की बनावट, जिसमें सेटिंग, सूची, फ़ैसला-लॉग, पुष्टि-नोट, डायरी, प्रोफ़ाइल और अभिलेख शामिल हैं](docs/images/memory-folder.svg)
+![चित्र: मेमोरी फ़ोल्डर की बनावट, जिसमें सेटिंग, सूची, फ़ैसला-लॉग, पुष्टि-नोट, डायरी और प्रोफ़ाइल शामिल हैं](docs/images/memory-folder.svg)
 
 | पथ | सामग्री |
 |---|---|
@@ -130,7 +130,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `diary/` | दिन के हिसाब से दर्ज (सार और "लॉग" खंड) |
 | `profile/` | व्यक्ति के अपने काम की बातें (काम का तरीका, पसंद, जुड़े लोग) |
 | `work/` `research/` | काम से सीखी बातें और खोज-नोट |
-| `archive/` | जो पूरा हो चुका (मिटाया नहीं जाता)। `merged-YYYY-MM-DD/` और `sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | औज़ारों की बनाई पर्दे के पीछे की फ़ाइलें (लॉक, `boot.md`, `build/` का इंडेक्स) |
 
 एक नमूना [examples/sample-vault](examples/sample-vault/README.md) में है (5 दिन की डायरी से पसंद और फ़ैसले कैसे बढ़ते हैं)।

@@ -38,11 +38,11 @@ def fixture_names():
 
 
 def user_lines(vault):
-    """{相対パス: 空でない行の一覧}（利用者の .md。.agent/ と archive/migrations/ は除く）。"""
+    """{相対パス: 空でない行の一覧}（利用者の .md。.agent/ と archive/migrations/ は除く。引き上げた旧い台帳 .agent/backups/ledger/ は数える）。"""
     found = {}
     for path in sorted(Path(vault).rglob('*.md')):
         relative = path.relative_to(vault)
-        if relative.parts[0] == '.agent' or relative.parts[:2] == ('archive', 'migrations'):
+        if (relative.parts[0] == '.agent' and relative.parts[:3] != ('.agent', 'backups', 'ledger')) or relative.parts[:2] == ('archive', 'migrations'):
             continue
         found[relative.as_posix()] = [l.strip() for l in path.read_text(encoding='utf-8').splitlines() if l.strip()]
     return found
@@ -102,9 +102,9 @@ class UpgradeFromOldVersions(Base):
                 second = migrate.run(self.vault)
                 self.assertEqual(second['applied'], [])
                 self.assertEqual(second['pending'], [])
-                # 控え: 触ったファイルが既にあれば archive/migrations/ にある（今回の段は新しいファイルを作るだけなので無くてよい）
+                # 控え: 触ったファイルが既にあれば .agent/backups/migrations/ にある（今回の段は新しいファイルを作るだけなので無くてよい）
                 for path in existing:
-                    self.assertTrue(list((self.vault / 'archive' / 'migrations').rglob(path.name)))
+                    self.assertTrue(list((self.vault / '.agent' / 'backups' / 'migrations').rglob(path.name)))
                 self.assertEqual(len(first['backups']), len(existing))
 
                 text = memory_boot.combined(host='claude-code')
@@ -246,7 +246,7 @@ class ConfirmSteps(Base):
             self.assertEqual([s['id'] for s in first['needs_confirm']], ['0002-fake-move'])
             self.assertEqual(calls, [])
             self.assertEqual(vault_format.read_format(self.vault), 1)
-            self.assertFalse((self.vault / 'archive' / 'migrations').exists())
+            self.assertFalse((self.vault / '.agent' / 'backups' / 'migrations').exists())
             # セッション開始の文脈は、利用者に尋ねる一文を出す
             text = memory_boot.local_context(self.vault, side_effects=True)
             self.assertIn('migrate.py --yes', text)
@@ -259,7 +259,7 @@ class ConfirmSteps(Base):
             self.assertEqual(vault_format.read_format(self.vault), 2)
             self.assertEqual(len(second['backups']), 1)
             backup = self.vault / second['backups'][0]
-            self.assertTrue(second['backups'][0].startswith('archive/migrations/'))
+            self.assertTrue(second['backups'][0].startswith('.agent/backups/migrations/'))
             self.assertEqual(backup.read_text(encoding='utf-8'), before)
             self.assertEqual(migrate.run(self.vault, allow_confirm=True)['applied'], [])
             log = (self.vault / '.agent' / 'migrations.log').read_text(encoding='utf-8').splitlines()

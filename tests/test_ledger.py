@@ -106,7 +106,7 @@ class Retire(LedgerCase):
         ledger_before = {k: v for k, v in snapshot(self.root).items() if k.startswith('ledger/')}
         report = ledger_fold.build(self.root, apply=True)
         self.assertTrue(report['ok'], report)
-        self.assertEqual((report['folded'], report['moved_to']), (3, 'archive/ledger'))
+        self.assertEqual((report['folded'], report['moved_to']), (3, '.agent/backups/ledger'))
         self.assertIn('[仕事] 一つ目 ^', read(self.root / 'decisions.md'))
         self.assertIn('[仕事] 古い決定', read(self.root / 'decisions.md'))
         diary = read(self.root / 'diary' / '2026-11-28.md')
@@ -116,13 +116,13 @@ class Retire(LedgerCase):
         self.assertFalse((self.root / 'ledger').exists())
         after = snapshot(self.root)
         for name, data in ledger_before.items():
-            self.assertEqual(after['archive/' + name], data)
+            self.assertEqual((self.root / '.agent' / 'backups' / name).read_bytes(), data)
 
     def test_second_retirement_keeps_the_first_archive(self):
         ledger_fold.build(self.root, apply=True)
         self.rows('pc-c', '- 2026-11-28 12:00 decision [仕事] 後から同期された件')
-        self.assertEqual(ledger_fold.build(self.root, apply=True)['moved_to'], 'archive/ledger-2')
-        self.assertTrue((self.root / 'archive' / 'ledger' / '2026-11' / 'pc-a.md').is_file())
+        self.assertEqual(ledger_fold.build(self.root, apply=True)['moved_to'], '.agent/backups/ledger-2')
+        self.assertTrue((self.root / '.agent' / 'backups' / 'ledger' / '2026-11' / 'pc-a.md').is_file())
         self.assertIn('後から同期された件', read(self.root / 'decisions.md'))
 
     def test_unreadable_file_keeps_the_folder(self):
@@ -135,10 +135,10 @@ class Retire(LedgerCase):
         self.rows('pc-c', '- 手で書いた、形の違う行')
         ledger_fold.build(self.root, apply=True)
         self.assertIn('移せなかった行が1件', read(self.root / 'review-notes.md'))
-        self.assertIn('手で書いた', read(self.root / 'archive' / 'ledger' / '2026-11' / 'pc-c.md'))
+        self.assertIn('手で書いた', read(self.root / '.agent' / 'backups' / 'ledger' / '2026-11' / 'pc-c.md'))
 
     def test_quiet_entry_reports_once(self):
-        self.assertIn('archive/ledger/', ledger_fold.retire_quietly(self.root))
+        self.assertIn('.agent/backups/ledger/', ledger_fold.retire_quietly(self.root))
         self.assertIsNone(ledger_fold.retire_quietly(self.root))
 
     def test_replaced_lines_stay_hidden_in_the_summary(self):

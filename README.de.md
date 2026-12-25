@@ -118,7 +118,7 @@ Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“
 
 ## Was im Gedächtnisordner liegt
 
-![Diagramm: Aufbau des Gedächtnisordners mit Einstellungen, Index, Entscheidungsprotokoll, Prüfnotizen, Tagebuch, Profil und Archiv](docs/images/memory-folder.svg)
+![Diagramm: Aufbau des Gedächtnisordners mit Einstellungen, Index, Entscheidungsprotokoll, Prüfnotizen, Tagebuch und Profil](docs/images/memory-folder.svg)
 
 | Pfad | Inhalt |
 |---|---|
@@ -130,7 +130,6 @@ Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“
 | `diary/` | Aufzeichnungen je Tag (Zusammenfassung und Abschnitt „Protokoll“) |
 | `profile/` | Die Arbeit der Person (Arbeitsweise, Vorlieben, beteiligte Personen) |
 | `work/` `research/` | Arbeitserkenntnisse und Recherchen |
-| `archive/` | Abgeschlossenes (wird nie gelöscht). `merged-YYYY-MM-DD/` und `sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | Von den Werkzeugen erzeugte Hilfsdateien (Sperre, `boot.md`, Index in `build/`) |
 
 Ein Beispiel liegt in [examples/sample-vault](examples/sample-vault/README.md) (wie aus 5 Tagen Tagebuch Vorlieben und Entscheidungen wachsen).

@@ -130,7 +130,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 記憶フォルダの中身
 
-![記憶フォルダの中身。設定・目次・決定ログ・確認メモ・日記・プロフィール・アーカイブなどの配置図](docs/images/memory-folder.svg)
+![記憶フォルダの中身。設定・目次・決定ログ・確認メモ・日記・プロフィールなどの配置図](docs/images/memory-folder.svg)
 
 | パス | 中身 |
 |---|---|
@@ -142,7 +142,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `diary/` | 日ごとの記録（要約と「ログ」節） |
 | `profile/` | 本人の仕事のこと（進め方・好み・関わる人） |
 | `work/` `research/` | 仕事の学び・調べもの |
-| `archive/` | 終わったもの（消さない）。`merged-YYYY-MM-DD/`・`sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | 道具が作る裏方のファイル（ロック・`boot.md`・`build/` の索引） |
 
 見本は [examples/sample-vault](examples/sample-vault/README.md)（5日分の日記から、好みと決定が育つ様子）。

@@ -113,7 +113,7 @@ class ExistingVault(unittest.TestCase):
         for name in ('index.md', 'decisions.md', 'review-notes.md', 'diary', 'profile', 'work', 'research',
                      'archive'):
             self.assertNotIn(name, os.listdir(str(v)), name)  # 大文字小文字を区別しない Windows でも Work/ と work を分ける
-        self.assertTrue((v / 'アーカイブ').is_dir())
+        self.assertFalse((v / 'アーカイブ').exists())  # 退避用のフォルダは作らない
         self.assertTrue((v / '投資').is_dir())
         self.assertFalse(list((v / '日記').glob('*.md')))  # 既存の日記フォルダに例を足さない
         again = run('setup.py', ['--vault', str(self.vault), '--yes'], self.env)
@@ -129,8 +129,9 @@ class ExistingVault(unittest.TestCase):
         fresh.mkdir()
         done = run('setup.py', ['--vault', str(fresh), '--yes'], self.env)
         self.assertEqual(done.returncode, 0, done.stderr.decode('utf-8', 'replace'))
-        for name in ('index.md', 'decisions.md', 'review-notes.md', 'GOAL.md', 'settings.md', 'diary', 'profile', 'archive'):
+        for name in ('index.md', 'decisions.md', 'review-notes.md', 'GOAL.md', 'settings.md', 'diary', 'profile'):
             self.assertTrue((fresh / name).exists(), name)
+        self.assertFalse((fresh / 'archive').exists())
 
     def real_vault(self):
         run('setup.py', ['--vault', str(self.vault), '--yes'], self.env)

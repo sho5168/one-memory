@@ -132,7 +132,7 @@ The plugin has no clock of its own. Say "**定期実行を設定して**" ("set 
 
 ## What is in the memory folder
 
-![Diagram: the memory folder layout, with settings, index, decision log, review notes, diary, profile and archive](docs/images/memory-folder.svg)
+![Diagram: the memory folder layout, with settings, index, decision log, review notes, diary and profile](docs/images/memory-folder.svg)
 
 | Path | Contents |
 |---|---|
@@ -144,7 +144,6 @@ The plugin has no clock of its own. Say "**定期実行を設定して**" ("set 
 | `diary/` | Records by day (summary and a "log" section) |
 | `profile/` | Your own work: how you work, preferences, people you work with |
 | `work/` `research/` | Work lessons and research notes |
-| `archive/` | Things that are finished (never deleted). `merged-YYYY-MM-DD/` and `sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | Helper files made by the tools (lock, `boot.md`, the index in `build/`) |
 
 A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how preferences and decisions grow out of five days of diary).

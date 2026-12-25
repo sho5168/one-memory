@@ -22,7 +22,7 @@ STARTER_FILES = [('index.md', 'index.md'), ('decisions.md', 'decisions.md'), ('r
 SETTINGS_NAMES = ('settings.md', '設定.md')
 
 # 記憶フォルダの中に作るフォルダ（templates/folders/<名前>/README.md が雛形）
-STARTER_FOLDERS = ('diary', 'profile', 'work', 'research', 'archive')
+STARTER_FOLDERS = ('diary', 'profile', 'work', 'research')
 DEFAULT_THEMES = vault_names.DEFAULT_THEME_FOLDERS
 
 
@@ -42,8 +42,7 @@ def _rename_text(text, names):
     for default, key in (('review-notes.md', 'review'), ('decisions.md', 'decisions'), ('GOAL.md', 'goal'),
                          ('index.md', 'index')):
         text = text.replace(default, names[key])
-    text = text.replace('| diary/ |', '| %s/ |' % names['diary']).replace('| archive/ |', '| %s/ |' % names['archive'])
-    text = text.replace('へ archive/', 'へ %s/' % names['archive'])
+    text = text.replace('| diary/ |', '| %s/ |' % names['diary'])
     return text
 
 
@@ -124,7 +123,7 @@ def copy_starters(vault, names=None, dry_run=False):
             target.write_bytes(text.encode('utf-8'))
         created.append(target_name)
     # フォルダ: (実名, 雛形のフォルダ名, 既存のフォルダにも README を足すか)
-    folders = [(names['diary'], 'diary'), (names['archive'], 'archive')]
+    folders = [(names['diary'], 'diary')]
     folders += [(real, template) for real, template in (memory_hooks.call('starter_folders', names) or [])]   # 外側のプラグインが足すフォルダ
     if names['has_theme_table']:
         folders += [(f, f if f in DEFAULT_THEMES else None) for f in names['themes']]

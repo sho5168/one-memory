@@ -6,7 +6,7 @@
 - --dry-run: 予定を表示するだけ（何も書かない）。
 - --yes: 利用者の文章を動かす・名前を変える段（確認が要る段）も適用する。
 - 記憶フォルダの場所は他の道具と同じく設定から読む（--vault で上書き）。ローカルのフォルダだけ。
-- 適用の前に、段が触るファイルを <記憶フォルダ>/archive/migrations/YYYY-MM-DD/<元の相対パス> に控える（日付はこの PC のローカル時刻。
+- 適用の前に、段が触るファイルを <記憶フォルダ>/.agent/backups/migrations/YYYY-MM-DD/<元の相対パス> に控える（日付はこの PC のローカル時刻。
   すでに控えがあれば上書きせず、後ろに番号を付ける）。ファイルは消さない。
 - 適用したら、.agent/format.json を更新し、.agent/migrations.log に1段1行（ローカル時刻・段の ID・プラグインの版）を足す。
 - 何度実行しても同じ（適用済みの段は予定に出ない）。ほかの処理が書き込み中のときは何もせず、そう伝える。
@@ -309,11 +309,7 @@ def plan(vault):
 
 
 def _backup_root(vault, day):
-    try:
-        archive = vault_names.load(vault)['archive']
-    except Exception:
-        archive = 'archive'
-    return vault_names.inside(vault, archive, BACKUP_FOLDER, day)
+    return vault_names.inside(vault, '.agent', 'backups', BACKUP_FOLDER, day)
 
 
 def _free_name(path):
@@ -329,7 +325,7 @@ def _free_name(path):
 
 
 def backup_files(vault, paths, day):
-    """既にあるファイルを archive/migrations/<日付>/<相対パス> へ写す。写した先の相対パスの一覧。元は動かさない・消さない。"""
+    """既にあるファイルを .agent/backups/migrations/<日付>/<相対パス> へ写す。写した先の相対パスの一覧。元は動かさない・消さない。"""
     done = []
     vault = Path(vault)
     for source in paths:
@@ -418,7 +414,7 @@ def run(vault, allow_confirm=False, dry_run=False, now=None):
             report.update(busy=True, message='何もしませんでした（%s）' % error)
         return report
     except OSError as error:
-        report.update(ok=False, message='移行できませんでした（控えは archive/migrations/ にあります）: %s' % error)
+        report.update(ok=False, message='移行できませんでした（控えは .agent/backups/migrations/ にあります）: %s' % error)
         return report
     remaining = [_summary(s) for s in plan(vault)]
     report['pending'] = remaining

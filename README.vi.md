@@ -118,7 +118,7 @@ Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定
 
 ## Bên trong thư mục bộ nhớ có gì
 
-![Sơ đồ: bố cục thư mục bộ nhớ, gồm cài đặt, mục lục, nhật ký quyết định, ghi chú xác nhận, sổ tay, hồ sơ và lưu trữ](docs/images/memory-folder.svg)
+![Sơ đồ: bố cục thư mục bộ nhớ, gồm cài đặt, mục lục, nhật ký quyết định, ghi chú xác nhận, sổ tay và hồ sơ](docs/images/memory-folder.svg)
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -130,7 +130,6 @@ Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定
 | `diary/` | Ghi chép theo ngày (tóm tắt và mục "nhật ký") |
 | `profile/` | Việc của chính người dùng (cách làm việc, sở thích, những người liên quan) |
 | `work/` `research/` | Bài học công việc và tài liệu tìm hiểu |
-| `archive/` | Những thứ đã xong (không xóa). `merged-YYYY-MM-DD/` và `sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | Các tệp hậu trường do công cụ tạo (khóa, `boot.md`, chỉ mục trong `build/`) |
 
 Có bản mẫu tại [examples/sample-vault](examples/sample-vault/README.md) (cách sở thích và quyết định lớn dần từ 5 ngày sổ tay).
