@@ -118,7 +118,7 @@ O plugin não tem relógio próprio. Se você disser "**定期実行を設定し
 
 ## O que há na pasta de memória
 
-![Diagrama: organização da pasta de memória, com configuração, índice, registro de decisões, notas de revisão, diário, perfil e arquivo](docs/images/memory-folder.svg)
+![Diagrama: organização da pasta de memória, com configuração, índice, registro de decisões, notas de revisão, diário e perfil](docs/images/memory-folder.svg)
 
 | Caminho | Conteúdo |
 |---|---|
@@ -130,7 +130,6 @@ O plugin não tem relógio próprio. Se você disser "**定期実行を設定し
 | `diary/` | Registro por dia (resumo e seção "registro") |
 | `profile/` | O que diz respeito ao trabalho da pessoa (jeito de trabalhar, preferências, pessoas com quem trabalha) |
 | `work/` `research/` | Lições de trabalho e anotações de pesquisa |
-| `archive/` | O que já terminou (não se apaga). `merged-YYYY-MM-DD/` e `sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | Arquivos auxiliares criados pelas ferramentas (trava, `boot.md`, índice em `build/`) |
 
 Há um exemplo em [examples/sample-vault](examples/sample-vault/README.md) (como preferências e decisões crescem a partir de 5 dias de diário).

@@ -118,7 +118,7 @@ El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**»
 
 ## Qué hay en la carpeta de memoria
 
-![Diagrama: disposición de la carpeta de memoria, con configuración, índice, registro de decisiones, notas de revisión, diario, perfil y archivo](docs/images/memory-folder.svg)
+![Diagrama: disposición de la carpeta de memoria, con configuración, índice, registro de decisiones, notas de revisión, diario y perfil](docs/images/memory-folder.svg)
 
 | Ruta | Contenido |
 |---|---|
@@ -130,7 +130,6 @@ El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**»
 | `diary/` | Registro por días (resumen y sección «registro») |
 | `profile/` | Lo relativo al trabajo de la persona (forma de trabajar, preferencias, personas con las que trabaja) |
 | `work/` `research/` | Lecciones de trabajo y notas de investigación |
-| `archive/` | Lo que ya terminó (no se borra). `merged-YYYY-MM-DD/` y `sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | Archivos auxiliares que crean las herramientas (bloqueo, `boot.md`, índice en `build/`) |
 
 Hay un ejemplo en [examples/sample-vault](examples/sample-vault/README.md) (cómo crecen las preferencias y decisiones a partir de 5 días de diario).

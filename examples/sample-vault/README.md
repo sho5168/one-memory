@@ -42,6 +42,5 @@ python3 -X utf8 scripts/vault_check.py            # 記憶フォルダの構造�
 | [profile/](profile/README.md) | 好み（日記のログから育つ） |
 | [work/](work/README.md) | 担当と、仕事の学び |
 | [research/](research/README.md) | 調べもの（1件） |
-| [archive/](archive/README.md) | まだ空 |
 
 この見本は、自動テスト（`tests/test_sample_vault.py`）で、`memory_boot.py` が決定ログの新しい行を読めること、`vault_check.py` がエラーなく動くこと、リンクが切れていないことを確かめています。

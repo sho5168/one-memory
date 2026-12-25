@@ -2,7 +2,7 @@
 決定ログ・確認メモ・日記は行の和集合で元のファイルへ統合する道具。標準ライブラリだけ（Python 3.9 互換）。
 
     python -X utf8 scripts/conflict_merge.py             # 予定だけ表示（何も書き換えない）
-    python -X utf8 scripts/conflict_merge.py --apply     # 統合して、コピーを archive/ へ移し、確認メモに1行足す
+    python -X utf8 scripts/conflict_merge.py --apply     # 統合して、コピーを消し、確認メモに1行足す
 
 見つける名前の形（例は decisions.md の場合）:
 - OneDrive: `decisions-LAPTOP-AB12.md`（元の名前 + `-` + PC の名前。元のファイルが同じフォルダにあるときだけ）
@@ -13,9 +13,9 @@
 統合するのは、決定ログ・確認メモ・日記（日記フォルダの .md）だけ。ほかのファイルの競合コピーは触らず、unmerged に出す（呼び出し側が確認メモへ書く）。
 - 統合は「行の和集合」: 元のファイルの行は順番も内容もそのまま残し、コピーにだけある行を、コピーの中で直前にあった共通の行の次へ差し込む。
   同じ内容の行は1つにする（「- 」で始まる項目は、続きのインデント行も1まとまりで比べる）。空行は足さない（ただし、インデントで始まる行が直前の「- 」の項目の続きに読まれてしまうときだけ、分ける空行を1つ入れる）。
-- 設定の禁止語を含むコピーの行は、「■■」に置き換えて入れる（台帳の合流と同じ。コピーのファイルは消さず archive/ へ移すので、そこには元の行が残る）。
+- 設定の禁止語を含むコピーの行は、「■■」に置き換えて入れる（台帳の合流と同じ。このときだけ、コピーは控えに残す）。
 - 書いたあとに読み戻し、元の行とコピーの行が全部残っていることを確かめる。確かめられなければ何も動かさない。
-- コピーは消さない。`archive/sync-conflicts-YYYY-MM-DD/` へ移す（同名があれば連番）。確認メモの先頭へ「- YYYY-MM-DD [確認] …」を1行足す。
+- 読み戻して全部あることを確かめたコピーは消す。伏せ字にした行があるコピーだけは、`.agent/backups/sync-conflicts-YYYY-MM-DD/` へ移す（同名があれば連番）。確認メモの先頭へ解決済みの1行を足す。
 - 書き込みはロックして行う。出力は JSON。記憶フォルダがローカルでないときは ok を false にして、終了コード 1。
 """
 import argparse
@@ -265,13 +265,20 @@ def merge_one(root, names, item, today, apply):
             vault_tools.write_doc(original_path, base_text, newline, bom)   # 元へ戻す
             entry['reason'] = '統合後の確認に失敗したので、何も動かしていません（両方残します）'
             return entry, False
-        folder = vault_names.inside(root, names['archive'], 'sync-conflicts-%s' % today.isoformat())
-        folder.mkdir(parents=True, exist_ok=True)
-        target = unique_target(folder, item['name'])
-        copy_path.replace(target)
-        entry['moved_to'] = target.relative_to(root).as_posix()
-        add_review_line(root, names, '- %s [確認] 同期の競合コピー「%s」を「%s」へ統合し（足した行 %d）、%s へ移した。内容を見て問題なければこの行を解決にする — 未解決' % (
-            today.isoformat(), item['name'], item['original'], len(added), target.relative_to(root).as_posix()))
+        kept = ''
+        if any(masked_block(b, banned) != b and b not in base_blocks for b in blocks_of(other_text)):
+            # 禁止語を伏せて入れた行は、元の文がコピーにしか無いので、控えに残す
+            folder = vault_names.inside(root, '.agent', 'backups', 'sync-conflicts-%s' % today.isoformat())
+            folder.mkdir(parents=True, exist_ok=True)
+            target = unique_target(folder, item['name'])
+            copy_path.replace(target)
+            entry['moved_to'] = target.relative_to(root).as_posix()
+            kept = '。伏せた行があるので、コピーは %s に残した' % entry['moved_to']
+        else:
+            copy_path.unlink()
+            entry['removed'] = True
+        add_review_line(root, names, '- %s [確認] 同期の競合コピー「%s」を「%s」へ統合した（足した行 %d）%s — 解決: 自動で統合した' % (
+            today.isoformat(), item['name'], item['original'], len(added), kept))
     return entry, True
 
 
@@ -291,7 +298,7 @@ def run(root, today, apply=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から）')
-    parser.add_argument('--apply', action='store_true', help='統合して、コピーを archive/ へ移す（既定は予定の表示だけ）')
+    parser.add_argument('--apply', action='store_true', help='統合して、コピーを消す（既定は予定の表示だけ）')
     parser.add_argument('--today', help='今日の日付 YYYY-MM-DD（試験用）')
     args = parser.parse_args(argv)
     root, reason = vault_tools.resolve_vault(args.vault)

@@ -127,7 +127,7 @@ class Apply(unittest.TestCase):
         self.assertEqual(before, sorted((str(p), p.read_bytes()) for p in self.root.rglob('*') if p.is_file()))
         self.assertEqual(report['summary'], {'merged': 2, 'unmerged': 1})
 
-    def test_apply_merges_archives_and_notes(self):
+    def test_apply_merges_removes_and_notes(self):
         report = conflict_merge.run(self.root, date(2026, 11, 29), apply=True)
         self.assertEqual(report['summary'], {'merged': 2, 'unmerged': 1})
         text = (self.root / 'decisions.md').read_text(encoding='utf-8')
@@ -137,9 +137,9 @@ class Apply(unittest.TestCase):
         self.assertIn('会社PC', diary)
         self.assertIn('自宅PC', diary)
         self.assertFalse((self.root / 'decisions-LAPTOP-AB12.md').exists())
-        moved = self.root / 'archive' / 'sync-conflicts-2026-11-29'
-        self.assertEqual(sorted(p.name for p in moved.iterdir()), ['2026-11-28 (1).md', 'decisions-LAPTOP-AB12.md'])
-        self.assertEqual((moved / 'decisions-LAPTOP-AB12.md').read_text(encoding='utf-8'), OTHER)
+        # 読み戻して確かめたコピーは消す（退避先は作らない）
+        self.assertFalse((self.root / 'diary' / '2026-11-28 (1).md').exists())
+        self.assertFalse((self.root / '.agent' / 'backups').exists())
         review = (self.root / 'review-notes.md').read_text(encoding='utf-8').split('\n')
         self.assertEqual(len([l for l in review if '同期の競合コピー' in l]), 2)
         self.assertTrue(review[2].startswith('- 2026-11-29 [確認] 同期の競合コピー'))

@@ -118,7 +118,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 記憶資料夾裡有什麼
 
-![示意圖：記憶資料夾的內容配置，包括設定、目錄、決定日誌、確認備忘、日記、個人資料與封存](docs/images/memory-folder.svg)
+![示意圖：記憶資料夾的內容配置，包括設定、目錄、決定日誌、確認備忘、日記與個人資料](docs/images/memory-folder.svg)
 
 | 路徑 | 內容 |
 |---|---|
@@ -130,7 +130,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `diary/` | 按日紀錄（摘要與「日誌」部分） |
 | `profile/` | 本人的工作內容（工作方式、偏好、相關的人） |
 | `work/` `research/` | 工作經驗、調查筆記 |
-| `archive/` | 已結束的內容（不刪除）。`merged-YYYY-MM-DD/`、`sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | 工具產生的幕後檔案（鎖定檔、`boot.md`、`build/` 中的索引） |
 
 範例見 [examples/sample-vault](examples/sample-vault/README.md)（從 5 天的日記中，偏好與決定逐漸成長的樣子）。

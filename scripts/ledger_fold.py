@@ -1,14 +1,14 @@
-"""旧い台帳（ledger/）の引き上げ。0.91.0 で複数PC向けの台帳モードをなくしたので、残っている行を決定ログ・日記へ移し、フォルダごと archive/ へ移す。
+"""旧い台帳（ledger/）の引き上げ。0.91.0 で複数PC向けの台帳モードをなくしたので、残っている行を決定ログ・日記へ移し、フォルダごと .agent/backups/ へ移す。
 
     python -X utf8 scripts/ledger_fold.py            # 予定だけ表示（何も書かない）。JSON
-    python -X utf8 scripts/ledger_fold.py --apply    # 移して、ledger/ を archive/ledger/ へ移す
+    python -X utf8 scripts/ledger_fold.py --apply    # 移して、ledger/ を .agent/backups/ledger/ へ移す
 
 - ledger/ が無ければ ledger を false にして何もしない。PC のセッション開始（hook.py）と記憶整理（dreaming）が呼ぶ。
 - 決定: 「- YYYY-MM-DD [分野] 内容（出どころ） ^ID」を、決定ログの先頭（memory_append.py の decision と同じ場所）へ足す。
 - ログ: 「- 本文 ^ID」を、その日の日記の「ログ」節の末尾へ足す。日記が無ければ雛形から作る。
 - 移し済みかは、ID と本文が同じ行、または日付と本文が同じ行があるかで決める。同じ ID で本文が違う件は、どちらも足し、JSON の id_collisions に出す。
 - 既存の行は1行も消さない・書き換えない。書いたら読み戻して確かめ、失敗したら書いた既存のファイルを元に戻して ok を false にする（ledger/ は動かさない）。
-- ledger/ の中身は消さず、archive/ledger/（同じ名前があれば ledger-2 …）へ移す。読めないファイルがあるとき（同期がまだ終わっていないなど）は移さない。
+- ledger/ の中身は消さず、.agent/backups/ledger/（同じ名前があれば ledger-2 …）へ移す。読めないファイルがあるとき（同期がまだ終わっていないなど）は移さない。
   形が違って移せなかった「- 」の行は、確認メモに1行書いて知らせる（行は移した先に残る）。
 """
 import argparse
@@ -137,20 +137,20 @@ def check_files(root, names):
 
 
 def move_aside(root, names):
-    """ledger/ を archive/ の下へ移す（消さない）。移した先の相対パス。記憶フォルダの外を指すリンクは動かさず None。"""
+    """ledger/ を .agent/backups/ の下へ移す（消さない）。移した先の相対パス。記憶フォルダの外を指すリンクは動かさず None。"""
     source = Path(root) / names['ledger']
     if source.is_symlink() or vault_names.safe_inside(root, names['ledger']) is None:
         return None
     number = 1
     while True:
         name = 'ledger' if number == 1 else 'ledger-%d' % number
-        target = vault_names.inside(root, names['archive'], name)
+        target = vault_names.inside(root, '.agent', 'backups', name)
         if not target.exists():
             break
         number += 1
     target.parent.mkdir(parents=True, exist_ok=True)
     source.rename(target)
-    return (Path(names['archive']) / name).as_posix()
+    return (Path('.agent') / 'backups' / name).as_posix()
 
 
 def note_leftover(root, names, moved_to, count):

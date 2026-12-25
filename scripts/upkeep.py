@@ -7,7 +7,7 @@
     python -X utf8 scripts/upkeep.py mark-seen                                    いまの版を「見た」と記録する（初回設定のあとなど）
 
 - check（既定）: (a) migrate.py の自動でよい段（確認が要らない段）、(b) 設定ファイルの旧い欄の名前の直し（段 0003-schedule-labels。
-  規則は upkeep_rules.SETTINGS_RULES）は、migrate.py と同じ控え（archive/migrations/）・記録（.agent/migrations.log）で行う。
+  規則は upkeep_rules.SETTINGS_RULES）は、migrate.py と同じ控え（.agent/backups/migrations/）・記録（.agent/migrations.log）で行う。
   (c) ~/.work-agent の設定ファイル（config.json）から、外した機能の項目（upkeep_rules.CONFIG_REMOVED_KEYS）を外す（先に同じ場所へ控えを取る）。
   --dry-run は予定を出すだけで何も書かない。利用者の文章・自分で変えた設定は直さない。
 - schedules: アプリに登録された定期実行は、スクリプトからは読めない。エージェントが、この一覧と登録済みの一覧を見比べ、旧い形だけを
@@ -387,7 +387,7 @@ def fixed_summary(report):
     parts = []
     applied = report['vault_steps']['applied']
     if applied:
-        parts.append('記憶フォルダの形（%s。控えは archive/migrations/）' % '・'.join(applied))
+        parts.append('記憶フォルダの形（%s。控えは .agent/backups/migrations/）' % '・'.join(applied))
     if report['config']['removed'] and report['config']['backup']:
         parts.append('設定ファイルの旧い項目（%s。控え: %s）' % ('・'.join(report['config']['removed']), Path(report['config']['backup']).name))
     return '・'.join(parts)

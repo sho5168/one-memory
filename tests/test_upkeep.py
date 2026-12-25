@@ -259,7 +259,7 @@ class SettingsLabels(Base):
         self.assertIn('0003-schedule-labels', first['vault_steps']['applied'])
         self.assertIn(self.NEW, self.settings.read_text(encoding='utf-8'))
         self.assertNotIn(self.OLD, self.settings.read_text(encoding='utf-8'))
-        backups = [p for p in (self.vault / 'archive' / 'migrations').rglob('settings.md')]
+        backups = [p for p in (self.vault / '.agent' / 'backups' / 'migrations').rglob('settings.md')]
         self.assertTrue(any(p.read_bytes() == original for p in backups), '控えが元と同じでない')
         self.assertIn('0003-schedule-labels', (self.vault / '.agent' / 'migrations.log').read_text(encoding='utf-8'))
         second = upkeep.run(self.vault)
@@ -272,7 +272,7 @@ class SettingsLabels(Base):
         report = upkeep.run(self.vault, dry_run=True)
         self.assertIn('0003-schedule-labels', report['vault_steps']['pending'])
         self.assertEqual(self.settings.read_bytes(), before)
-        self.assertFalse(any((self.vault / 'archive').rglob('migrations/*/settings.md')) if (self.vault / 'archive' / 'migrations').is_dir() else False)
+        self.assertFalse(any((self.vault / '.agent' / 'backups').rglob('migrations/*/settings.md')) if (self.vault / '.agent' / 'backups' / 'migrations').is_dir() else False)
 
     def test_customised_settings_file_is_not_touched(self):
         self.put_scheduling_lines('- 夜間の整理（自分用）：毎日 3:00', '- 記憶整理：月〜金 17:00')

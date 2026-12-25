@@ -118,7 +118,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 记忆文件夹里有什么
 
-![示意图：记忆文件夹的内容布局，包括设置、目录、决定日志、确认备忘、日记、个人资料和归档](docs/images/memory-folder.svg)
+![示意图：记忆文件夹的内容布局，包括设置、目录、决定日志、确认备忘、日记和个人资料](docs/images/memory-folder.svg)
 
 | 路径 | 内容 |
 |---|---|
@@ -130,7 +130,6 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `diary/` | 按日记录（摘要和“日志”部分） |
 | `profile/` | 本人的工作内容（工作方式、偏好、相关的人） |
 | `work/` `research/` | 工作经验、调查笔记 |
-| `archive/` | 已结束的内容（不删除）。`merged-YYYY-MM-DD/`、`sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | 工具生成的幕后文件（锁、`boot.md`、`build/` 中的索引） |
 
 样例见 [examples/sample-vault](examples/sample-vault/README.md)（从 5 天的日记中，偏好和决定逐渐成长的样子）。

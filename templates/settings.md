@@ -11,7 +11,6 @@
 | 確認メモ | review-notes.md |
 | 目標 | GOAL.md |
 | 日記フォルダ | diary/ |
-| アーカイブフォルダ | archive/ |
 
 ## 分野の一覧
 

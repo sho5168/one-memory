@@ -118,7 +118,7 @@ Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して
 
 ## Isi folder memori
 
-![Diagram: tata letak folder memori, berisi pengaturan, daftar isi, log keputusan, catatan konfirmasi, buku harian, profil, dan arsip](docs/images/memory-folder.svg)
+![Diagram: tata letak folder memori, berisi pengaturan, daftar isi, log keputusan, catatan konfirmasi, buku harian, dan profil](docs/images/memory-folder.svg)
 
 | Path | Isi |
 |---|---|
@@ -130,7 +130,6 @@ Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して
 | `diary/` | Catatan per hari (ringkasan dan bagian "log") |
 | `profile/` | Hal tentang pekerjaan orangnya (cara kerja, preferensi, orang yang terlibat) |
 | `work/` `research/` | Pelajaran kerja dan bahan riset |
-| `archive/` | Yang sudah selesai (tidak dihapus). `merged-YYYY-MM-DD/` dan `sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | Berkas pendukung yang dibuat alat (kunci, `boot.md`, indeks di `build/`) |
 
 Contohnya ada di [examples/sample-vault](examples/sample-vault/README.md) (bagaimana preferensi dan keputusan tumbuh dari 5 hari buku harian).

@@ -118,7 +118,7 @@ Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** »
 
 ## Contenu du dossier de mémoire
 
-![Schéma : organisation du dossier de mémoire, avec configuration, index, journal des décisions, notes de revue, carnet, profil et archives](docs/images/memory-folder.svg)
+![Schéma : organisation du dossier de mémoire, avec configuration, index, journal des décisions, notes de revue, carnet et profil](docs/images/memory-folder.svg)
 
 | Chemin | Contenu |
 |---|---|
@@ -130,7 +130,6 @@ Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** »
 | `diary/` | Notes par jour (résumé et section « journal ») |
 | `profile/` | Ce qui concerne le travail de la personne (façon de travailler, préférences, personnes avec qui elle travaille) |
 | `work/` `research/` | Enseignements du travail et notes de recherche |
-| `archive/` | Ce qui est terminé (jamais supprimé). `merged-YYYY-MM-DD/` et `sync-conflicts-YYYY-MM-DD/` |
 | `.agent/` | Fichiers auxiliaires créés par les outils (verrou, `boot.md`, index dans `build/`) |
 
 Un exemple se trouve dans [examples/sample-vault](examples/sample-vault/README.md) (comment préférences et décisions grandissent à partir de 5 jours de carnet).

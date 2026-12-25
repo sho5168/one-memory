@@ -226,6 +226,7 @@ NO_RULE = {
     'removed-task-screen': 'タスクの画面は、規則の対象になる定期実行を持たなかった。設定の calendar_url は CONFIG_REMOVED_KEYS で外す。記憶フォルダの予定ファイルは、利用者のファイルなので消さない（読まないだけ）',
     'vault-folder-name': '新しく作る記憶フォルダの既定の名前を Agent Memory にした（旧い既定は AgentMemory・PersonalAgent）。既にある記憶フォルダの名前は変えない・動かさない。候補の一覧では、同じ場所に旧い名前のフォルダがあればそれを出す。直す規則は無い',
     'removed-domain-modules': '設定に残った表・職種の行は、読まないだけ。利用者の文章なので消さない',
+    'removed-archive-folder': '記憶フォルダの archive/ を既定の構成から外した。すでにある archive/ は利用者のデータなので、動かさない・消さない（想起や点検からは、今までどおり外す）',
     'removed-old-autoload': '利用者の settings.json は書き換えない。公開前の数日だけあった方式で、残っていても会話は止まらない（二重に読み込まれることはある）',
     'removed-source-cards': '案件の原本カードは、登録する手順が無かった。利用者が自分で置いたファイルは残す',
 }
