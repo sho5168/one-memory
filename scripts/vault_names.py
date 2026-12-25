@@ -279,7 +279,34 @@ def load(vault):
             path = None
     names = parse(text)
     names['settings_file'] = path
+    names['decisions_canonical'] = names['decisions']
+    if vault:
+        names['decisions'] = _numbered_stand_in(vault, names['decisions'])
     return names
+
+
+def _numbered_stand_in(vault, name):
+    """name のファイルが無く、「名前 (1).md」の形のファイルがちょうど1つあるときは、そちらの相対パスを返す。
+    Google ドライブのパソコン版は、クラウドで作り直されたファイルを番号つきの名前で見せることがある。
+    2つ以上あるときは選ばない（どれが正しいか分からないので、統合の道具と利用者に任せる）。"""
+    target = Path(vault) / name
+    try:
+        if os.path.lexists(str(target)):
+            return name
+        pattern = re.compile(r'%s \(\d+\)%s' % (re.escape(target.stem), re.escape(target.suffix)))
+        found = [p for p in target.parent.iterdir() if pattern.fullmatch(p.name) and p.is_file()]
+    except OSError:
+        return name
+    if len(found) != 1:
+        return name
+    stand_in = Path(name).with_name(found[0].name).as_posix()
+    return stand_in if safe_inside(vault, stand_in) is not None else name
+
+
+def monthly_dir(names):
+    """月別の決定ログのフォルダ（記憶フォルダからの相対）。番号つきの名前を読んでいるときも、本来の名前から決める。"""
+    name = names.get('decisions_canonical') or names['decisions']
+    return Path(name.replace('\\', '/')).with_suffix('')
 
 
 def folder_for_key(names, key):

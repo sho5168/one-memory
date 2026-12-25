@@ -179,7 +179,7 @@ def decision_files(vault, names):
     vault = Path(vault)
     main = vault / names['decisions']
     found = [main] if main.is_file() and vault_names.safe_inside(vault, names['decisions']) is not None else []
-    monthly = vault / Path(names['decisions']).with_suffix('')
+    monthly = vault / vault_names.monthly_dir(names)
     try:
         found.extend(sorted(p for p in monthly.glob('*.md') if p.is_file() and vault_names.safe_inside(vault, p.relative_to(vault)) is not None))
     except OSError:

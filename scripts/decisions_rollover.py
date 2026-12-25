@@ -117,8 +117,9 @@ def build(root, today, days=31, apply=False):
     log_path = vault_names.inside(root, names['decisions'])
     if not log_path.is_file():
         return vault_tools.fail('決定ログ（%s）がありません' % names['decisions'])
-    stem = log_path.stem
-    month_dir = vault_names.inside(root, log_path.parent / stem)
+    month_rel = vault_names.monthly_dir(names)
+    stem = month_rel.name
+    month_dir = vault_names.inside(root, month_rel)
     report = {'ok': True, 'apply': bool(apply), 'decisions': names['decisions'], 'days': days,
               'cutoff': (today - timedelta(days=days)).isoformat()}
 

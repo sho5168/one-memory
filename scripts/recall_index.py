@@ -460,7 +460,8 @@ def _newest_cheap_change(vault, names):
             candidates.append(vault / value)
     decisions = names.get('decisions')
     if decisions:
-        candidates.append(vault / Path(decisions.replace('\\', '/')).with_suffix(''))
+        import vault_names
+        candidates.append(vault / vault_names.monthly_dir(names))
     try:
         with os.scandir(str(vault)) as handle:
             candidates.extend(Path(e.path) for e in handle if e.is_dir() and not e.name.startswith('.'))
