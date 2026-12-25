@@ -42,7 +42,7 @@ class Boot(unittest.TestCase):
 
     def test_unconfigured_asks_to_start_setup(self):
         text = self.claude_context()  # 設定ファイルが無い
-        for phrase in ('まだ決まっていません', 'one-memory:setup', 'あとで', '尋ねる'):
+        for phrase in ('まだ決まっていません', 'one-memory:setup', 'あとで', '尋ねる', 'コネクタ', '共有されたフォルダは使わない'):
             self.assertIn(phrase, text)
         self.assertIn('結論', text)  # 出力形式の規則も入る
 
@@ -108,7 +108,7 @@ class PluginHook(unittest.TestCase):
             versions.add(json.loads((ROOT / relative).read_text(encoding='utf-8'))['version'])
         market = json.loads((ROOT / '.claude-plugin' / 'marketplace.json').read_text(encoding='utf-8'))
         versions.add(market['plugins'][0]['version'])
-        self.assertEqual(versions, {'0.47.0'})
+        self.assertEqual(versions, {'0.47.1'})
 
 
 if __name__ == '__main__':
