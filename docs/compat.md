@@ -7,7 +7,7 @@
 | 旧名の設定ファイル `設定.md`（`settings.md` が先、無ければ読む） | `scripts/vault_names.py`（`SETTINGS_NAMES`）・`vault_settings.py`・`setup.py`（あれば設定ファイルを作らない）、`skills/memory-conventions` | 0.1.0（最初から） | 未定（移行の道具へ移したあと。`settings.md` へ名前を変える段として） |
 | 新しく作る記憶フォルダの既定の名前を `Agent Memory` にした（旧い既定は `AgentMemory`）。同じ場所に旧い名前のフォルダが既にあれば、候補の一覧でもそのフォルダを出す。既にある記憶フォルダは、名前を変えない・動かさない （upkeep: vault-folder-name） | `scripts/setup.py`（`existing_or_default`・`LEGACY_FOLDER_NAMES`）・`scripts/upkeep_rules.py`（`LEGACY_VAULT_FOLDER_NAMES`） | 0.24.0 | 未定（旧い名前の記憶フォルダが残らなくなってから。利用者のフォルダなので、こちらからは動かさない） |
 | 設定ファイルの旧い見出し「AI利用の分類」（「ログの分類」が無いときだけ）。移行の段 `0003-schedule-labels` が、見出しの行が `## AI利用の分類（ai-usage）` と一字一句同じときだけ、新しい見出しに直す （upkeep: settings-heading-log-categories） | `scripts/usage_categories.py`（`LEGACY_HEADINGS`） | 0.9.0（推測。0.3.0 の追加時からの可能性） | 未定（移行の道具へ移したあと） |
-| 設定の旧い欄「残す日数」（古い定期実行の会話のアーカイブ）の既定を 2日から1日にした。雛形が書いた旧い既定の行 `- 残す日数：2（既定。これより新しい定期実行の会話は残す）` と一字一句同じときだけ、移行の段 `0003-schedule-labels` が1の行に直す（控えを取ってから。自分で変えた値・書き方を変えた行は直さない）（upkeep: settings-keep-days-default-1） | `scripts/upkeep_rules.py`・`skills/dreaming/SKILL.md`・`templates/settings.md` | 0.41.1 | 未定（旧い既定の行を持つ利用者が残らなくなったら） |
+| 設定の旧い欄「残す日数」（古い定期実行の会話のアーカイブ）の既定を 2日から1日にした。雛形が書いた旧い既定の行 `- 残す日数：2（既定。これより新しい定期実行の会話は残す）` と一字一句同じときだけ、移行の段 `0003-schedule-labels` が1の行に直す（控えを取ってから。自分で変えた値・書き方を変えた行は直さない）（upkeep: settings-keep-days-default-1） | `scripts/upkeep_rules.py` | 0.41.1 | 未定（旧い既定の行を持つ利用者が残らなくなったら） |
 | 旧い表示名「夜間の整理」（0.21.0 で「記憶整理」に改名）を読む: 旧い依頼文 `dreaming の手順で夜間の整理をして` で始まる会話を、自動の実行として扱う（要約しない）。設定の欄 `夜間の整理：` を `記憶整理：` と同じ意味で読む。移行の段 `0003-schedule-labels` が、欄の名前だけを `記憶整理：` に直す（控えを取ってから。値は変えない。新しい欄がすでにあるときは直さない）。雛形の差し込み口は、新しい欄が無ければ旧い欄の次に足す （upkeep: memory-tidy, settings-label-memory-tidy） | `skills/dreaming/SKILL.md`・`skills/setup/SKILL.md`・`docs/scheduling.md`・`scripts/memory_extension.py`（外側のプラグイン側の差し込み）・`scripts/usage_categories.py` が読む日記の行の目印 | 0.21.0 | 未定（旧い依頼文で登録した定期実行・旧い欄の設定ファイルが残らなくなってから。0.22.0 より前には外さない） |
 | 旧いプラグイン名 `agent-memory-dreaming`（入っているとみなす・導入先の探索） | `scripts/plugin_identity.py`（`LEGACY`・`KNOWN`）・`doctor.py`・`work_host.py` | 0.9.0 | 未定（旧名の利用者がいなくなってから） |
 | 日記のログの古い形の行（`- HH:MM 内容`。`--time` で書ける） | `scripts/memory_append.py`・`vault_tools.py`（`LOG_LINE`） | 0.1.0（最初から） | 未定（記憶フォルダの古い行は書き換えないので、読む処理は残す） |
@@ -19,6 +19,7 @@
 | 旧い単独のフックの呼び方（`memory_boot.py`・`memory_recall.py` を、定義ファイルや古い登録が直接呼ぶ） | `scripts/memory_boot.py`・`memory_recall.py` | 0.19.0（定義ファイルが `hook.py` に変わった版） | 未定（古い登録が残っていないと分かってから。当面は単独でも同じ出力で動く） |
 | 外した AI 本体のメモリの整理（`dream` スキルと点検のフック）。記憶フォルダの記憶整理（`dreaming`）は残る （upkeep: agent-memory-tidy） | 自分で作った「dream の手順でメモリを整理して」の定期実行は、手順が無いので消してよい（知らせるのは `scripts/upkeep_rules.py`） | 0.36.0 | 未定 |
 | 前の版の `archive/`（記憶フォルダの退避先）。作るのはやめた。すでにあるものは、想起・点検・競合の確認から今までどおり外し、`archive/skill-tests/` の試験の記録は読み続ける（upkeep: removed-archive-folder） | `scripts/vault_names.py`（`アーカイブフォルダ`）・`lesson_index.py` | 0.45.0 | 未定（利用者の `archive/` が残らなくなってから） |
+| 記憶整理の最後の「古い定期実行の会話の片づけ」（Claude デスクトップの Code タブ。記憶整理がクラウドだけになり、ほぼ動かなくなった） （upkeep: removed-run-chat-cleanup） | 設定の欄「古い定期実行の会話のアーカイブ」「残す日数」は読まないだけで残ってよい。古い実行の会話は、アプリで手でアーカイブする | 0.46.0 |
 | 旧い台帳（`ledger/`）の行と、行の「（置換: ^ID）」の印を読む。PC のセッション開始と記憶整理が、行を決定ログ・日記へ移して `.agent/backups/ledger/` へ移す | `scripts/ledger.py`・`ledger_fold.py`、読む側の各スクリプトの台帳の分 | 0.43.0（台帳モードをなくした） | 未定（`ledger/` の残った記憶フォルダがなくなってから、読む側の分を外す） |
 
 ## 規則
