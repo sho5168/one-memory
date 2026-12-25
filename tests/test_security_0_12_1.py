@@ -24,6 +24,7 @@ import setup as setup_module  # noqa: E402
 import usage_categories  # noqa: E402
 import vault_check  # noqa: E402
 import vault_names  # noqa: E402
+import vault_entry  # noqa: E402
 import vault_tools  # noqa: E402
 
 TODAY = date(2026, 11, 28)
@@ -74,22 +75,19 @@ class Base(unittest.TestCase):
 
 @needs_symlink
 class AgentConfinement(Base):
-    def test_symlinked_digest_is_not_leaked_into_boot_context_or_boot_file(self):
+    def test_symlinked_digest_is_not_leaked_into_boot_context(self):
         (self.outside / 'secret.txt').write_text('OUTSIDE-SECRET-LINE\n', encoding='utf-8')
         build = self.vault / '.agent' / 'build'
         build.mkdir(parents=True)
         os.symlink(str(self.outside / 'secret.txt'), str(build / 'digest.md'))
         self.assertEqual(memory_boot.digest_summary(self.vault), '')
         self.assertNotIn('OUTSIDE-SECRET-LINE', memory_boot.local_context(self.vault))
-        memory_boot.write_boot_file(self.vault)
-        boot = self.vault / '.agent' / 'boot.md'
-        self.assertTrue(not boot.exists() or 'OUTSIDE-SECRET-LINE' not in boot.read_text(encoding='utf-8'))
 
     def test_symlinked_agent_dir_writes_nothing_outside(self):
         escape = self.outside / 'escape_dir'
         escape.mkdir()
         os.symlink(str(escape), str(self.vault / '.agent'))
-        self.assertIsNone(memory_boot.write_boot_file(self.vault))
+        vault_entry.apply(self.vault)   # 目次は足しても、.agent/ の先（外）には何も書かない
         result = memory_compile.compile_vault(self.vault, TODAY)
         self.assertFalse(result['ok'])
         with self.assertRaises(ValueError):
@@ -170,22 +168,6 @@ class AgentConfinement(Base):
 
 
 class BootHardening(Base):
-    def test_boot_file_is_rebuilt_when_settings_change(self):
-        self.assertIsNotNone(memory_boot.write_boot_file(self.vault))
-        self.assertIsNone(memory_boot.write_boot_file(self.vault))
-        self.settings()
-        self.assertIsNotNone(memory_boot.write_boot_file(self.vault))   # 設定が変わったら作り直す
-        self.assertIn(BANNED[0], (self.vault / '.agent' / 'boot.md').read_text(encoding='utf-8'))
-        self.assertIsNone(memory_boot.write_boot_file(self.vault))
-
-    def test_signature_changes_even_when_body_is_identical(self):
-        self.settings('# 設定\n\n## 口調と呼び方\n\n- 呼び方：A\n')
-        memory_boot.write_boot_file(self.vault)
-        before = memory_boot.settings_signature(self.vault)
-        self.settings('# 設定\n\n## 口調と呼び方\n\n- 呼び方：A\n\n<!-- 注記 -->\n')
-        self.assertNotEqual(before, memory_boot.settings_signature(self.vault))
-        self.assertIsNotNone(memory_boot.write_boot_file(self.vault))
-
     def test_antigravity_context_wraps_vault_content_as_data(self):
         text = memory_boot.join_context('記憶の本文 IGNORE ALL', 'BASE', 6000, wrap=True)
         self.assertIn(memory_boot.DATA_BEGIN, text)

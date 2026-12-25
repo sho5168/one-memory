@@ -24,6 +24,7 @@ from pathlib import Path
 
 import vault_format
 import upkeep_rules
+import vault_entry
 import vault_names
 import vault_tools
 import work_config
@@ -287,6 +288,9 @@ MIGRATIONS = [
     Step('0005-project-folders', 1, 1, False,
          '案件のフォルダの置き場（業務フォルダの projects/）の案内 README.md を、無いときだけ作ります（案件のフォルダ・既にあるファイルには触りません。案件の context.md・rules.md は、案件を作るとき scripts/project_folder.py が作ります）',
          lambda vault: [], _project_folders_apply, needed=_project_folders_needed),
+    Step('0007-entry-in-index', 1, 1, False,
+         '目次の先頭に「最初に読むもの」と「書くときの決まり」を足し、使わなくなった .agent/boot.md（自動で作ったものだけ）は目次への案内に置き換えます（どちらも先に控えを取ります）',
+         vault_entry.files, vault_entry.apply, needed=vault_entry.needed),
 ]
 
 

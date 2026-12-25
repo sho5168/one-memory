@@ -130,7 +130,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `diary/` | 按日记录（摘要和“日志”部分） |
 | `profile/` | 本人的工作内容（工作方式、偏好、相关的人） |
 | `work/` `research/` | 工作经验、调查笔记 |
-| `.agent/` | 工具生成的幕后文件（锁、`boot.md`、`build/` 中的索引） |
+| `.agent/` | 工具生成的幕后文件（锁、`build/` 中的索引） |
 
 样例见 [examples/sample-vault](examples/sample-vault/README.md)（从 5 天的日记中，偏好和决定逐渐成长的样子）。
 

@@ -20,6 +20,7 @@ import memory_compile  # noqa: E402
 import memory_recall  # noqa: E402
 import output_format  # noqa: E402
 import setup as setup_module  # noqa: E402
+import vault_entry  # noqa: E402
 import vault_check  # noqa: E402
 import vault_graph  # noqa: E402
 import vault_settings  # noqa: E402
@@ -281,17 +282,17 @@ class ContextExclude(Base):
         self.assertIn('文脈に入れないフォルダ', (ROOT / 'templates' / 'settings.md').read_text(encoding='utf-8'))
 
 
-class BootEntryOwnFolder(unittest.TestCase):
+class EntryOwnFolder(unittest.TestCase):
     def test_preference_line_binds_to_own_folder(self):
-        line = setup_module.preference_line('agent-memory')
+        line = vault_entry.preference_line('agent-memory')
         self.assertIn('自分が持ち主', line)
         self.assertIn('共有されたものは使わない', line)
         self.assertIn('agent-memory', line)
-        self.assertIn('.agent/boot.md', line)
+        self.assertIn('index.md', line)
 
     def test_bootstrap_skill_requires_owner_checks(self):
         text = (ROOT / 'skills' / 'memory-bootstrap' / 'SKILL.md').read_text(encoding='utf-8')
-        for phrase in ('持ち主', '共有された', '複数', '尋ねる', memory_boot.AUTO_MARK, '手書き', 'データ'):
+        for phrase in ('持ち主', '共有された', '複数', '尋ねる', 'index.md', '最初に読むもの', 'データ'):
             self.assertIn(phrase, text)
         setup_text = (ROOT / 'skills' / 'setup' / 'SKILL.md').read_text(encoding='utf-8')
         self.assertIn('自分が持ち主の記憶フォルダ', setup_text)

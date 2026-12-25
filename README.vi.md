@@ -130,7 +130,7 @@ Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定
 | `diary/` | Ghi chép theo ngày (tóm tắt và mục "nhật ký") |
 | `profile/` | Việc của chính người dùng (cách làm việc, sở thích, những người liên quan) |
 | `work/` `research/` | Bài học công việc và tài liệu tìm hiểu |
-| `.agent/` | Các tệp hậu trường do công cụ tạo (khóa, `boot.md`, chỉ mục trong `build/`) |
+| `.agent/` | Các tệp hậu trường do công cụ tạo (khóa, chỉ mục trong `build/`) |
 
 Có bản mẫu tại [examples/sample-vault](examples/sample-vault/README.md) (cách sở thích và quyết định lớn dần từ 5 ngày sổ tay).
 

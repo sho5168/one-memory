@@ -130,7 +130,7 @@ El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**»
 | `diary/` | Registro por días (resumen y sección «registro») |
 | `profile/` | Lo relativo al trabajo de la persona (forma de trabajar, preferencias, personas con las que trabaja) |
 | `work/` `research/` | Lecciones de trabajo y notas de investigación |
-| `.agent/` | Archivos auxiliares que crean las herramientas (bloqueo, `boot.md`, índice en `build/`) |
+| `.agent/` | Archivos auxiliares que crean las herramientas (bloqueo, índice en `build/`) |
 
 Hay un ejemplo en [examples/sample-vault](examples/sample-vault/README.md) (cómo crecen las preferencias y decisiones a partir de 5 días de diario).
 

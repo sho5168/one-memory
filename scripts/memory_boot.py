@@ -13,7 +13,6 @@
 
 入口（host）ごとの違い:
     --host claude-code|antigravity|codex|cursor   この実行だけ入口を決める（省略は設定の host）。codex は文脈を短く切る
-    --write-file       記憶フォルダの .agent/boot.md（上と同じ文脈。生成日時つき）を作り直す。Python もフックも使えない入口が、会話の最初に1回読む
     --format cursor        Cursor のフックの形式。{"additional_context": 文脈} を出す。
     --format claude        （既定）Claude Code / Codex のフックの形式。{"hookSpecificOutput": {...}} を出す
     --format antigravity   Antigravity のフックの形式。{"injectSteps": [{"systemMessage": {"systemMessage": 文脈}}]} を出す。
@@ -21,7 +20,6 @@
     Codex の文脈は約 CODEX_CAP 文字までに切る。
 """
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -34,6 +32,7 @@ import ledger
 import memory_hooks
 import output_format
 import plugin_identity
+import vault_entry
 import vault_names
 import vault_settings
 import vault_tools
@@ -197,7 +196,8 @@ def index_summary(vault, cap=600, names=None):
         if stripped.startswith('## '):
             label = re.split(r'[（(]', stripped[3:])[0].strip()
             current = [label, []]
-            groups.append(current)
+            if label not in vault_entry.LABELS:   # 入口の2節は、同じ約束を「記憶のルール」が伝えている
+                groups.append(current)
         elif stripped.startswith('|') and current is not None and not TABLE_RULE.match(stripped):
             cells = table_cells(stripped)
             if cells and cells[0]:
@@ -331,7 +331,7 @@ def migration_notice(vault, side_effects=True):
 
 
 def local_context(vault, today=None, host=None, side_effects=True, split=False):
-    """split=True は (規則の部分, 記憶フォルダから読んだデータの部分) を返す（boot.md が、データだけを区切りで囲むため）。"""
+    """split=True は (規則の部分, 記憶フォルダから読んだデータの部分) を返す（データだけを区切りで囲むため）。"""
     today = today or vault_tools.today_local()
     shown = clip(str(vault), 300)
     if not vault.is_dir():
@@ -427,105 +427,17 @@ def join_context(memory, base, cap=TOTAL_CAP, wrap=False, data=''):
     return memory + '\n\n' + base
 
 
-BOOT_FILE = Path('.agent') / 'boot.md'
-SETTINGS_SIG = re.compile(r'設定の指紋: ([0-9a-f]+)')
-AUTO_MARK = '自動で作られるファイルです'   # 自動生成の印（1行目）。印の無い boot.md は手書き・他のアプリの更新とみなし、上書きしない
-SUGGESTED_FILE = 'boot.suggested.md'      # 手書き版があるとき、新しい版を置く提案ファイル（利用者が見比べて取り込む）
-STALE_DAYS = 7
-STAMP = re.compile(r'生成: (\d{4}-\d{2}-\d{2})')
-BOOT_HEADER = ('<!-- 自動で作られるファイルです（生成: %s。設定の指紋: %s）。直接は直さない。Python やセッション開始のフックが使えない入口で、'
-               '会話の最初に1回読むための、記憶フォルダの要点です。決定ログなどを書き足すと作り直されます -->\n')
-
-
-def settings_signature(vault):
-    """設定ファイル（settings.md）の中身の指紋。禁止語・実名などが変わると変わる（boot.md を作り直す目印）。無ければ 'none'。"""
-    path = vault_names.settings_file(vault)
-    try:
-        return hashlib.sha1(path.read_bytes()).hexdigest()[:12] if path is not None else 'none'
-    except OSError:
-        return 'none'
-
-
-def boot_file_text(vault, today=None, host=None, now=None):
-    """boot.md の中身。セッション開始で渡す文脈（記憶の要点＋出力形式の規則）と同じものに、生成日時の行を付ける。"""
-    outside, data = local_context(Path(vault), today, host=host, side_effects=False, split=True)
-    stamp = (now or vault_tools.now_local()).strftime('%Y-%m-%d %H:%M')
-    base = output_format.INSTRUCTION
-    body = outside + '\n\n'
-    if data:
-        # 規則は囲みの外、記憶フォルダから読んだ内容（データ）だけを区切りで囲む。長すぎればデータの側を切る
-        room = TOTAL_CAP - len(body) - len(base) - 2 - len(wrap_data(''))
-        body += wrap_data(clip(data, max(room, 0))) + '\n\n'
-    return BOOT_HEADER % (stamp, settings_signature(vault)) + body + base + '\n'
-
-
-def _write_suggestion(vault, text):
-    """boot.md が手書きのとき、新しい版を .agent/boot.suggested.md に置く（中身が同じなら書かない）。boot.md は書かないので None を返す。"""
-    path = vault_names.agent_path(vault, SUGGESTED_FILE)
-    if path is None:
-        return None
-    if path.is_file():
-        old = path.read_bytes().decode('utf-8', 'replace').lstrip('﻿').replace('\r\n', '\n')
-        if old.split('\n', 1)[1:] == text.split('\n', 1)[1:]:
-            return None
-    vault_tools.write_doc(path, text)
-    return None
-
-
-def boot_status(vault, today=None):
-    """boot.md の状態（doctor 用）。(状態, 説明)。状態: missing / manual（手書き。上書きしない）/ stale（古い）/ ok。"""
-    path = vault_names.agent_path(vault, 'boot.md')
-    if path is None or not path.is_file():
-        return 'missing', ''
-    head = (read_text(path, 2000) or '').split('\n', 1)[0]
-    if AUTO_MARK not in head:
-        return 'manual', ''
-    found = STAMP.search(head)
-    if found:
-        try:
-            age = ((today or vault_tools.today_local()) - date.fromisoformat(found.group(1))).days
-        except ValueError:
-            return 'ok', ''
-        if age >= STALE_DAYS:
-            return 'stale', '%d日前' % age
-    return 'ok', ''
-
-
-def write_boot_file(vault, today=None, host=None):
-    """記憶フォルダの .agent/boot.md を作り直す。中身（生成日時の行を除く）が同じなら書かない。書いたときは Path、書かなかった・失敗したときは None。
-    どんな失敗でも例外を出さない（追記や整理を止めない）。"""
-    try:
-        vault = Path(vault)
-        if not vault.is_dir():
-            return None
-        text = boot_file_text(vault, today, host)
-        path = vault_names.agent_path(vault, 'boot.md')   # .agent/ や boot.md がリンクなら、外へ書かないように作らない
-        if path is None:
-            return None
-        if path.is_file():
-            old = path.read_bytes().decode('utf-8', 'replace').lstrip('\ufeff').replace('\r\n', '\n')
-            if AUTO_MARK not in old.split('\n', 1)[0]:
-                # \u624b\u66f8\u304d\u30fb\u4ed6\u306e\u30a2\u30d7\u30ea\uff08Muse \u306a\u3069\uff09\u304c\u76f4\u3057\u305f\u7248\u3002\u4e0a\u66f8\u304d\u305b\u305a\u3001\u65b0\u3057\u3044\u7248\u3092\u63d0\u6848\u30d5\u30a1\u30a4\u30eb\u3078\u7f6e\u304f
-                return _write_suggestion(vault, text)
-            old_sig = SETTINGS_SIG.search(old.split('\n', 1)[0])
-            if old_sig and old_sig.group(1) == settings_signature(vault) and old.split('\n', 1)[1:] == text.split('\n', 1)[1:]:
-                return None
-        vault_tools.write_doc(path, text)
-        return path
-    except Exception:
-        return None
 
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument('--print', dest='show', action='store_true')
-    parser.add_argument('--write-file', dest='write_file', action='store_true')
     parser.add_argument('--host', choices=work_config.HOSTS)
     parser.add_argument('--format', dest='fmt', choices=('claude', 'antigravity', 'cursor'), default='claude')
     try:
         args, _ = parser.parse_known_args(argv)
     except SystemExit:  # 値が不正でも会話を止めない
-        args = argparse.Namespace(show='--print' in argv, write_file='--write-file' in argv, host=None, fmt='antigravity' if 'antigravity' in argv else ('cursor' if 'cursor' in argv else 'claude'))
+        args = argparse.Namespace(show='--print' in argv, host=None, fmt='antigravity' if 'antigravity' in argv else ('cursor' if 'cursor' in argv else 'claude'))
     return args
 
 
@@ -582,18 +494,6 @@ def main_cursor(host):
     return 0
 
 
-def main_write_file(host):
-    """--write-file: 記憶フォルダの .agent/boot.md を作り直す（記憶整理が使う）。結果を1行で表示する。"""
-    try:
-        vault = work_config.vault_path()
-    except work_config.VaultNotConfigured:
-        print('記憶フォルダが決まっていないので、boot.md は作りませんでした')
-        return 0
-    written = write_boot_file(vault, host=host)
-    print('boot.md を作り直しました: %s' % written if written else 'boot.md は最新です（または記憶フォルダに書けませんでした）')
-    return 0
-
-
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
@@ -602,8 +502,6 @@ def main(argv=None):
         if args.show:
             sys.stdout.write(memory_context(host=host, side_effects=False) + '\n')
             return 0
-        if args.write_file:
-            return main_write_file(host)
         if args.fmt == 'antigravity':
             return main_antigravity(host)
         if args.fmt == 'cursor':

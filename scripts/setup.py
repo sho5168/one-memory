@@ -25,6 +25,7 @@ import memory_hooks
 import storage_roots
 import upkeep_rules
 import vault_format
+import vault_entry
 import vault_names
 import work_config
 # 雛形を写す部分は starters.py へ移した。これまでの名前（setup.copy_starters など）のまま使えるように、ここから読み込み直している
@@ -226,30 +227,10 @@ def has_content(vault):
         return False
 
 
-def preference_line(folder_name):
-    """スマホの「好み設定」に貼る一行（フックが働かない入口が、会話の最初に boot.md を読むための入口）。"""
-    return '最初に、自分が持ち主の記憶フォルダ %s（共有されたものは使わない）の .agent/boot.md を読み、その規則に従う。' % (folder_name or VAULT_FOLDER_NAME)
-
-
-def make_boot_file(vault, out):
-    """初回設定の直後に .agent/boot.md を作る（既にある手書きの版は上書きしない。記憶整理は更新だけ）。失敗しても設定は止めない。"""
-    try:
-        import memory_boot
-        path = vault_names.agent_path(vault, 'boot.md')
-        existed = path is not None and path.is_file()
-        written = memory_boot.write_boot_file(vault)
-        if written:
-            out('boot.md を作りました: %s' % written)
-        elif existed and memory_boot.boot_status(vault)[0] == 'manual':
-            out('boot.md は既にあるので、上書きしませんでした（新しい版は .agent/%s に置きました）' % memory_boot.SUGGESTED_FILE)
-    except Exception:
-        out('boot.md は作れませんでした（あとで「記憶を整理して」と頼むと作り直します）')
-
-
-def print_preference(out, folder_name):
+def print_preference(out, folder_name, index_name='index.md'):
     out('')
     out('スマホ・ブラウザ版の Claude でも使うには、Claude の「好み設定」（設定 > 一般 > 好み）に、次の一行を貼ってください:')
-    out('  ' + preference_line(folder_name))
+    out('  ' + vault_entry.preference_line(folder_name or VAULT_FOLDER_NAME, index_name))
 
 
 def record_first_run(vault, config_existed, out):
@@ -300,7 +281,7 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
     if host not in work_config.HOSTS:
         raise SetupError('host には %s のどれかを指定してください（指定値: %s）' % (' / '.join(work_config.HOSTS), host))
     existing = has_content(vault)
-    skipped = False   # 既存の記憶フォルダで作成を断られたとき、boot.md も作らない
+    skipped = False   # 既存の記憶フォルダで作成を断られたとき、索引も作らない
     if existing:
         names = vault_names.load(vault)
         out('既存の記憶フォルダを見つけました。設定の実名に従い、足りないものだけ作ります')
@@ -352,11 +333,10 @@ def run(vault_arg=None, host_arg=None, assume_yes=False, overwrite_config=False,
         except (OSError, ValueError):
             pass
     if not skipped:
-        make_boot_file(vault, out)
         record_first_run(vault, config_existed, out)
     out('')
     out('初回設定が終わりました。記憶フォルダ: %s' % vault)
-    print_preference(out, vault.name)
+    print_preference(out, vault.name, vault_names.load(vault)['index'])
     out('次は、エージェントに「設定を始める」と話しかけると、記憶の自動読み込みや記憶整理（dreaming）の設定を案内します（setup 手順書）。')
     return vault
 
@@ -374,7 +354,7 @@ def run_connector(hint, host_arg, config_file, assume_yes, overwrite_config, inp
         after_setup(config_file, out)
     out('')
     record_first_run(None, config_existed, out)   # コネクタ経由は、このPCから開けないので索引は作らない（版の記録だけ）
-    out('記憶フォルダはコネクタ経由です（%s）。最初のファイル（.agent/boot.md を含む）は、setup 手順書がコネクタ経由で作ります。' % hint)
+    out('記憶フォルダはコネクタ経由です（%s）。最初のファイルは、setup 手順書がコネクタ経由で作ります。' % hint)
     print_preference(out, hint)
     return None
 

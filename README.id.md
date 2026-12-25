@@ -130,7 +130,7 @@ Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して
 | `diary/` | Catatan per hari (ringkasan dan bagian "log") |
 | `profile/` | Hal tentang pekerjaan orangnya (cara kerja, preferensi, orang yang terlibat) |
 | `work/` `research/` | Pelajaran kerja dan bahan riset |
-| `.agent/` | Berkas pendukung yang dibuat alat (kunci, `boot.md`, indeks di `build/`) |
+| `.agent/` | Berkas pendukung yang dibuat alat (kunci, indeks di `build/`) |
 
 Contohnya ada di [examples/sample-vault](examples/sample-vault/README.md) (bagaimana preferensi dan keputusan tumbuh dari 5 hari buku harian).
 

@@ -22,6 +22,7 @@ import plugin_identity
 import vault_format
 import vault_names
 import vault_settings
+import vault_entry
 import work_config
 import work_host
 
@@ -147,21 +148,20 @@ def check_format():
     return item('format', label, True, detail, required=False)
 
 
-def check_boot():
-    """記憶フォルダの .agent/boot.md（フックの無い入口 claude.ai・スマホが最初に読む）の有無と古さ。"""
-    mode, vault, _ = vault_dir()
-    if mode == 'connector':
-        return item('boot', 'boot.md（スマホ・ブラウザ版の入口）', True, 'コネクタ経由のため、ここでは確認しない', required=False)
-    if mode == 'none' or not vault.is_dir():
-        return item('boot', 'boot.md（スマホ・ブラウザ版の入口）', True, '記憶フォルダが開けないため確認しない', required=False)
-    import memory_boot
-    state, note = memory_boot.boot_status(vault)
-    label = 'boot.md（スマホ・ブラウザ版の入口）'
-    if state == 'missing':
-        return item('boot', label, False, '無い', 'python -X utf8 scripts/memory_boot.py --write-file で作る（または「記憶を整理して」と頼む）', required=False)
-    if state == 'stale':
-        return item('boot', label, False, '古い（%s）' % note, 'python -X utf8 scripts/memory_boot.py --write-file で作り直す', required=False)
-    return item('boot', label, True, '手書き版（上書きしない）' if state == 'manual' else '', required=False)
+def check_entry():
+    """目次に、フックの無い入口（claude.ai・スマホ・クラウド）が最初に読む2節があるか。"""
+    label = '目次の入口の2節（スマホ・クラウド向け）'
+    if work_config.vault_access() == 'connector' and not (os.environ.get('WORK_AGENT_VAULT') or '').strip():
+        return item('entry', label, True, 'コネクタ経由のため、ここでは確認しない', required=False)
+    try:
+        vault = work_config.vault_path()
+        if not vault.is_dir():
+            return item('entry', label, True, '記憶フォルダが開けないため確認しない', required=False)
+        if vault_entry.needed(vault):
+            return item('entry', label, False, '無い、または旧い boot.md が残っている', 'python -X utf8 scripts/migrate.py で直す', required=False)
+    except work_config.VaultNotConfigured:
+        return item('entry', label, True, '記憶フォルダが開けないため確認しない', required=False)
+    return item('entry', label, True, '', required=False)
 
 
 def check_skill_descriptions():
@@ -334,7 +334,7 @@ def _run_checks(host='claude-code'):
             check_config(),
             check_vault(),
             check_starters(),
-            check_boot(),
+            check_entry(),
             check_format(),
             check_skill_descriptions(),
             check_storage(),
@@ -347,7 +347,7 @@ def _run_checks(host='claude-code'):
             check_config(),
             check_vault(),
             check_starters(),
-            check_boot(),
+            check_entry(),
             check_format(),
             check_skill_descriptions(),
             check_storage(),
@@ -361,7 +361,7 @@ def _run_checks(host='claude-code'):
             check_config(),
             check_vault(),
             check_starters(),
-            check_boot(),
+            check_entry(),
             check_format(),
             check_skill_descriptions(),
             check_storage(),
@@ -374,7 +374,7 @@ def _run_checks(host='claude-code'):
         check_config(),
         check_vault(),
         check_starters(),
-        check_boot(),
+        check_entry(),
         check_format(),
         check_skill_descriptions(),
         check_storage(),

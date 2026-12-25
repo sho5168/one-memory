@@ -81,7 +81,7 @@ def run_boot(ctx):
     import memory_boot
     if not ctx.valid:
         return None
-    if ctx.fmt == 'print':   # 手での読み込み（--print）。副作用なし（boot.md の書き出し・写しなどをしない）
+    if ctx.fmt == 'print':   # 手での読み込み（--print）。副作用なし（写しなどをしない）
         return memory_boot.memory_context(host=ctx.host, side_effects=False)
     note = retire_ledger()   # 要点を作る前に、旧い台帳の行を決定ログ・日記へ移す
     text = memory_boot.combined(host=ctx.host, wrap=ctx.fmt == 'antigravity')
