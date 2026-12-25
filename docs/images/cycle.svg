@@ -26,7 +26,7 @@ text{fill:var(--fg)}
 <text class="c m" x="780" y="140" font-size="15">memory_append.py</text>
 <rect class="box" x="630" y="350" width="300" height="110" rx="14" fill="var(--sr)"/>
 <text class="c b" x="780" y="382" font-size="21">3 拾い直す  Backfill</text>
-<text class="c m" x="780" y="408" font-size="15">書き忘れを会話ログから日記へ（夜）</text>
+<text class="c m" x="780" y="408" font-size="15">書き忘れを会話ログから日記へ（PC作業中）</text>
 <text class="c m" x="780" y="430" font-size="15">diary_backfill.py</text>
 <rect class="box" x="30" y="350" width="300" height="110" rx="14" fill="var(--sp)"/>
 <text class="c b" x="180" y="382" font-size="21">4 育てる  Grow</text>
@@ -48,5 +48,5 @@ text{fill:var(--fg)}
 <path class="ln dash" stroke-width="2" d="M610 235 L674 172"/>
 <path class="ln dash" stroke-width="2" d="M610 275 L674 346"/>
 <path class="ln dash" stroke-width="2" d="M350 275 L286 346"/>
-<text class="c m" x="480" y="496" font-size="15">朝は読む・昼は書く・夜は拾い直して育てる。違いは記憶フォルダだけ。</text>
+<text class="c m" x="480" y="496" font-size="15">朝は読む・昼は書く・夜は育てる。違いは記憶フォルダだけ。</text>
 </svg>

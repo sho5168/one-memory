@@ -38,11 +38,6 @@ VAULT_FOLDER_NAME = memory_hooks.get('VAULT_FOLDER_NAME') or upkeep_rules.VAULT_
 LEGACY_FOLDER_NAMES = upkeep_rules.LEGACY_VAULT_FOLDER_NAMES   # 旧い既定の名前。同じ場所にあれば、そのフォルダを使う（名前を変えない）
 
 
-def sync_roots(home=None, windows_drives=None):
-    """見つかった同期フォルダ [(ラベル, フォルダ)]。会社のものが先（storage_roots）。"""
-    return [(item['label'], item['path']) for item in storage_roots.find_roots(home, windows_drives)]
-
-
 def existing_or_default(parent):
     """parent の中の記憶フォルダの場所。すでに旧い既定の名前（AgentMemory・PersonalAgent）のフォルダがあればそれ（名前を変えない）、無ければ新しい既定の名前。"""
     parent = Path(parent)

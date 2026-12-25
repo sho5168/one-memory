@@ -170,14 +170,6 @@ def merge_turns(items):
     return runs
 
 
-def run_clues(run):
-    """帯の、プライベートの語を照合する手がかり（題・作業フォルダ名）。"""
-    first = run['turns'][0]
-    cwd = next((t.get('cwd') for t in run['turns'] if isinstance(t.get('cwd'), str)), '') or ''
-    label = clean_label(first.get('user_text') or first.get('title') or '')
-    return [' '.join([label, folder_name(cwd)]), first.get('title') or '']
-
-
 def run_full_text(run):
     """帯の、除外の語を照合する全文: 帯のすべての応答回の依頼文（切らない）・題・作業フォルダ名。"""
     parts = []

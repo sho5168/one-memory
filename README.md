@@ -19,9 +19,9 @@ Memory is made and grown in four steps.
 
 ![Diagram: read, write, backfill and grow cycle around the memory folder](docs/images/cycle.svg)
 
-1. **Read**: when a session starts, the memory folder's location, the key points of the settings, the index, the newest lines of the decision log, unresolved review notes and the writing rules are injected automatically (`scripts/memory_boot.py`). On entrances where that does not happen, the agent reads them itself by following the skill (`memory-core`). On every request, up to 3 possibly related memory lines (plus one line of their related files) are also handed over in advance from an index that `scripts/memory_compile.py` builds at night and after each append into a per-device SQLite file outside the memory folder, in `~/.work-agent/index/` (`scripts/memory_recall.py`; this per-request recall runs on Claude Code and Codex only; they are only candidates and are ignored if they miss; set the environment variable `WORK_AGENT_RECALL=0` to turn it off)
+1. **Read**: when a session starts, the memory folder's location, the key points of the settings, the index, the newest lines of the decision log, unresolved review notes and the writing rules are injected automatically (`scripts/memory_boot.py`). On entrances where that does not happen, the agent reads them itself by following the skill (`memory-core`). On every request, up to 3 possibly related memory lines (plus one line of their related files) are also handed over in advance from an index that `scripts/memory_compile.py` builds at PC session start and after each append into a per-device SQLite file outside the memory folder, in `~/.work-agent/index/` (`scripts/memory_recall.py`; this per-request recall runs on Claude Code and Codex only; they are only candidates and are ignored if they miss; set the environment variable `WORK_AGENT_RECALL=0` to turn it off)
 2. **Write**: during the conversation, decisions, preferences and "remember this" go to the top of `decisions.md`, facts about how you work go to `profile/`, and at the end of a turn a line goes into the "log" section of the day's diary in `diary/`, right on the spot (`scripts/memory_append.py`)
-3. **Backfill**: while you work on the PC and during memory tidying, conversations that were not recorded are found in the local conversation logs and added to the diary (`scripts/diary_backfill.py`; Claude Code and Codex only; full conversations are never stored)
+3. **Backfill**: while you work on the PC, conversations that were not recorded are found in the local conversation logs and added to the diary (`scripts/diary_backfill.py`; Claude Code and Codex only; full conversations are never stored)
 4. **Grow (dreaming)**: lessons are moved from the diary log into `profile/` and similar files, duplicates are merged, oversized files are split, contradictions are detected, and the index is rebuilt (`dreaming`). Contradictions are not "fixed": they are written to the review notes and the user is asked in the next conversation
 
 The memory folder is an ordinary folder of Markdown files. No special app is needed, and it can be opened with any editor or from a synced folder (OneDrive, Google Drive, etc.). The plugin is the same for everyone; only the memory folder differs.
@@ -34,7 +34,7 @@ The memory folder is an ordinary folder of Markdown files. No special app is nee
 | `memory-core` | The foundation for reading and writing: the promise that entrances without automatic loading read memory at the start of a conversation. Handling of irreversible actions, outside text, company information and secrets |
 | `memory-conventions` | The single set of rules for where to write, how to write, and in what order to read |
 | `memory-index` | Builds and updates the memory folder's index |
-| `dreaming` | The nightly pass (backfill, moving lessons, cleanup, review notes, rebuilding the index) |
+| `dreaming` | The nightly pass (moving lessons, cleanup, review notes, rebuilding the index) |
 
 ## Relationship with personal-work-agent (nested)
 
@@ -151,7 +151,7 @@ A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how pre
 ## Safety promises
 
 - **Files are the source of truth**: memory is ordinary files in the user's folder. The agent's own memory is kept to a working minimum
-- **Existing sentences and files are never deleted**: merging, splitting and moving never drop the original text. The nightly pass neither deletes nor overwrites files, and reads back what it wrote to check
+- **Existing sentences are never deleted**: merging, splitting and moving never drop the original text, and the nightly pass reads back what it wrote to check. It deletes a file only when its content lives in another file, it is empty, or it can be rebuilt; when in doubt it keeps it (restore from the cloud trash and version history)
 - **Contradictions are not fixed**: when one is found, both sources are kept and the user is asked
 - **Source and certainty**: facts carry their source, and guesses are written as guesses
 - **Every topic is remembered**: work, learning and private life alike. Sensitive content (health, relationships, money matters) is still written, but into a dedicated folder such as `private/`. "Don't remember this" / "forget it" and the settings "folders not to record" / "words not to record" are respected

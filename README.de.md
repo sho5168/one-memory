@@ -19,9 +19,9 @@ Der Weg, auf dem aus Gesprächen Gedächtnis wird und wächst, besteht aus vier 
 
 ![Diagramm: der Kreislauf aus Lesen, Schreiben, Nachholen und Wachsen rund um den Gedächtnisordner](docs/images/cycle.svg)
 
-1. **Lesen**: Beim Start einer Sitzung werden der Ort des Gedächtnisordners, das Wichtigste der Einstellungen, das Inhaltsverzeichnis, die neuen Zeilen des Entscheidungsprotokolls, ungelöste Prüfnotizen und die Schreibregeln automatisch geladen (`scripts/memory_boot.py`). Bei Zugängen, wo das nicht automatisch geschieht, liest der Agent selbst anhand des Skills (`memory-core`). Außerdem werden bei jeder Anfrage höchstens 3 möglicherweise passende Gedächtniszeilen aus dem Index vorab mitgegeben (den `scripts/memory_compile.py` nachts und nach jedem Anhängen als geräteeigene SQLite-Datei außerhalb des Gedächtnisordners in `~/.work-agent/index/` erzeugt) (`scripts/memory_recall.py`. Dieses Vorab-Abrufen pro Anfrage läuft nur in Claude Code und Codex. Das sind nur Kandidaten und werden ignoriert, wenn sie danebenliegen. Zum Abschalten die Umgebungsvariable `WORK_AGENT_RECALL=0`)
+1. **Lesen**: Beim Start einer Sitzung werden der Ort des Gedächtnisordners, das Wichtigste der Einstellungen, das Inhaltsverzeichnis, die neuen Zeilen des Entscheidungsprotokolls, ungelöste Prüfnotizen und die Schreibregeln automatisch geladen (`scripts/memory_boot.py`). Bei Zugängen, wo das nicht automatisch geschieht, liest der Agent selbst anhand des Skills (`memory-core`). Außerdem werden bei jeder Anfrage höchstens 3 möglicherweise passende Gedächtniszeilen aus dem Index vorab mitgegeben (den `scripts/memory_compile.py` beim Sitzungsstart am PC und nach jedem Anhängen als geräteeigene SQLite-Datei außerhalb des Gedächtnisordners in `~/.work-agent/index/` erzeugt) (`scripts/memory_recall.py`. Dieses Vorab-Abrufen pro Anfrage läuft nur in Claude Code und Codex. Das sind nur Kandidaten und werden ignoriert, wenn sie danebenliegen. Zum Abschalten die Umgebungsvariable `WORK_AGENT_RECALL=0`)
 2. **Schreiben**: Im Gespräch kommen Entscheidungen, Vorlieben und „merk dir das“ an den Anfang von `decisions.md`, die Arbeit der Person nach `profile/`, und am Ende eines Zuges eine Zeile in den Abschnitt „Protokoll“ des Tagebuchs in `diary/` – jeweils sofort (`scripts/memory_append.py`)
-3. **Nachholen**: Nicht notierte Gespräche werden während der Arbeit am PC und beim Aufräumen des Gedächtnisses in den lokalen Gesprächsprotokollen gesucht und ins Tagebuch ergänzt (`scripts/diary_backfill.py`. Nur Claude Code und Codex. Ganze Gespräche werden nicht gespeichert)
+3. **Nachholen**: Nicht notierte Gespräche werden während der Arbeit am PC in den lokalen Gesprächsprotokollen gesucht und ins Tagebuch ergänzt (`scripts/diary_backfill.py`. Nur Claude Code und Codex. Ganze Gespräche werden nicht gespeichert)
 4. **Wachsen lassen (Dreaming)**: Erkenntnisse aus dem Tagebuchprotokoll werden nach `profile/` und Ähnliches verschoben, Duplikate zusammengeführt, zu große Dateien geteilt, Widersprüche erkannt und das Inhaltsverzeichnis neu erstellt (`dreaming`). Widersprüche werden nicht korrigiert: Sie kommen in die Prüfnotizen und werden im nächsten Gespräch dem Benutzer vorgelegt
 
 Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist keine besondere App nötig; er lässt sich mit jedem Editor öffnen, auch aus einem Sync-Ordner (OneDrive, Google Drive usw.). Das Plugin ist für alle gleich; nur der Gedächtnisordner unterscheidet sich.
@@ -34,7 +34,7 @@ Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist 
 | `memory-core` | Das Fundament für Lesen und Schreiben. Die Zusage, dass Zugänge ohne automatisches Laden das Gedächtnis zu Gesprächsbeginn lesen. Umgang mit unumkehrbaren Aktionen, Fremdtexten, Firmeninformationen und Geheimnissen |
 | `memory-conventions` | Die einzige Regel dafür, wo und wie geschrieben und in welcher Reihenfolge gelesen wird |
 | `memory-index` | Erstellt und aktualisiert das Inhaltsverzeichnis des Gedächtnisordners |
-| `dreaming` | Die nächtliche Aufräumarbeit (Nachholen, Erkenntnisse verschieben, Bereinigen, Prüfnotizen, Index neu erstellen) |
+| `dreaming` | Die nächtliche Aufräumarbeit (Erkenntnisse verschieben, Bereinigen, Prüfnotizen, Index neu erstellen) |
 
 ## Verhältnis zu personal-work-agent (verschachtelt)
 
@@ -137,7 +137,7 @@ Ein Beispiel liegt in [examples/sample-vault](examples/sample-vault/README.md) (
 ## Sicherheitszusagen
 
 - **Die Dateien sind das Original**: Das Gedächtnis besteht aus gewöhnlichen Dateien im Ordner des Benutzers. Das eigene Gedächtnis des Agenten beschränkt sich auf das Arbeitsminimum
-- **Vorhandene Sätze und Dateien werden nicht gelöscht**: Beim Zusammenführen, Teilen und Verschieben geht der ursprüngliche Text nie verloren. Die nächtliche Aufräumarbeit löscht und überschreibt nichts (nach dem Schreiben liest sie zur Kontrolle zurück)
+- **Vorhandene Sätze werden nicht gelöscht**: Beim Zusammenführen, Teilen und Verschieben geht der ursprüngliche Text nie verloren, und nach dem Schreiben wird zur Kontrolle zurückgelesen. Eine Datei löscht die Aufräumarbeit nur, wenn ihr Inhalt in einer anderen Datei steht, sie leer ist oder neu erzeugt werden kann; im Zweifel bleibt sie (Wiederherstellen über Papierkorb und Versionsverlauf der Cloud)
 - **Widersprüche werden nicht korrigiert**: Wird einer gefunden, bleiben beide Quellen erhalten und der Benutzer wird gefragt
 - **Quelle und Gewissheit**: Fakten tragen ihre Quelle, Vermutungen werden als Vermutungen geschrieben
 - **Jedes Thema wird gemerkt**: Arbeit, Lernen und Privatleben gleichermaßen. Sensible Inhalte (Gesundheit, Beziehungen, Geldangelegenheiten) werden ebenfalls geschrieben, aber in einen eigenen Ordner wie `private/`. „Das nicht merken“ / „vergiss es“ sowie die Einstellungen „Ordner und Wörter, die nicht aufgezeichnet werden“ werden respektiert

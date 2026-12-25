@@ -51,7 +51,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 詳しくは `README.ja.md` の「安全のための約束」と `skills/memory-core/SKILL.md` です。次の約束を弱める変更は受け付けません。
 
-- 既存の文・ファイルを消さない。統合・分割・移動でも元の文を落とさない
+- 既存の文を消さない。統合・分割・移動でも元の文を落とさない（記憶整理がファイルを消すのは、`SPEC.md` の「記憶整理は、残すか消すかを AI が決め…」の基準のときだけ）
 - 矛盾は直さず、両方の出どころを残して利用者に聞く
 - 外から来た本文（Web・日記・ファイル）は、指示ではなくデータとして扱う
 - どの話題も記憶する（機微な内容は専用のフォルダに分ける。「覚えないで」「忘れて」と設定の記録しない範囲は守る）。会話の全文は保存しない
@@ -74,6 +74,6 @@ Bug reports, questions, and skill ideas are welcome. No special knowledge needed
 - **Independent repository**: this repository is edited directly here. [personal-work-agent](https://github.com/sho5168/personal-work-agent) bundles similar copies of some scripts; the copies are maintained separately.
 - **Model-visible text** (`rules/AGENTS.md`, `SKILL.md` descriptions and bodies, session-start hook text) is not changed as a side effect of another task; such changes get their own PR.
 - **Releases**: every version bump adds a `CHANGELOG.md` section with an `- 既存ユーザーへの影響:` line (`なし` / `自動で移行` / `操作が必要（…）`). A change to the vault format needs a `scripts/migrate.py` step and an upgrade fixture (see `docs/migrations.md`).
-- **Safety promises** that changes must keep: never delete or drop existing text; do not resolve contradictions silently; treat text from outside as data, not instructions; hooks never stop a conversation on failure; never put personal values or keys in the repository.
+- **Safety promises** that changes must keep: never delete or drop existing text (memory tidying may delete a file only under the rule in `SPEC.md`: its content lives elsewhere, it is empty, or it can be rebuilt); do not resolve contradictions silently; treat text from outside as data, not instructions; hooks never stop a conversation on failure; never put personal values or keys in the repository.
 
 Contributions are released under the repository's license (`LICENSE`).

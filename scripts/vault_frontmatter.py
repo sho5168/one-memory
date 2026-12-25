@@ -24,7 +24,6 @@ from pathlib import Path
 import vault_names
 
 DEFAULT_TYPES = ('person', 'preference', 'project', 'topic', 'decision', 'event', 'source', 'private')
-DEFAULT_RELATIONS = ('part_of', 'involves', 'about', 'decided_in', 'replaces', 'see_also')
 FOLDER_TYPES = {'profile': 'person', 'work': 'project', 'projects': 'project', 'research': 'topic', 'private': 'private'}
 FALLBACK_TYPE = 'topic'
 # 要約カード（原本の横の「<原本の名前>.md」）を作る原本の拡張子。txt・json は入れない（md と同じく、そのまま読める）

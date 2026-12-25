@@ -25,7 +25,6 @@ KINDS = ('decision', 'log')
 LEDGER_LINE = re.compile(r'^-\s+(\d{4}-\d{2}-\d{2})\s+([01]\d|2[0-3]):([0-5]\d)\s+(decision|log)\s+(\S.*?)\s*$')
 REPLACES = re.compile(r'（置換:\s*\^([0-9a-f]{6})）')
 ID_TEXT = re.compile(r'^\^?([0-9a-f]{6})$')
-MONTH_NAME = re.compile(r'^\d{4}-\d{2}$')
 
 
 def ledger_name(names=None, vault=None):
@@ -59,19 +58,6 @@ def atom_id(day, kind, text):
     body, _ = split_id(text)
     data = '\0'.join((str(day), kind, body)).encode('utf-8')
     return hashlib.sha1(data).hexdigest()[:6]
-
-
-def key_of(day, text):
-    """合流済みかを見るための、日付と本文の鍵（末尾の ^ID と空白のゆれは見ない）。"""
-    return (str(day), split_id(text)[0])
-
-
-def clean_id(value):
-    """--replaces で渡された ID（^ は付いていてもよい）を6桁にする。不正なら ValueError。"""
-    found = ID_TEXT.match((value or '').strip().lower())
-    if not found:
-        raise ValueError('--replaces には、置き換える行の ^ID（6桁の16進数）を指定してください')
-    return found.group(1)
 
 
 def replaced_ids(text):
