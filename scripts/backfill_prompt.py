@@ -40,7 +40,7 @@ def note(vault, session_id='', now=None):
         if not pending:
             return ''
         return ('[拾い直し] このPCの会話のうち、日記に無いものが%d件ある（定期実行がクラウドなので、夜の記憶整理は読めない）。'
-                'いまの依頼に答えたあと、dreaming の手順の「書き忘れの拾い直し」だけを行う（diary_backfill.py --since-last-run で出た帯を'
+                'いまの依頼に答えたあと、dreaming の references/backfill.md の拾い直しを行う（diary_backfill.py --since-last-run で出た帯を'
                 'いまの会話を除いて日記へ足し、--mark-done）' % len(pending))
     except Exception:
         return ''
