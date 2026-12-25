@@ -348,5 +348,13 @@ class EveryTopicMemory(unittest.TestCase):
             self.assertFalse((vault / 'private').exists())
 
 
+class ScheduledRunsWithoutCode(unittest.TestCase):
+    def test_dreaming_has_no_script(self):
+        dreaming = (ROOT / 'skills' / 'dreaming' / 'SKILL.md').read_text(encoding='utf-8')
+        for word in ('scripts/', '.py', 'python'):
+            with self.subTest(word=word):
+                self.assertNotIn(word, dreaming)
+
+
 if __name__ == '__main__':
     unittest.main()
