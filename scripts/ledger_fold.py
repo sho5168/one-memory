@@ -18,7 +18,6 @@ from pathlib import Path
 
 import ledger
 import memory_append
-import memory_boot
 import memory_compile
 import vault_names
 import vault_settings
@@ -206,7 +205,6 @@ def build(root, apply=False):
             if leftover:
                 note_leftover(root, names, report['moved_to'], leftover)
     if apply and (report['folded'] or report['moved_to']):
-        report['boot_file'] = memory_boot.write_boot_file(root) is not None
         report['build_index'] = bool(memory_compile.compile_vault(root).get('ok'))
     return report
 

@@ -235,7 +235,7 @@ def map_text(graph, banned=None):
 
 
 def _frame_map(lines):
-    """map.md の本文（題名・パスはファイルから読んだ内容）を、boot.md と同じデータの区切りで囲む。先頭の見出しと説明は囲みの外。"""
+    """map.md の本文（題名・パスはファイルから読んだ内容）を、セッション開始の文脈と同じデータの区切りで囲む。先頭の見出しと説明は囲みの外。"""
     head = lines[:HEAD_LINES]
     body = '\n'.join(lines[HEAD_LINES:])
     return '\n'.join(head) + '\n\n' + vault_text.wrap_data(body) + '\n'

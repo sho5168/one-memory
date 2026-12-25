@@ -1,4 +1,4 @@
-"""機密の扱い（禁止語・保存先の区分・記録しない語）と、.agent/boot.md（Python もフックも使えない入口向けの記憶の要点）の確認。"""
+"""機密の扱い（禁止語・保存先の区分・記録しない語）の確認。"""
 import json
 import os
 import subprocess
@@ -162,39 +162,6 @@ class Append(Base):
         (self.vault / 'settings.md').unlink()
         done = run('memory_append.py', ['--vault', str(self.vault), 'decision', '--field', '仕事', '--text', '顧客Aの見積'], self.env)
         self.assertEqual(done.returncode, 0)
-
-
-class BootFile(Base):
-    def test_append_writes_boot_file_with_same_content_as_injection(self):
-        done = run('memory_append.py', ['--vault', str(self.vault), 'decision', '--field', '仕事', '--text', '週次会議は火曜に変更', '--date', '2026-11-30'], self.env)
-        report = json.loads(done.stdout.decode('utf-8'))
-        self.assertTrue(report['boot_file'])
-        boot = (self.vault / '.agent' / 'boot.md').read_text(encoding='utf-8')
-        self.assertTrue(boot.startswith('<!-- 自動で作られるファイルです（生成: '))
-        self.assertIn('週次会議は火曜に変更', boot)
-        self.assertIn('結論', boot)                      # 出力形式の規則も同じ
-        injected = json.loads(run('memory_boot.py', [], self.env, SESSION).stdout.decode('utf-8'))['hookSpecificOutput']['additionalContext']
-        # boot.md も注入される文脈も、記憶フォルダのデータの部分だけを区切りで囲む（0.15.1・0.16.1）。同じ中身になる
-        self.assertIn(memory_boot.DATA_BEGIN, injected)
-        self.assertIn(memory_boot.DATA_END, injected)
-        self.assertEqual(boot.split('\n', 1)[1].strip().replace('\n\n', '\n'), injected.strip().replace('\n\n', '\n'))
-
-    def test_unchanged_content_is_not_rewritten_and_duplicate_does_not_write(self):
-        first = memory_boot.write_boot_file(self.vault)
-        self.assertIsNotNone(first)
-        self.assertIsNone(memory_boot.write_boot_file(self.vault))
-        self.assertFalse(Path(self.base / 'nothing').exists())
-
-    def test_cli_write_file_and_never_raises_without_vault(self):
-        done = run('memory_boot.py', ['--write-file'], self.env)
-        self.assertEqual(done.returncode, 0)
-        self.assertTrue((self.vault / '.agent' / 'boot.md').is_file())
-        self.assertIsNone(memory_boot.write_boot_file(self.base / 'missing'))
-
-    def test_boot_text_has_generated_timestamp(self):
-        from datetime import datetime, timezone, timedelta
-        text = memory_boot.boot_file_text(self.vault, now=datetime(2026, 11, 30, 3, 5, tzinfo=timezone(timedelta(hours=9))))
-        self.assertIn('生成: 2026-11-30 03:05', text.split('\n', 1)[0])
 
 
 class Nightly(Base):

@@ -1,4 +1,4 @@
-"""スマホ・claude.ai の入口: boot.md の自動作成、手書き版を上書きしない、入口スキル、doctor の検査。
+"""スマホ・claude.ai の入口: 目次の入口の2節、旧い boot.md の扱い、入口スキル、doctor の検査。
 
     python -X utf8 -m unittest discover -s tests
 """
@@ -15,8 +15,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 
 import doctor  # noqa: E402
-import memory_boot  # noqa: E402
+import migrate  # noqa: E402
 import setup  # noqa: E402
+import vault_entry  # noqa: E402
+import vault_names  # noqa: E402
 
 
 class MobileEntry(unittest.TestCase):
@@ -38,46 +40,71 @@ class MobileEntry(unittest.TestCase):
         setup.run(vault_arg=str(self.vault), host_arg='claude-code', assume_yes=True, out=lines.append)
         return '\n'.join(lines)
 
-    def test_setup_creates_boot_and_prints_preference_line(self):
+    def index(self):
+        return (self.vault / 'index.md').read_text(encoding='utf-8')
+
+    def test_setup_puts_entry_in_index_and_prints_preference_line(self):
         out = self.run_setup()
-        boot = self.vault / '.agent' / 'boot.md'
-        self.assertTrue(boot.is_file())
-        self.assertIn(memory_boot.AUTO_MARK, boot.read_text(encoding='utf-8').split('\n', 1)[0])
-        self.assertIn('最初に、自分が持ち主の記憶フォルダ agent-memory（共有されたものは使わない）の .agent/boot.md を読み、その規則に従う。', out)
-        self.assertEqual(memory_boot.boot_status(self.vault)[0], 'ok')
+        self.assertFalse((self.vault / '.agent' / 'boot.md').exists())
+        for heading in vault_entry.HEADINGS:
+            self.assertEqual(self.index().count(heading), 1)
+        self.assertIn(vault_entry.preference_line('agent-memory'), out)
+        self.assertFalse(vault_entry.needed(self.vault))
 
-    def test_handwritten_boot_is_not_overwritten(self):
+    def old_vault(self, boot_text):
+        """前の版の記憶フォルダ: 目次に入口の2節が無く、.agent/boot.md がある。"""
         self.run_setup()
+        (self.vault / 'index.md').write_text('# 目次\n\n説明の行\n\n## 直下\n| パス | 何 |\n|---|---|\n| decisions.md | 決定 |\n', encoding='utf-8')
         boot = self.vault / '.agent' / 'boot.md'
-        boot.write_text('手書きの boot\n規則\n', encoding='utf-8')
-        self.assertIsNone(memory_boot.write_boot_file(self.vault))
-        self.assertEqual(boot.read_text(encoding='utf-8'), '手書きの boot\n規則\n')
-        self.assertTrue((self.vault / '.agent' / memory_boot.SUGGESTED_FILE).is_file())
-        self.assertEqual(memory_boot.boot_status(self.vault)[0], 'manual')
+        boot.parent.mkdir(exist_ok=True)
+        boot.write_text(boot_text, encoding='utf-8')
+        return boot
 
-    def test_auto_boot_is_refreshed(self):
-        self.run_setup()
-        (self.vault / 'decisions.md').write_text((self.vault / 'decisions.md').read_text(encoding='utf-8') + '\n- 2026-12-06 [テスト] 新しい決定\n', encoding='utf-8')
-        self.assertIsNotNone(memory_boot.write_boot_file(self.vault))
-        self.assertFalse((self.vault / '.agent' / memory_boot.SUGGESTED_FILE).exists())
-
-    def test_doctor_reports_missing_and_stale_boot(self):
-        self.run_setup()
-        os.environ['WORK_AGENT_VAULT'] = str(self.vault)
-        self.assertTrue(doctor.check_boot()['ok'])
-        boot = self.vault / '.agent' / 'boot.md'
+    def test_migration_adds_sections_and_retires_generated_boot(self):
+        boot = self.old_vault('<!-- 自動で作られるファイルです（生成: 2026-01-01 03:00） -->\n古い規則\n')
+        applied = migrate.run(self.vault)['applied']
+        self.assertIn('0007-entry-in-index', applied)
+        index = self.index()
+        self.assertLess(index.index('説明の行'), index.index(vault_entry.READ_HEADING))
+        self.assertLess(index.index(vault_entry.WRITE_HEADING), index.index('## 直下'))
+        self.assertIn('| decisions.md | 決定 |', index)
         text = boot.read_text(encoding='utf-8')
-        boot.write_text(re.sub(r'生成: \d{4}-\d{2}-\d{2}', '生成: 2020-01-01', text, 1), encoding='utf-8')
-        self.assertFalse(doctor.check_boot()['ok'])
-        boot.unlink()
-        self.assertFalse(doctor.check_boot()['ok'])
+        self.assertNotIn('古い規則', text)
+        self.assertIn(vault_entry.preference_line('agent-memory'), text)
+        backups = list((self.vault / '.agent' / 'backups').rglob('boot.md'))
+        self.assertIn('古い規則', backups[0].read_text(encoding='utf-8'))
+        self.assertFalse(vault_entry.needed(self.vault))
+        vault_entry.apply(self.vault)
+        self.assertEqual(self.index(), index)
+
+    def test_handwritten_boot_is_left_alone(self):
+        boot = self.old_vault('手書きの boot\n規則\n')
+        migrate.run(self.vault)
+        self.assertEqual(boot.read_text(encoding='utf-8'), '手書きの boot\n規則\n')
+        self.assertIn(vault_entry.WRITE_HEADING, self.index())
+
+    def test_sections_use_real_names_and_do_not_count_toward_the_index_limit(self):
+        names = dict(vault_names.parse(''), decisions='kettei.md')
+        self.assertIn('kettei.md', vault_entry.template_sections(names))
+        body = '# 目次\n\n## 直下\n行\n'
+        added = vault_entry.add_sections(body, names)
+        self.assertEqual(vault_entry.without_sections(added), body)
+
+    def test_doctor_reports_missing_entry(self):
+        boot = self.old_vault('<!-- 自動で作られるファイルです -->\n')
+        os.environ['WORK_AGENT_VAULT'] = str(self.vault)
+        self.assertFalse(doctor.check_entry()['ok'])
+        migrate.run(self.vault)
+        self.assertTrue(doctor.check_entry()['ok'])
+        self.assertTrue(boot.is_file())
 
     def test_entry_skill_description_has_no_angle_brackets(self):
         self.assertTrue(doctor.check_skill_descriptions()['ok'])
         skill = (ROOT / 'skills' / 'memory-bootstrap' / 'SKILL.md').read_text(encoding='utf-8')
         self.assertIn('name: memory-bootstrap', skill)
-        self.assertIn('.agent/boot.md', skill)
-        self.assertLess(len(skill), 1500)   # 入口は「最初に boot.md を読め」だけ
+        self.assertIn('index.md', skill)
+        self.assertNotIn('boot.md', skill)
+        self.assertLess(len(skill), 1500)   # 入口は「最初に目次を読め」だけ
 
     def test_doctor_detects_angle_brackets(self):
         bad = ROOT / 'skills' / 'zz-bad'

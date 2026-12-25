@@ -20,7 +20,7 @@ one-memory の `scripts/` と似た共有スクリプトは、入れ子の外側
 | `FOLDER_KEYS` | キーの並び | `vault_names`・`memory_compile` | `NAMES` のうち、フォルダのキー（末尾の `/` を取る）。記憶のテーマ別フォルダではないので、`memory_compile` は索引に入れない |
 | `ROOT_FILE_KEYS` | キーの並び | `vault_check` | `NAMES` のうち、記憶フォルダの直下に置いてよいファイルのキー（「余計なファイル」にしない） |
 | `KEY_HEADINGS` | 見出しの並び | `memory_boot` | セッション開始の文脈に入れる設定ファイルの節の見出し（先頭の語）を足す |
-| `context_sections(vault, names, host, side_effects)` | 文字列のリストを返す | `memory_boot` | 文脈に足す文章。`vault`・`names` が `None` のときはコネクタ経由。`side_effects` が False のとき（`--print`・`boot.md` の書き出し）は、写しなどの副作用を起こさない |
+| `context_sections(vault, names, host, side_effects)` | 文字列のリストを返す | `memory_boot` | 文脈に足す文章。`vault`・`names` が `None` のときはコネクタ経由。`side_effects` が False のとき（`--print`）は、写しなどの副作用を起こさない |
 | `doctor_items(host)` | 点検項目のリストを返す | `doctor`（one-memory） | doctor の点検項目を足す |
 | `add_arguments(parser)` | 引数を足す | `setup`（one-memory） | `setup.py` に引数を足す |
 | `prepare_setup(args)` | `(config_file, out)` を受ける関数か `None` を返す | `setup`（one-memory） | 引数の検査（`SetupError` で止める）と、設定ファイルへ書く処理。設定ファイルを書いたあとに呼ばれる |

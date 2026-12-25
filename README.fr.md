@@ -130,7 +130,7 @@ Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** »
 | `diary/` | Notes par jour (résumé et section « journal ») |
 | `profile/` | Ce qui concerne le travail de la personne (façon de travailler, préférences, personnes avec qui elle travaille) |
 | `work/` `research/` | Enseignements du travail et notes de recherche |
-| `.agent/` | Fichiers auxiliaires créés par les outils (verrou, `boot.md`, index dans `build/`) |
+| `.agent/` | Fichiers auxiliaires créés par les outils (verrou, index dans `build/`) |
 
 Un exemple se trouve dans [examples/sample-vault](examples/sample-vault/README.md) (comment préférences et décisions grandissent à partir de 5 jours de carnet).
 

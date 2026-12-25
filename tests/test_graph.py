@@ -205,11 +205,10 @@ class Recall(Base):
 class Boot(Base):
     def test_boot_mentions_map_only_when_it_exists(self):
         write(self.vault / 'work' / 'a.md', '# A\n\n- 本文の行です、ここに説明がある\n')
-        self.assertNotIn('map.md', memory_boot.boot_file_text(self.vault, TODAY))
+        self.assertNotIn('map.md', memory_boot.local_context(self.vault, TODAY, side_effects=False))
         self.build()
-        text = memory_boot.boot_file_text(self.vault, TODAY)
+        text = memory_boot.local_context(self.vault, TODAY, side_effects=False)
         self.assertIn('.agent/build/map.md', text)
-        self.assertIn(memory_boot.AUTO_MARK, text.split('\n', 1)[0])
 
 
 if __name__ == '__main__':

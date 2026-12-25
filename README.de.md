@@ -130,7 +130,7 @@ Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“
 | `diary/` | Aufzeichnungen je Tag (Zusammenfassung und Abschnitt „Protokoll“) |
 | `profile/` | Die Arbeit der Person (Arbeitsweise, Vorlieben, beteiligte Personen) |
 | `work/` `research/` | Arbeitserkenntnisse und Recherchen |
-| `.agent/` | Von den Werkzeugen erzeugte Hilfsdateien (Sperre, `boot.md`, Index in `build/`) |
+| `.agent/` | Von den Werkzeugen erzeugte Hilfsdateien (Sperre, Index in `build/`) |
 
 Ein Beispiel liegt in [examples/sample-vault](examples/sample-vault/README.md) (wie aus 5 Tagen Tagebuch Vorlieben und Entscheidungen wachsen).
 

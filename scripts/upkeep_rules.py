@@ -221,6 +221,7 @@ LEGACY_VAULT_FOLDER_NAMES = ('AgentMemory', 'PersonalAgent', 'agent-memory')
 
 # docs/compat.md の行のうち、規則が要らないもの。id（compat の行の `upkeep: なし` と別に、理由を残す）: 理由
 NO_RULE = {
+    'removed-boot-file': '記憶の要点の写し（.agent/boot.md）をなくした。目次に2節を足して、自動で作った boot.md を案内に置き換えるのは移行の段 0007-entry-in-index が行う。手書きの boot.md は利用者のものなので変えない',
     'diary-old-names': '日記のログの旧い名前の行は、利用者のデータ。書き換えない（数えない行として読み続ける）',
     'removed-news': '設定に残ったニュースの欄は、読まないだけ。利用者の文章なので消さない',
     'removed-task-screen': 'タスクの画面は、規則の対象になる定期実行を持たなかった。設定の calendar_url は CONFIG_REMOVED_KEYS で外す。記憶フォルダの予定ファイルは、利用者のファイルなので消さない（読まないだけ）',

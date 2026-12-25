@@ -130,7 +130,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `diary/` | 날짜별 기록(요약과 '로그' 절) |
 | `profile/` | 본인의 업무 관련 내용(진행 방식·취향·관련된 사람) |
 | `work/` `research/` | 업무에서 배운 점·조사 자료 |
-| `.agent/` | 도구가 만드는 뒷단 파일(잠금·`boot.md`·`build/`의 색인) |
+| `.agent/` | 도구가 만드는 뒷단 파일(잠금·`build/`의 색인) |
 
 견본은 [examples/sample-vault](examples/sample-vault/README.md)(5일치 일기에서 취향과 결정이 자라나는 모습)에 있습니다.
 

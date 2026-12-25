@@ -47,6 +47,7 @@ import ledger
 import memory_compile
 import memory_hooks
 import vault_frontmatter
+import vault_entry
 import vault_names
 import vault_settings
 import vault_tools
@@ -423,7 +424,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
 
     index_path = vault_names.safe_inside(root, names['index'])
     if index_path is not None and index_path.is_file():
-        lines = count_lines(vault_tools.read_doc(index_path)[0])
+        lines = count_lines(vault_entry.without_sections(vault_tools.read_doc(index_path)[0]))
         report['index_lines'] = {'path': names['index'], 'lines': lines, 'limit': index_limit, 'over': lines > index_limit}
     else:
         report['index_lines'] = {'path': names['index'], 'lines': None, 'limit': index_limit, 'over': False}
