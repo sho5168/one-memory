@@ -19,9 +19,9 @@ O caminho em que uma conversa vira memória e cresce tem quatro etapas.
 
 ![Diagrama: o ciclo de ler, escrever, recolher e crescer em torno da pasta de memória](docs/images/cycle.svg)
 
-1. **Ler**: ao iniciar a sessão, entram automaticamente o local da pasta de memória, o essencial da configuração, o índice, as linhas novas do registro de decisões, as notas de revisão não resolvidas e as regras de escrita (`scripts/memory_boot.py`). Nas entradas em que isso não é automático, o agente lê por conta própria, seguindo a skill (`memory-core`). Além disso, a cada pedido, são adiantadas no máximo 3 linhas de memória que parecem relacionadas, tiradas do índice (que o `scripts/memory_compile.py` gera à noite e depois de cada acréscimo, como um arquivo SQLite próprio do dispositivo, fora da pasta de memória, em `~/.work-agent/index/`) (`scripts/memory_recall.py`. Essa recuperação por solicitação só funciona no Claude Code e no Codex. São apenas candidatas e são ignoradas se não servirem. Para desligar, use a variável de ambiente `WORK_AGENT_RECALL=0`)
+1. **Ler**: ao iniciar a sessão, entram automaticamente o local da pasta de memória, o essencial da configuração, o índice, as linhas novas do registro de decisões, as notas de revisão não resolvidas e as regras de escrita (`scripts/memory_boot.py`). Nas entradas em que isso não é automático, o agente lê por conta própria, seguindo a skill (`memory-core`). Além disso, a cada pedido, são adiantadas no máximo 3 linhas de memória que parecem relacionadas, tiradas do índice (que o `scripts/memory_compile.py` gera ao iniciar a sessão no PC e depois de cada acréscimo, como um arquivo SQLite próprio do dispositivo, fora da pasta de memória, em `~/.work-agent/index/`) (`scripts/memory_recall.py`. Essa recuperação por solicitação só funciona no Claude Code e no Codex. São apenas candidatas e são ignoradas se não servirem. Para desligar, use a variável de ambiente `WORK_AGENT_RECALL=0`)
 2. **Escrever**: durante a conversa, o que foi decidido, as preferências e os "lembre-se disto" vão para o topo de `decisions.md`; o que diz respeito ao trabalho da pessoa vai para `profile/`; e, ao fim de cada turno, para a seção "registro" do diário em `diary/`, tudo na hora (`scripts/memory_append.py`)
-3. **Recolher**: as conversas que ficaram sem registro são procuradas, enquanto você trabalha no PC e na organização da memória, nos logs de conversa locais e acrescentadas ao diário (`scripts/diary_backfill.py`. Somente Claude Code e Codex. A conversa completa não é guardada)
+3. **Recolher**: as conversas que ficaram sem registro são procuradas, enquanto você trabalha no PC, nos logs de conversa locais e acrescentadas ao diário (`scripts/diary_backfill.py`. Somente Claude Code e Codex. A conversa completa não é guardada)
 4. **Crescer (dreaming)**: as lições do registro do diário são movidas para `profile/` e afins, duplicatas são unidas, arquivos grandes demais são divididos, contradições são detectadas e o índice é refeito (`dreaming`). Contradições não são corrigidas: são anotadas nas notas de revisão e perguntadas ao usuário na próxima conversa
 
 A pasta de memória é uma pasta comum com arquivos Markdown. Não é preciso nenhum aplicativo especial, e ela pode ser aberta em qualquer editor ou a partir de uma pasta sincronizada (OneDrive, Google Drive etc.). O plugin é igual para todos; só a pasta de memória muda.
@@ -34,7 +34,7 @@ A pasta de memória é uma pasta comum com arquivos Markdown. Não é preciso ne
 | `memory-core` | A base de ler e escrever. O compromisso para que as entradas sem carregamento automático leiam a memória no início da conversa. Tratamento de ações irreversíveis, textos externos, informações da empresa e segredos |
 | `memory-conventions` | A regra única sobre onde e como escrever e em que ordem ler |
 | `memory-index` | Cria e atualiza o índice da pasta de memória |
-| `dreaming` | A arrumação noturna (recolher, mover lições, limpeza, notas de revisão, refazer o índice) |
+| `dreaming` | A arrumação noturna (mover lições, limpeza, notas de revisão, refazer o índice) |
 
 ## Relação com o personal-work-agent (aninhada)
 
@@ -137,7 +137,7 @@ Há um exemplo em [examples/sample-vault](examples/sample-vault/README.md) (como
 ## Compromissos de segurança
 
 - **Os arquivos são o original**: a memória são arquivos comuns na pasta do usuário. A memória própria do agente se limita ao mínimo de trabalho
-- **Frases e arquivos existentes não são apagados**: ao unir, dividir ou mover, o texto original não se perde. A arrumação noturna não apaga nem sobrescreve (depois de escrever, ela relê para conferir)
+- **Frases existentes não são apagadas**: ao unir, dividir ou mover, o texto original não se perde, e depois de escrever ela relê para conferir. Um arquivo só é apagado se o conteúdo estiver em outro arquivo, se estiver vazio ou se puder ser refeito; na dúvida, ele fica (recupere pela lixeira e pelo histórico de versões da nuvem)
 - **Contradições não são corrigidas**: ao encontrar uma, as duas fontes são mantidas e o usuário é consultado
 - **Fonte e certeza**: os fatos levam a sua fonte e as suposições são escritas como suposições
 - **Qualquer assunto é memorizado**: trabalho, aprendizado e vida pessoal. O conteúdo sensível (saúde, relacionamentos, questões de dinheiro) também é escrito, mas em uma pasta dedicada como `private/`. "Não lembre disso" / "esqueça" e as configurações de pastas e palavras que não se registram são respeitadas

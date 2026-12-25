@@ -19,9 +19,9 @@ Alur percakapan menjadi memori dan tumbuh terdiri dari empat tahap.
 
 ![Diagram: siklus baca, tulis, pungut ulang, dan tumbuhkan di sekitar folder memori](docs/images/cycle.svg)
 
-1. **Baca**: saat sesi dimulai, lokasi folder memori, poin penting pengaturan, daftar isi, baris terbaru log keputusan, catatan konfirmasi yang belum selesai, dan aturan penulisan dimuat otomatis (`scripts/memory_boot.py`). Pada pintu masuk yang tidak memuat otomatis, agen membacanya sendiri mengikuti skill (`memory-core`). Selain itu, pada setiap permintaan, paling banyak 3 baris memori yang tampak terkait diberikan lebih dulu dari indeks (yang dibuat `scripts/memory_compile.py` pada malam hari dan setiap selesai menambah sebagai berkas SQLite milik perangkat di luar folder memori, yaitu di `~/.work-agent/index/`) (`scripts/memory_recall.py`. Pengambilan per permintaan ini hanya berjalan di Claude Code dan Codex. Hanya kandidat, jadi diabaikan bila meleset. Untuk mematikannya, gunakan variabel lingkungan `WORK_AGENT_RECALL=0`)
+1. **Baca**: saat sesi dimulai, lokasi folder memori, poin penting pengaturan, daftar isi, baris terbaru log keputusan, catatan konfirmasi yang belum selesai, dan aturan penulisan dimuat otomatis (`scripts/memory_boot.py`). Pada pintu masuk yang tidak memuat otomatis, agen membacanya sendiri mengikuti skill (`memory-core`). Selain itu, pada setiap permintaan, paling banyak 3 baris memori yang tampak terkait diberikan lebih dulu dari indeks (yang dibuat `scripts/memory_compile.py` saat sesi dimulai di PC dan setiap selesai menambah sebagai berkas SQLite milik perangkat di luar folder memori, yaitu di `~/.work-agent/index/`) (`scripts/memory_recall.py`. Pengambilan per permintaan ini hanya berjalan di Claude Code dan Codex. Hanya kandidat, jadi diabaikan bila meleset. Untuk mematikannya, gunakan variabel lingkungan `WORK_AGENT_RECALL=0`)
 2. **Tulis**: selama percakapan, hal yang diputuskan, preferensi, dan "ingat ini" ditulis di bagian paling atas `decisions.md`; hal tentang pekerjaan orangnya di `profile/`; dan di akhir setiap giliran, di bagian "log" buku harian di `diary/`, semuanya langsung saat itu juga (`scripts/memory_append.py`)
-3. **Pungut ulang**: percakapan yang tidak sempat dicatat dicari, saat Anda bekerja di PC dan saat merapikan memori, dari log percakapan lokal lalu ditambahkan ke buku harian (`scripts/diary_backfill.py`. Hanya Claude Code dan Codex. Percakapan lengkap tidak disimpan)
+3. **Pungut ulang**: percakapan yang tidak sempat dicatat dicari, saat Anda bekerja di PC, dari log percakapan lokal lalu ditambahkan ke buku harian (`scripts/diary_backfill.py`. Hanya Claude Code dan Codex. Percakapan lengkap tidak disimpan)
 4. **Tumbuhkan (dreaming)**: pelajaran dari log buku harian dipindahkan ke `profile/` dan sejenisnya, duplikat digabung, berkas yang terlalu besar dipecah, kontradiksi dideteksi, dan daftar isi dibuat ulang (`dreaming`). Kontradiksi tidak diperbaiki, melainkan ditulis di catatan konfirmasi dan ditanyakan kepada pengguna pada percakapan berikutnya
 
 Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu aplikasi khusus; bisa dibuka dengan editor apa pun, termasuk dari folder sinkronisasi (OneDrive, Google Drive, dan sebagainya). Plugin-nya sama untuk semua orang; yang berbeda hanya folder memorinya.
@@ -34,7 +34,7 @@ Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu apl
 | `memory-core` | Dasar membaca dan menulis. Janji agar pintu masuk tanpa pemuatan otomatis membaca memori di awal percakapan. Penanganan tindakan yang tidak bisa dibatalkan, teks dari luar, informasi perusahaan, dan rahasia |
 | `memory-conventions` | Satu-satunya aturan tentang menulis di mana, menulis bagaimana, dan membaca dalam urutan apa |
 | `memory-index` | Membuat dan memperbarui daftar isi folder memori |
-| `dreaming` | Perapian malam hari (pungut ulang, memindahkan pelajaran, bersih-bersih, catatan konfirmasi, membuat ulang daftar isi) |
+| `dreaming` | Perapian malam hari (memindahkan pelajaran, bersih-bersih, catatan konfirmasi, membuat ulang daftar isi) |
 
 ## Hubungan dengan personal-work-agent (bersarang)
 
@@ -137,7 +137,7 @@ Contohnya ada di [examples/sample-vault](examples/sample-vault/README.md) (bagai
 ## Janji keamanan
 
 - **Berkas adalah naskah asli**: memori adalah berkas biasa di folder pengguna. Memori milik agen sendiri dibatasi pada keperluan kerja yang minimal
-- **Kalimat dan berkas yang ada tidak dihapus**: saat menggabung, memecah, atau memindah, teks aslinya tidak dibuang. Perapian malam hari tidak menghapus maupun menimpa (setelah menulis, ia membaca kembali untuk memeriksa)
+- **Kalimat yang ada tidak dihapus**: saat menggabung, memecah, atau memindah, teks aslinya tidak dibuang, dan setelah menulis ia membaca kembali untuk memeriksa. Berkas hanya dihapus jika isinya sudah ada di berkas lain, kosong, atau bisa dibuat ulang; jika ragu, berkas disimpan (pulihkan dari tempat sampah dan riwayat versi cloud)
 - **Kontradiksi tidak diperbaiki**: jika ditemukan, kedua sumber dipertahankan dan pengguna ditanya
 - **Sumber dan tingkat kepastian**: fakta diberi sumber, dan dugaan ditulis sebagai dugaan
 - **Semua topik diingat**: pekerjaan, pembelajaran, dan kehidupan pribadi. Konten sensitif (kesehatan, hubungan, urusan uang) tetap ditulis, tetapi di folder khusus seperti `private/`. "Jangan ingat ini" / "lupakan" dan pengaturan folder serta kata yang tidak dicatat dihormati

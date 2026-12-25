@@ -19,9 +19,9 @@ El camino por el que una conversación se convierte en memoria y crece tiene cua
 
 ![Diagrama: el ciclo de leer, escribir, recoger y crecer alrededor de la carpeta de memoria](docs/images/cycle.svg)
 
-1. **Leer**: al empezar la sesión se cargan automáticamente la ubicación de la carpeta de memoria, lo esencial de la configuración, el índice, las líneas nuevas del registro de decisiones, las notas de revisión sin resolver y las reglas de escritura (`scripts/memory_boot.py`). En las entradas donde no se carga solo, el agente lo lee por sí mismo siguiendo la skill (`memory-core`). Además, en cada petición se le adelantan como máximo 3 líneas de memoria que parecen relacionadas, tomadas del índice (que `scripts/memory_compile.py` genera por la noche y tras cada adición como un archivo SQLite propio del dispositivo, fuera de la carpeta de memoria, en `~/.work-agent/index/`) (`scripts/memory_recall.py`. Esta recuperación por solicitud solo funciona en Claude Code y Codex. Son solo candidatas y se ignoran si no vienen al caso. Para desactivarlo, la variable de entorno `WORK_AGENT_RECALL=0`)
+1. **Leer**: al empezar la sesión se cargan automáticamente la ubicación de la carpeta de memoria, lo esencial de la configuración, el índice, las líneas nuevas del registro de decisiones, las notas de revisión sin resolver y las reglas de escritura (`scripts/memory_boot.py`). En las entradas donde no se carga solo, el agente lo lee por sí mismo siguiendo la skill (`memory-core`). Además, en cada petición se le adelantan como máximo 3 líneas de memoria que parecen relacionadas, tomadas del índice (que `scripts/memory_compile.py` genera al iniciar la sesión en el PC y tras cada adición como un archivo SQLite propio del dispositivo, fuera de la carpeta de memoria, en `~/.work-agent/index/`) (`scripts/memory_recall.py`. Esta recuperación por solicitud solo funciona en Claude Code y Codex. Son solo candidatas y se ignoran si no vienen al caso. Para desactivarlo, la variable de entorno `WORK_AGENT_RECALL=0`)
 2. **Escribir**: durante la conversación, lo decidido, las preferencias y los «recuerda esto» se escriben al principio de `decisions.md`; lo relativo al trabajo de la persona, en `profile/`; y al final de cada turno, en la sección «registro» del diario de `diary/`, todo en el momento (`scripts/memory_append.py`)
-3. **Recoger**: las conversaciones que no se anotaron se buscan, mientras trabajas en el PC y al ordenar la memoria, en los registros de conversación locales y se añaden al diario (`scripts/diary_backfill.py`. Solo Claude Code y Codex. No se guarda la conversación completa)
+3. **Recoger**: las conversaciones que no se anotaron se buscan, mientras trabajas en el PC, en los registros de conversación locales y se añaden al diario (`scripts/diary_backfill.py`. Solo Claude Code y Codex. No se guarda la conversación completa)
 4. **Crecer (dreaming)**: se pasan las lecciones del registro del diario a `profile/` y similares, se fusionan duplicados, se dividen los archivos demasiado grandes, se detectan contradicciones y se rehace el índice (`dreaming`). Las contradicciones no se corrigen: se anotan en las notas de revisión y se le preguntan al usuario en la siguiente conversación
 
 La carpeta de memoria es una carpeta normal con archivos Markdown. No hace falta ninguna aplicación especial y se puede abrir con cualquier editor o desde una carpeta sincronizada (OneDrive, Google Drive, etc.). El plugin es igual para todos; lo único que cambia es la carpeta de memoria.
@@ -34,7 +34,7 @@ La carpeta de memoria es una carpeta normal con archivos Markdown. No hace falta
 | `memory-core` | La base de leer y escribir. El compromiso para que las entradas sin carga automática lean la memoria al comenzar la conversación. Tratamiento de acciones irreversibles, textos externos, información de la empresa y secretos |
 | `memory-conventions` | La única norma sobre dónde y cómo escribir y en qué orden leer |
 | `memory-index` | Crea y actualiza el índice de la carpeta de memoria |
-| `dreaming` | La puesta en orden nocturna (recoger, mover lecciones, limpieza, notas de revisión, rehacer el índice) |
+| `dreaming` | La puesta en orden nocturna (mover lecciones, limpieza, notas de revisión, rehacer el índice) |
 
 ## Relación con personal-work-agent (anidada)
 
@@ -137,7 +137,7 @@ Hay un ejemplo en [examples/sample-vault](examples/sample-vault/README.md) (cóm
 ## Compromisos de seguridad
 
 - **Los archivos son el original**: la memoria son archivos normales en la carpeta del usuario. La memoria propia del agente se limita al mínimo de trabajo
-- **No se borran frases ni archivos existentes**: al fusionar, dividir o mover no se pierde el texto original. La puesta en orden nocturna no borra ni sobrescribe (después de escribir, lo vuelve a leer para comprobarlo)
+- **No se borran frases existentes**: al fusionar, dividir o mover no se pierde el texto original, y después de escribir se vuelve a leer para comprobarlo. Un archivo solo se borra si su contenido está en otro archivo, está vacío o se puede volver a generar; ante la duda se conserva (se recupera desde la papelera y el historial de versiones de la nube)
 - **Las contradicciones no se corrigen**: al encontrarlas se conservan ambas fuentes y se le pregunta al usuario
 - **Fuente y certeza**: los hechos llevan su fuente y las suposiciones se escriben como suposiciones
 - **Se recuerda cualquier tema**: trabajo, aprendizaje y vida privada por igual. El contenido sensible (salud, relaciones, asuntos de dinero) también se escribe, pero en una carpeta aparte como `private/`. Se respetan «no recuerdes esto» / «olvídalo» y los ajustes de carpetas y palabras que no se registran

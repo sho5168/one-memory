@@ -19,9 +19,9 @@ Quá trình cuộc trò chuyện trở thành bộ nhớ và lớn dần gồm 4
 
 ![Sơ đồ: vòng lặp đọc, ghi, nhặt lại, nuôi lớn xoay quanh thư mục bộ nhớ](docs/images/cycle.svg)
 
-1. **Đọc**: khi bắt đầu phiên, vị trí thư mục bộ nhớ, các điểm chính của cài đặt, mục lục, các dòng mới của nhật ký quyết định, ghi chú xác nhận chưa giải quyết và quy tắc ghi được nạp tự động (`scripts/memory_boot.py`). Ở những lối vào không nạp tự động, tác tử tự đọc theo skill (`memory-core`). Ngoài ra, mỗi lần có yêu cầu, tối đa 3 dòng bộ nhớ có vẻ liên quan được đưa trước từ chỉ mục (do `scripts/memory_compile.py` tạo ban đêm và sau mỗi lần ghi thêm, dưới dạng tệp SQLite riêng của thiết bị, nằm ngoài thư mục bộ nhớ, tại `~/.work-agent/index/`) (`scripts/memory_recall.py`. Việc nhắc trước theo từng yêu cầu này chỉ chạy trên Claude Code và Codex. Chỉ là ứng viên nên nếu không đúng sẽ bị bỏ qua. Để tắt, đặt biến môi trường `WORK_AGENT_RECALL=0`)
+1. **Đọc**: khi bắt đầu phiên, vị trí thư mục bộ nhớ, các điểm chính của cài đặt, mục lục, các dòng mới của nhật ký quyết định, ghi chú xác nhận chưa giải quyết và quy tắc ghi được nạp tự động (`scripts/memory_boot.py`). Ở những lối vào không nạp tự động, tác tử tự đọc theo skill (`memory-core`). Ngoài ra, mỗi lần có yêu cầu, tối đa 3 dòng bộ nhớ có vẻ liên quan được đưa trước từ chỉ mục (do `scripts/memory_compile.py` tạo khi bắt đầu phiên trên máy tính và sau mỗi lần ghi thêm, dưới dạng tệp SQLite riêng của thiết bị, nằm ngoài thư mục bộ nhớ, tại `~/.work-agent/index/`) (`scripts/memory_recall.py`. Việc nhắc trước theo từng yêu cầu này chỉ chạy trên Claude Code và Codex. Chỉ là ứng viên nên nếu không đúng sẽ bị bỏ qua. Để tắt, đặt biến môi trường `WORK_AGENT_RECALL=0`)
 2. **Ghi**: trong cuộc trò chuyện, điều đã quyết định, sở thích và "hãy nhớ điều này" được ghi ngay vào đầu `decisions.md`; việc của bản thân người dùng ghi vào `profile/`; còn cuối mỗi lượt thì ghi vào mục "nhật ký" của sổ tay ngày trong `diary/` (`scripts/memory_append.py`)
-3. **Nhặt lại**: các cuộc trò chuyện chưa được ghi sẽ được tìm, khi bạn làm việc trên máy tính và khi dọn bộ nhớ, trong nhật ký trò chuyện trên máy rồi bổ sung vào sổ tay (`scripts/diary_backfill.py`. Chỉ Claude Code và Codex. Không lưu toàn văn cuộc trò chuyện)
+3. **Nhặt lại**: các cuộc trò chuyện chưa được ghi sẽ được tìm, khi bạn làm việc trên máy tính, trong nhật ký trò chuyện trên máy rồi bổ sung vào sổ tay (`scripts/diary_backfill.py`. Chỉ Claude Code và Codex. Không lưu toàn văn cuộc trò chuyện)
 4. **Nuôi lớn (dreaming)**: chuyển các bài học từ nhật ký của sổ tay sang `profile/` và các nơi khác, gộp các mục trùng, tách các tệp quá lớn, phát hiện mâu thuẫn và tạo lại mục lục (`dreaming`). Mâu thuẫn không được sửa mà ghi vào ghi chú xác nhận, rồi hỏi người dùng ở cuộc trò chuyện sau
 
 Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các tệp Markdown. Không cần ứng dụng đặc biệt, mở được bằng bất kỳ trình soạn thảo nào, kể cả từ thư mục đồng bộ (OneDrive, Google Drive, v.v.). Plugin giống nhau với mọi người, chỉ khác ở thư mục bộ nhớ.
@@ -34,7 +34,7 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 | `memory-core` | Nền tảng của việc đọc và ghi. Cam kết để các lối vào không có nạp tự động đọc bộ nhớ ở đầu cuộc trò chuyện. Cách xử lý thao tác không thể hoàn tác, văn bản bên ngoài, thông tin công ty và bí mật |
 | `memory-conventions` | Quy tắc duy nhất về ghi ở đâu, ghi thế nào và đọc theo thứ tự nào |
 | `memory-index` | Tạo và cập nhật mục lục của thư mục bộ nhớ |
-| `dreaming` | Dọn dẹp ban đêm (nhặt lại, chuyển bài học, dọn dẹp, ghi chú xác nhận, tạo lại mục lục) |
+| `dreaming` | Dọn dẹp ban đêm (chuyển bài học, dọn dẹp, ghi chú xác nhận, tạo lại mục lục) |
 
 ## Quan hệ với personal-work-agent (lồng nhau)
 
@@ -137,7 +137,7 @@ Có bản mẫu tại [examples/sample-vault](examples/sample-vault/README.md) (
 ## Cam kết an toàn
 
 - **Tệp là bản gốc**: bộ nhớ là các tệp bình thường trong thư mục của người dùng. Bộ nhớ riêng của tác tử chỉ ở mức tối thiểu để làm việc
-- **Không xóa câu hay tệp đã có**: khi gộp, tách, di chuyển cũng không làm mất văn bản gốc. Việc dọn dẹp ban đêm không xóa cũng không ghi đè thay thế (ghi xong sẽ đọc lại để kiểm tra)
+- **Không xóa câu đã có**: khi gộp, tách, di chuyển cũng không làm mất văn bản gốc, và ghi xong sẽ đọc lại để kiểm tra. Việc dọn dẹp chỉ xóa một tệp khi nội dung của nó đã nằm ở tệp khác, tệp rỗng hoặc có thể tạo lại; nếu còn phân vân thì giữ lại (khôi phục từ thùng rác và lịch sử phiên bản trên đám mây)
 - **Không sửa mâu thuẫn**: khi phát hiện, giữ lại cả hai nguồn và hỏi người dùng
 - **Nguồn gốc và độ chắc chắn**: sự thật kèm nguồn, còn suy đoán thì ghi rõ là suy đoán
 - **Mọi chủ đề đều được ghi nhớ**: công việc, học tập và đời tư. Nội dung nhạy cảm (sức khỏe, các mối quan hệ, chuyện tiền bạc) vẫn được ghi, nhưng vào thư mục riêng như `private/`. Lệnh "đừng nhớ chuyện này" / "quên đi" và các thiết lập thư mục, từ không ghi lại luôn được tôn trọng
