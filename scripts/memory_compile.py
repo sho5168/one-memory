@@ -167,7 +167,7 @@ def theme_layout(vault, names):
     vault = str(vault)
     # テーマ別ではないフォルダ。1段の名前は、トップで外し（archive は、どの階層でも外す）、2段以上の名前（例: Notes/Archive）は、そのパスのところで外す
     # decisions_rollover の月別ファイル（決定ログ名のフォルダ）は、テーマ別としては読まない（決定の行として scan_sources が別に集める）
-    month_dir = Path(names['decisions'].replace('\\', '/')).with_suffix('').as_posix()
+    month_dir = vault_names.monthly_dir(names).as_posix()
     outside = [names['archive'], names['diary'], names['ledger'], month_dir]
     outside.extend(names[k] for k in vault_names.extra_folder_keys() if k in names)   # 外側のプラグインが足したフォルダ（記憶ではない）
     outside = [n.replace('\\', '/').strip('/') for n in outside]
@@ -258,7 +258,7 @@ def scan_sources(vault, names, today):
 
 def monthly_dir_rel(names):
     """月別ファイルのフォルダ（決定ログの名前から拡張子を除いたもの）の、記憶フォルダからの相対パス（/ 区切り）。"""
-    return Path(names['decisions'].replace('\\', '/')).with_suffix('').as_posix()
+    return vault_names.monthly_dir(names).as_posix()
 
 
 def scan_monthly(vault, names):

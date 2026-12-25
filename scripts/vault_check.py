@@ -327,8 +327,8 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     conflict_names = set(c['name'] for c in conflicts if c['folder'] == Path('.'))
     report['root_extra'] = [p.name for p in entries(root) if p.is_file() and p.name not in root_files and p.name not in conflict_names]
 
-    all_dirs, readme_dirs = walk_dirs(root, names['archive'], names['ledger'], Path(names['decisions'].replace('\\', '/')).with_suffix(''))
-    naming = find_naming(root, names, [rel for rel in all_dirs if rel != Path(names['decisions'].replace('\\', '/')).with_suffix('')])
+    all_dirs, readme_dirs = walk_dirs(root, names['archive'], names['ledger'], vault_names.monthly_dir(names))
+    naming = find_naming(root, names, [rel for rel in all_dirs if rel != vault_names.monthly_dir(names)])
     report['readme_missing'] = [rel.as_posix() + '/' for rel in readme_dirs if not (root / rel / 'README.md').is_file()]
     mismatch = []
     for rel in [Path('.')] + readme_dirs:

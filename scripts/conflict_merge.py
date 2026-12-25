@@ -181,6 +181,8 @@ def find_conflicts(root, names=None):
                     pending.append((current / child.name, real, chain | {real}))
                 continue
             original = conflict_original(child.name, files)
+            if (current / child.name).as_posix() == names['decisions'] != names.get('decisions_canonical', names['decisions']):
+                continue   # 決定ログとして読んでいる番号つきのファイル（vault_names.load）は、競合コピーに数えない
             if original is None:
                 continue
             found.append({'folder': current, 'name': child.name, 'original': original,
