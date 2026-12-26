@@ -170,7 +170,7 @@ claude plugin uninstall one-memory@one-memory
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` 只使用標準函式庫（Python 3.9 或更新版本）。構想與承諾見 [SPEC.md](SPEC.md)（日文）。主要腳本：`memory_boot.py`（讀取）、`memory_append.py`（寫入）、`diary_backfill.py`（補記）、`vault_check.py`、`decisions_rollover.py`、`conflict_merge.py`（成長）、`setup.py`、`doctor.py`。
+`scripts/` 只使用標準函式庫（Python 3.9 或更新版本）。構想與承諾見 [SPEC.md](SPEC.md)（日文）。主要腳本：`memory_boot.py`（讀取）、`memory_append.py`（寫入）、`diary_backfill.py`（補記）、`vault_check.py`、`conflict_merge.py`（成長）、`setup.py`、`doctor.py`。
 
 ### 狀態（運作驗證）
 

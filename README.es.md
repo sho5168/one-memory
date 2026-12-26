@@ -170,7 +170,7 @@ La carpeta de memoria y el archivo de configuración (`~/.work-agent/config.json
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` solo usa la biblioteca estándar (Python 3.9 o superior). La concepción y los compromisos están en [SPEC.md](SPEC.md) (en japonés). Scripts principales: `memory_boot.py` (leer), `memory_append.py` (escribir), `diary_backfill.py` (recoger), `vault_check.py`, `decisions_rollover.py`, `conflict_merge.py` (crecer), `setup.py`, `doctor.py`.
+`scripts/` solo usa la biblioteca estándar (Python 3.9 o superior). La concepción y los compromisos están en [SPEC.md](SPEC.md) (en japonés). Scripts principales: `memory_boot.py` (leer), `memory_append.py` (escribir), `diary_backfill.py` (recoger), `vault_check.py`, `conflict_merge.py` (crecer), `setup.py`, `doctor.py`.
 
 ### Estado (verificación del funcionamiento)
 

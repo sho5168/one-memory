@@ -185,7 +185,7 @@ The memory folder and the settings file (`~/.work-agent/config.json`) are not de
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` uses only the standard library (Python 3.9 or later). The concept and the promises are in [SPEC.md](SPEC.md) (Japanese). Main scripts: `memory_boot.py` (read), `memory_append.py` (write), `diary_backfill.py` (backfill), `vault_check.py`, `decisions_rollover.py`, `conflict_merge.py` (grow), `setup.py`, `doctor.py`.
+`scripts/` uses only the standard library (Python 3.9 or later). The concept and the promises are in [SPEC.md](SPEC.md) (Japanese). Main scripts: `memory_boot.py` (read), `memory_append.py` (write), `diary_backfill.py` (backfill), `vault_check.py`, `conflict_merge.py` (grow), `setup.py`, `doctor.py`.
 
 ### Status (verification)
 

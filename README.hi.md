@@ -170,7 +170,7 @@ claude plugin uninstall one-memory@one-memory
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` केवल मानक लाइब्रेरी का उपयोग करता है (Python 3.9 या उससे नया)। परिकल्पना और वचन [SPEC.md](SPEC.md) (जापानी) में हैं। मुख्य स्क्रिप्ट: `memory_boot.py` (पढ़ना), `memory_append.py` (लिखना), `diary_backfill.py` (फिर बटोरना), `vault_check.py`, `decisions_rollover.py`, `conflict_merge.py` (बढ़ाना), `setup.py`, `doctor.py`।
+`scripts/` केवल मानक लाइब्रेरी का उपयोग करता है (Python 3.9 या उससे नया)। परिकल्पना और वचन [SPEC.md](SPEC.md) (जापानी) में हैं। मुख्य स्क्रिप्ट: `memory_boot.py` (पढ़ना), `memory_append.py` (लिखना), `diary_backfill.py` (फिर बटोरना), `vault_check.py`, `conflict_merge.py` (बढ़ाना), `setup.py`, `doctor.py`।
 
 ### स्थिति (कार्य-सत्यापन)
 

@@ -170,7 +170,7 @@ claude plugin uninstall one-memory@one-memory
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/`는 표준 라이브러리만 씁니다(Python 3.9 이상). 구상과 약속은 [SPEC.md](SPEC.md)(일본어)에 있습니다. 주요 스크립트: `memory_boot.py`(읽기)·`memory_append.py`(쓰기)·`diary_backfill.py`(다시 줍기)·`vault_check.py`·`decisions_rollover.py`·`conflict_merge.py`(키우기)·`setup.py`·`doctor.py`.
+`scripts/`는 표준 라이브러리만 씁니다(Python 3.9 이상). 구상과 약속은 [SPEC.md](SPEC.md)(일본어)에 있습니다. 주요 스크립트: `memory_boot.py`(읽기)·`memory_append.py`(쓰기)·`diary_backfill.py`(다시 줍기)·`vault_check.py`·`conflict_merge.py`(키우기)·`setup.py`·`doctor.py`.
 
 ### 상태(동작 확인)
 
