@@ -183,7 +183,7 @@ claude plugin uninstall one-memory@one-memory
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` は標準ライブラリだけ（Python 3.9 以上）。構想と約束は [SPEC.md](SPEC.md)。主なスクリプト：`memory_boot.py`（読む）・`memory_append.py`（書く）・`diary_backfill.py`（拾い直す）・`vault_check.py`・`decisions_rollover.py`・`conflict_merge.py`（育てる）・`setup.py`・`doctor.py`。
+`scripts/` は標準ライブラリだけ（Python 3.9 以上）。構想と約束は [SPEC.md](SPEC.md)。主なスクリプト：`memory_boot.py`（読む）・`memory_append.py`（書く）・`diary_backfill.py`（拾い直す）・`vault_check.py`・`conflict_merge.py`（育てる）・`setup.py`・`doctor.py`。
 
 ### 状態（動作確認）
 

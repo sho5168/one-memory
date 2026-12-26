@@ -170,7 +170,7 @@ Folder memori dan berkas pengaturan (`~/.work-agent/config.json`) tidak dihapus.
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` hanya memakai pustaka standar (Python 3.9 atau lebih baru). Gagasan dan janji ada di [SPEC.md](SPEC.md) (bahasa Jepang). Skrip utama: `memory_boot.py` (baca), `memory_append.py` (tulis), `diary_backfill.py` (pungut ulang), `vault_check.py`, `decisions_rollover.py`, `conflict_merge.py` (tumbuhkan), `setup.py`, `doctor.py`.
+`scripts/` hanya memakai pustaka standar (Python 3.9 atau lebih baru). Gagasan dan janji ada di [SPEC.md](SPEC.md) (bahasa Jepang). Skrip utama: `memory_boot.py` (baca), `memory_append.py` (tulis), `diary_backfill.py` (pungut ulang), `vault_check.py`, `conflict_merge.py` (tumbuhkan), `setup.py`, `doctor.py`.
 
 ### Status (pemeriksaan operasi)
 

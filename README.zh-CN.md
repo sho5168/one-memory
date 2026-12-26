@@ -170,7 +170,7 @@ claude plugin uninstall one-memory@one-memory
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` 只使用标准库（Python 3.9 或更高版本）。构想和承诺见 [SPEC.md](SPEC.md)（日语）。主要脚本：`memory_boot.py`（读取）、`memory_append.py`（写入）、`diary_backfill.py`（补记）、`vault_check.py`、`decisions_rollover.py`、`conflict_merge.py`（成长）、`setup.py`、`doctor.py`。
+`scripts/` 只使用标准库（Python 3.9 或更高版本）。构想和承诺见 [SPEC.md](SPEC.md)（日语）。主要脚本：`memory_boot.py`（读取）、`memory_append.py`（写入）、`diary_backfill.py`（补记）、`vault_check.py`、`conflict_merge.py`（成长）、`setup.py`、`doctor.py`。
 
 ### 状态（运行验证）
 

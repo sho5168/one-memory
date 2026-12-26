@@ -170,7 +170,7 @@ Der Gedächtnisordner und die Einstellungsdatei (`~/.work-agent/config.json`) we
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` verwendet nur die Standardbibliothek (Python 3.9 oder neuer). Konzept und Zusagen stehen in [SPEC.md](SPEC.md) (auf Japanisch). Wichtige Skripte: `memory_boot.py` (lesen), `memory_append.py` (schreiben), `diary_backfill.py` (nachholen), `vault_check.py`, `decisions_rollover.py`, `conflict_merge.py` (wachsen lassen), `setup.py`, `doctor.py`.
+`scripts/` verwendet nur die Standardbibliothek (Python 3.9 oder neuer). Konzept und Zusagen stehen in [SPEC.md](SPEC.md) (auf Japanisch). Wichtige Skripte: `memory_boot.py` (lesen), `memory_append.py` (schreiben), `diary_backfill.py` (nachholen), `vault_check.py`, `conflict_merge.py` (wachsen lassen), `setup.py`, `doctor.py`.
 
 ### Stand (Funktionsprüfung)
 

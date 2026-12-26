@@ -170,7 +170,7 @@ Thư mục bộ nhớ và tệp cài đặt (`~/.work-agent/config.json`) không
 python3 -X utf8 -m unittest discover -s tests -v
 ```
 
-`scripts/` chỉ dùng thư viện chuẩn (Python 3.9 trở lên). Ý tưởng và các cam kết nằm trong [SPEC.md](SPEC.md) (tiếng Nhật). Các script chính: `memory_boot.py` (đọc), `memory_append.py` (ghi), `diary_backfill.py` (nhặt lại), `vault_check.py`, `decisions_rollover.py`, `conflict_merge.py` (nuôi lớn), `setup.py`, `doctor.py`.
+`scripts/` chỉ dùng thư viện chuẩn (Python 3.9 trở lên). Ý tưởng và các cam kết nằm trong [SPEC.md](SPEC.md) (tiếng Nhật). Các script chính: `memory_boot.py` (đọc), `memory_append.py` (ghi), `diary_backfill.py` (nhặt lại), `vault_check.py`, `conflict_merge.py` (nuôi lớn), `setup.py`, `doctor.py`.
 
 ### Trạng thái (kiểm tra hoạt động)
 
