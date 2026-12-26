@@ -1,13 +1,13 @@
 """記憶フォルダの構造の点検（読み取り専用）。記憶整理（dreaming）の「構造の点検」と、目次の作り直し（memory-index）の突き合わせの材料。
 
     python -X utf8 scripts/vault_check.py
-    python -X utf8 scripts/vault_check.py --vault <記憶フォルダ> --max-lines 300 --days 31 --index-limit 40
+    python -X utf8 scripts/vault_check.py --vault <記憶フォルダ> --max-lines 300 --index-limit 40
 
 何も書き換えない。結果は JSON で標準出力に出す。直すかどうかの判断と修正は、呼び出し側（AI）が行う。
 
 出力の項目:
 - root_extra: 直下にある、起点ファイル（目次・決定ログ・確認メモ・目標・設定ファイル。外側のプラグインが足したものも）と README.md 以外のファイル
-- naming: 名前の決まり（英語の小文字・数字・ハイフン。版や状態を入れない）に合わないフォルダと .md（最大 NAMING_LIMIT 件）。固有名詞の置き場（案件・人・資格の中）、日記・会議・台帳・アーカイブ・要約カード、設定ファイルに書いたフォルダは見ない。知らせるだけで、改名はしない
+- naming: 名前の決まり（英語の小文字・数字・ハイフン。版や状態を入れない）に合わないフォルダと .md（最大 NAMING_LIMIT 件）。固有名詞の置き場（案件・人・資格の中）、日記・会議・アーカイブ・要約カード、設定ファイルに書いたフォルダは見ない。知らせるだけで、改名はしない
 - readme_missing: README.md の無いフォルダ（アーカイブの中の下のフォルダは見ない）
 - readme_mismatch: README の表の先頭の列に書かれたパスが実在しない（listed_missing）／実物が README のどこにも書かれていない（unlisted）
 - oversized: 行数が --max-lines（既定300）を超える .md
@@ -17,12 +17,9 @@
 - banned_hits: 設定の「禁止語」を含む行の場所（path・line・words。本文は出さない）。banned_review_lines は、確認メモの先頭へ足す行（すでに未解決で挙がっているものを除く）。
   storage_warning は、設定の「保存先の区分」が会社が管理なのに記憶フォルダが個人のクラウドにあるときの注意
 - decisions_no_field: 決定ログの「- YYYY-MM-DD」の行のうち、日付の直後に [分野] が無い行
-- decisions_rollover_due: 決定ログのうち --days（既定31）日より古い行の数（月別ファイルへ移す対象）
-- ledger: 台帳モード（記憶フォルダに ledger/ がある）か、決定ログ・日記へまだ合流していない件の数（unfolded_decisions・unfolded_logs）。
-  合流前の決定は、decisions_no_field・decisions_rollover_due の数にも入る。台帳のフォルダは、README・肥大・コピーの点検の対象にしない（月フォルダは README に書かなくてよい）
 - index_lines: 目次の行数と、上限（--index-limit、既定40）を超えているか
 - review_open: 確認メモの「— 未解決」の行の数（矛盾・確認・提案・その他）
-- frontmatter_missing: テーマ別のファイル（README・目次・決定ログ・確認メモ・目標・日記・台帳・アーカイブを除く）のうち、冒頭の枠（種類と関係）が無いもののパス（最大 FRONTMATTER_LIMIT 件）。
+- frontmatter_missing: テーマ別のファイル（README・目次・決定ログ・確認メモ・目標・日記・アーカイブを除く）のうち、冒頭の枠（種類と関係）が無いもののパス（最大 FRONTMATTER_LIMIT 件）。
   記憶整理が、本文を変えずに冒頭へ足す対象（ストレージが書き換えられないときは README の表の列で代える）。frontmatter_unknown_type は、種類が既定・設定の種類に無いもの（path・type）
 - cards_missing: 要約カード（原本の横の「<原本の名前>.md」）の無い、md 以外の原本 [{path, size}]（テーマ別のフォルダの下。pdf・画像・表計算・Google の .gdoc/.gsheet/.gslides など。vault_frontmatter.ORIGINAL_EXTENSIONS）。
   記憶整理が、原本を読んでカードを書く対象。禁止語・設定の「記録しない作業フォルダ」「記録しない語」に当たる原本は入れない。最大 CARDS_LIMIT 件
@@ -43,7 +40,6 @@ from datetime import timedelta
 from pathlib import Path
 
 import conflict_merge
-import ledger
 import memory_compile
 import memory_hooks
 import vault_frontmatter
@@ -99,8 +95,8 @@ def _under(rel, name):
     return _within(rel, name) and len(rel.parts) > len(Path(name).parts)
 
 
-def walk_dirs(root, archive_name, ledger_name=None, decisions_dir=None):
-    """(全フォルダ, README を見るフォルダ)。どちらも記憶フォルダからの相対パス。README の対象はアーカイブ・台帳の中の下のフォルダ（台帳の月フォルダ）を除く。"""
+def walk_dirs(root, archive_name, decisions_dir=None):
+    """(全フォルダ, README を見るフォルダ)。どちらも記憶フォルダからの相対パス。README の対象はアーカイブの中の下のフォルダを除く。"""
     everything, for_readme = [], []
     root_real = Path(root).resolve()
     pending = [(Path('.'), root_real, frozenset([root_real]))]
@@ -113,8 +109,8 @@ def walk_dirs(root, archive_name, ledger_name=None, decisions_dir=None):
                 continue
             rel = current / child.name
             everything.append(rel)
-            inside_archive = any(_under(rel, name) for name in (archive_name, ledger_name) if name)
-            if rel == decisions_dir:   # 決定ログの月別フォルダ（decisions_rollover が作る）は README の対象にしない
+            inside_archive = _under(rel, archive_name)
+            if rel == decisions_dir:   # 決定ログの月別フォルダは README の対象にしない
                 inside_archive = True
             if not inside_archive:
                 for_readme.append(rel)
@@ -158,7 +154,7 @@ def check_readme(root, rel):
 
 def find_naming(root, names, folders):
     """名前の決まりに合わないフォルダ・.md のパス。"""
-    skipped = [names['archive'], names['ledger'], names['diary']]
+    skipped = [names['archive'], names['diary']]
     text, _, _ = vault_tools.read_doc(root / vault_names.SETTINGS_NAMES[0]) if (root / vault_names.SETTINGS_NAMES[0]).is_file() else ('', None, None)
     found = []
     for rel in [Path('.')] + folders:
@@ -314,7 +310,7 @@ def count_lines(text):
     return len(text.split('\n')) - (1 if text.endswith('\n') else 0) if text else 0
 
 
-def build(root, today, max_lines=300, days=31, index_limit=40):
+def build(root, today, max_lines=300, index_limit=40):
     _ENTRIES.clear()
     names = vault_names.load(root)
     root_files = set([names['index'], names['decisions'], names['review'], names['goal'], 'README.md'])
@@ -328,7 +324,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     conflict_names = set(c['name'] for c in conflicts if c['folder'] == Path('.'))
     report['root_extra'] = [p.name for p in entries(root) if p.is_file() and p.name not in root_files and p.name not in conflict_names]
 
-    all_dirs, readme_dirs = walk_dirs(root, names['archive'], names['ledger'], vault_names.monthly_dir(names))
+    all_dirs, readme_dirs = walk_dirs(root, names['archive'], vault_names.monthly_dir(names))
     naming = find_naming(root, names, [rel for rel in all_dirs if rel != vault_names.monthly_dir(names)])
     report['readme_missing'] = [rel.as_posix() + '/' for rel in readme_dirs if not (root / rel / 'README.md').is_file()]
     mismatch = []
@@ -339,12 +335,9 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
                 mismatch.append({'folder': rel.as_posix(), 'listed_missing': missing, 'unlisted': unlisted})
     report['readme_mismatch'] = mismatch
 
-    # 台帳（端末ごとの追記だけのファイル）は、分けない・コピーの組として見ない（競合コピーは conflict_copies に出る）
-    ledger_dir = names['ledger']
-    plain_dirs = [rel for rel in all_dirs if not _within(rel, ledger_dir)]
     oversized = []
     root_real = Path(root).resolve()
-    for rel in [Path('.')] + plain_dirs:
+    for rel in [Path('.')] + all_dirs:
         for child in entries(root / rel):
             if child.is_file() and child.suffix.lower() == '.md' and vault_names.real_inside(root_real, child) is not None:
                 try:
@@ -356,7 +349,7 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
                     oversized.append({'path': (rel / child.name).as_posix(), 'lines': lines})
     oversized.sort(key=lambda item: (-item['lines'], item['path']))
     report['oversized'] = oversized
-    report['duplicates'] = find_duplicates(root, plain_dirs)
+    report['duplicates'] = find_duplicates(root, all_dirs)
     banned_names = vault_settings.load(root)['banned']
     if banned_names:
         # ファイル名・フォルダ名にある禁止語は、出力では「■■」にする（内部の処理は元の名前のまま。ここは出力用の写し）
@@ -371,11 +364,10 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
 
     report['naming'] = naming[:NAMING_LIMIT]
 
-    no_field, due, decisions_exists = [], 0, False
+    no_field, decisions_exists = [], False
     path = vault_names.safe_inside(root, names['decisions'])   # 記憶フォルダの外を指すリンクは読まない
     if path is not None and path.is_file():
         decisions_exists = True
-        cutoff = today - timedelta(days=days)
         text, _, _ = vault_tools.read_doc(path)
         for number, line in enumerate(text.split('\n'), 1):
             found = vault_tools.DATED.match(line)
@@ -384,29 +376,11 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
             if not vault_tools.DATED_WITH_FIELD.match(line):
                 no_field.append({'line': number, 'text': line})
             try:
-                if vault_tools.parse_date(found.group(1)) < cutoff:
-                    due += 1
+                vault_tools.parse_date(found.group(1))
             except ValueError:
                 report['notes'].append('決定ログ %d 行目の日付が正しくありません: %s' % (number, found.group(1)))
     else:
         report['notes'].append('決定ログ（%s）がありません' % names['decisions'])
-    ledger_info = {'enabled': ledger.enabled(root, names), 'unfolded_decisions': 0, 'unfolded_logs': 0}
-    if ledger_info['enabled']:
-        # 台帳にあって決定ログ・日記へまだ合流していない件も、決定ログの行として数える
-        cutoff = today - timedelta(days=days)
-        for atom in ledger.unfolded(root, names):
-            if atom['kind'] == 'log':
-                ledger_info['unfolded_logs'] += 1
-                continue
-            ledger_info['unfolded_decisions'] += 1
-            if not atom['text'].startswith('['):
-                no_field.append({'line': None, 'text': ledger.view_line(atom)})
-            try:
-                if vault_tools.parse_date(atom['date']) < cutoff:
-                    due += 1
-            except ValueError:
-                report['notes'].append('台帳の件の日付が正しくありません: %s' % atom['date'])
-    report['ledger'] = ledger_info
     confidential = vault_settings.load(root)
     hits, review_lines = find_banned(root, names, confidential['banned'], today)
     report['banned_hits'] = hits
@@ -420,7 +394,6 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
     if banned_words:
         no_field = [dict(item, text=vault_settings.mask(item['text'], banned_words)) for item in no_field]
     report['decisions_no_field'] = no_field
-    report['decisions_rollover_due'] = {'days': days, 'lines': due}
 
     index_path = vault_names.safe_inside(root, names['index'])
     if index_path is not None and index_path.is_file():
@@ -481,7 +454,6 @@ def build(root, today, max_lines=300, days=31, index_limit=40):
         'duplicates': len(report['duplicates']),
         'banned_hits': len(hits),
         'decisions_no_field': len(no_field),
-        'decisions_rollover_due': due,
         'index_over': bool(report['index_lines']['over']),
         'review_open': review['total'],
         'frontmatter_missing': len(missing_fm),
@@ -496,7 +468,6 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--vault', help='記憶フォルダ（省略すると設定から）')
     parser.add_argument('--max-lines', type=int, default=300, help='肥大とみなす行数（既定 300）')
-    parser.add_argument('--days', type=int, default=31, help='決定ログの月送りの日数（既定 31）')
     parser.add_argument('--index-limit', type=int, default=40, help='目次の行数の上限（既定 40）')
     parser.add_argument('--today', help='今日の日付 YYYY-MM-DD（試験用。既定はローカル時刻の今日）')
     args = parser.parse_args(argv)
@@ -506,7 +477,7 @@ def main(argv=None):
         return 1
     try:
         today = vault_tools.parse_date(args.today) if args.today else vault_tools.today_local()
-        report = build(root, today, args.max_lines, args.days, args.index_limit)
+        report = build(root, today, args.max_lines, args.index_limit)
     except (OSError, ValueError) as error:
         vault_tools.emit(vault_tools.fail('記憶フォルダを点検できません: %s' % error))
         return 1

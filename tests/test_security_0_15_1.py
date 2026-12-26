@@ -44,10 +44,10 @@ class ClipAfterMask(Base):
     def test_cut_lines_leave_no_banned_prefix(self):
         self.prepare()
         self.assertIn(WORD, (self.vault / 'decisions.md').read_text(encoding='utf-8'))
-        for text in (memory_boot.decisions_summary(self.vault, today=TODAY), memory_boot.review_summary(self.vault),
+        for text in (memory_boot.decisions_summary(self.vault), memory_boot.review_summary(self.vault),
                      memory_boot.settings_summary(self.vault)):
             self.assertNotIn(FRAGMENT, text)
-        self.assertIn('■■', memory_boot.decisions_summary(self.vault, today=TODAY))
+        self.assertIn('■■', memory_boot.decisions_summary(self.vault))
         for cap in range(30, 90, 7):
             self.assertNotIn(FRAGMENT, memory_boot.index_summary(self.vault, cap=cap))
 

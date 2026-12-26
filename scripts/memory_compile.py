@@ -2,8 +2,6 @@
 
     python -X utf8 scripts/memory_compile.py [--vault PATH]
 
-- 台帳モード（記憶フォルダに ledger/ があるとき）: 台帳（ledger.py）のうち決定ログ・日記へ合流前の件も集める（合流後は決定ログ・日記の行として入る）。
-  別の件に置き換えられた件（「（置換: ^ID）」）は、決定ログ・日記・台帳のどれの行でも集めない。台帳のフォルダは、テーマ別フォルダとして読まない。
 - 原本は Markdown のまま。作り物はいつでも消して作り直せる（記憶フォルダの .agent/build/ の外には何も書かない）。
 - 集める行（atoms）: 決定ログの日付つきの行 / テーマ別フォルダ（archive・日記・外側のプラグインが足したフォルダ・隠しフォルダ・README.md を除く）の箇条書きと表の行 /
   日記の「ログ」節の直近30日の行。設定の禁止語が入る行は集めない。
@@ -11,9 +9,8 @@
   版・生成日時・元ファイルの指紋（パス・更新時刻・大きさ）・行のあるファイルごとの更新時刻と大きさ（files）つき。memory_recall.py は files で、引いた行の元ファイルが変わっていないかを見る。
 - digest.md: テーマ別フォルダのファイルごとの「何が入っているか」（見出し＋先頭の箇条書き2行）。約 DIGEST_CAP 文字まで。会話の最初に渡す。
 - 決定ログは全部読む（読み取りの上限 READ_LIMIT は掛けない。大きな決定ログでも古い行を落とさない）。
-- 月別ファイル（decisions_rollover.py が31日より古い決定を移す「決定ログの名前（拡張子なし）」のフォルダの YYYY-MM.md）の日付つきの行も、決定の行として集める（テーマ別フォルダとしては読まない）。
-  置き換えられた件（「（置換: ^ID）」）は、決定ログ・月別ファイル・日記・台帳のどれで置き換えられても集めない。
-- 行の上限（MAX_ATOMS）: 決定ログ・日記・台帳の行を先に全部入れる。月別ファイルの決定の行は、新しい月から足し、MAX_ATOMS の半分（と、残りの枠）までに抑える
+- 月別ファイル（「決定ログの名前（拡張子なし）」のフォルダの YYYY-MM.md）の日付つきの行も、決定の行として集める（テーマ別フォルダとしては読まない）。
+- 行の上限（MAX_ATOMS）: 決定ログ・日記の行を先に全部入れる。月別ファイルの決定の行は、新しい月から足し、MAX_ATOMS の半分（と、残りの枠）までに抑える
   （古い月から落ちる。テーマ別の行に枠を残すため）。残りの枠をテーマ別の行に使う（ファイルの更新が新しい順。並びはパス順のまま）。
 - cache.json: ファイルごとの（更新時刻・大きさ → 読んだ結果）。変わっていないファイルは開かない（クラウドドライブで速い）。
   読んだとき更新時刻が「今」から2秒以内だったファイルだけ、中身の指紋も控えて確かめる（更新時刻が粗い環境で、同じ大きさの書き換えを見逃さない）。使った分だけ残る作り物で、
@@ -36,7 +33,6 @@ from pathlib import Path
 from stat import S_ISREG
 
 import file_lock
-import ledger
 import memory_hooks
 import recall_index
 import vault_frontmatter
@@ -56,7 +52,7 @@ DIGEST_LINE = 150
 DIARY_DAYS = 30
 MAX_ATOMS = 20000       # 索引の行数の上限（超えたら更新の古いテーマ別ファイルの行から落とす）
 CACHE_NAME = 'cache.json'
-CACHE_VERSION = 7      # 7: 決定ログを上限なしで読む・月別の決定ファイルを足した（作り直す）。6: 禁止語を含む題名・リンクを入れない（作り直す）。5: f に file・kind（要約カード）を足した。4: テーマ別ファイルの項目に g（題名・本文のリンク）を足した。3: f（冒頭の枠から読んだ種類・関係）
+CACHE_VERSION = 8      # 8: 行を文字列だけにした（作り直す）。7: 決定ログを上限なしで読む・月別の決定ファイルを足した（作り直す）。6: 禁止語を含む題名・リンクを入れない（作り直す）。5: f に file・kind（要約カード）を足した。4: テーマ別ファイルの項目に g（題名・本文のリンク）を足した。3: f（冒頭の枠から読んだ種類・関係）
 # 更新時刻が粗いファイルシステム・同期ツールでは、同じ大きさの書き換えで更新時刻が変わらないことがある（git の racy 問題と同じ）。
 # 読んだ時点で更新時刻が「今」に近かったファイルは、中身の短い指紋（h）も控え、次に使うときは指紋で確かめる（古いファイルは指紋なし＝今まで通り開かない）。
 RACY_NS = 2 * 10 ** 9
@@ -107,7 +103,7 @@ def terms_of(text):
 
 
 class Source(object):
-    """原本のファイル1つ（種類は decisions / theme / diary / ledger）。stat は列挙のとき1回だけ取る。"""
+    """原本のファイル1つ（種類は decisions / theme / diary）。stat は列挙のとき1回だけ取る。"""
     __slots__ = ('rel', 'path', 'kind', 'day', 'mtime_ns', 'size', 'mtime')
 
     def __init__(self, rel, path, kind, day, stat):
@@ -166,9 +162,9 @@ def theme_layout(vault, names):
     """テーマ別のフォルダの置き場: (最上位のフォルダ名の一覧, 全階層で外す名前, 外すパス)。"""
     vault = str(vault)
     # テーマ別ではないフォルダ。1段の名前は、トップで外し（archive は、どの階層でも外す）、2段以上の名前（例: Notes/Archive）は、そのパスのところで外す
-    # decisions_rollover の月別ファイル（決定ログ名のフォルダ）は、テーマ別としては読まない（決定の行として scan_sources が別に集める）
+    # 月別ファイル（決定ログ名のフォルダ）は、テーマ別としては読まない（決定の行として scan_sources が別に集める）
     month_dir = vault_names.monthly_dir(names).as_posix()
-    outside = [names['archive'], names['diary'], names['ledger'], month_dir]
+    outside = [names['archive'], names['diary'], month_dir]
     outside.extend(names[k] for k in vault_names.extra_folder_keys() if k in names)   # 外側のプラグインが足したフォルダ（記憶ではない）
     outside = [n.replace('\\', '/').strip('/') for n in outside]
     skip = set(n for n in outside if '/' not in n)
@@ -185,7 +181,7 @@ def theme_layout(vault, names):
 
 def scan_originals(vault, names, extensions):
     """テーマ別のフォルダの下の、md 以外の原本（拡張子が extensions の中）を (rel, path, stat) で返す（順はパス順）。
-    隠しファイル・隠しフォルダ、アーカイブ・日記・台帳などテーマ別でないフォルダは、テーマ別ファイルの走査と同じに外す。トップ直下のファイルは見ない。"""
+    隠しファイル・隠しフォルダ、アーカイブ・日記などテーマ別でないフォルダは、テーマ別ファイルの走査と同じに外す。トップ直下のファイルは見ない。"""
     vault = str(vault)
     tops, prune, prune_rels = theme_layout(vault, names)
     root_real = Path(vault).resolve()
@@ -222,9 +218,9 @@ def scan_originals(vault, names, extensions):
 
 
 def scan_sources(vault, names, today):
-    """原本のファイルを1回の走査で列挙する。{decisions, theme, diary, ledger}（それぞれ Source のリスト。theme・ledger はパス順、diary は名前順）。"""
+    """原本のファイルを1回の走査で列挙する。{decisions, theme, diary}（それぞれ Source のリスト。theme はパス順、diary は名前順）。"""
     vault = str(vault)
-    result = {'decisions': [], 'monthly': [], 'theme': [], 'diary': [], 'ledger': []}
+    result = {'decisions': [], 'monthly': [], 'theme': [], 'diary': []}
     stat = _stat(os.path.join(vault, names['decisions']))
     if stat is not None and S_ISREG(stat.st_mode) and vault_names.safe_inside(vault, names['decisions']) is not None:
         result['decisions'].append(Source(names['decisions'].replace('\\', '/'), os.path.join(vault, names['decisions']), 'decisions', None, stat))
@@ -248,11 +244,6 @@ def scan_sources(vault, names, today):
             st = _stat(path)
             if st is not None and S_ISREG(st.st_mode) and vault_names.safe_inside(vault, names['diary'], name) is not None:
                 result['diary'].append(Source(names['diary'].replace('\\', '/').rstrip('/') + '/' + name, path, 'diary', match.group(1), st))
-    ledger_dir = os.path.join(vault, names['ledger'])
-    if os.path.isdir(ledger_dir) and vault_names.safe_inside(vault, names['ledger']) is not None:
-        found = _scan_md(ledger_dir, names['ledger'].replace('\\', '/').rstrip('/') + '/', (), True, (), vault)
-        found.sort(key=_by_parts)
-        result['ledger'] = [Source(rel, path, 'ledger', None, st) for rel, path, st in found]
     return result
 
 
@@ -262,7 +253,7 @@ def monthly_dir_rel(names):
 
 
 def scan_monthly(vault, names):
-    """decisions_rollover.py の月別ファイル（YYYY-MM.md など、月別フォルダ直下の .md）を、新しい月から Source（種類は decisions）で返す。"""
+    """月別ファイル（YYYY-MM.md など、月別フォルダ直下の .md）を、新しい月から Source（種類は decisions）で返す。"""
     rel_dir = monthly_dir_rel(names)
     folder = os.path.join(str(vault), *rel_dir.split('/'))
     found = []
@@ -291,8 +282,8 @@ def _is_dir(entry, root_real):
 
 
 def all_sources(scanned):
-    """指紋・走査の順（決定ログ・テーマ別・日記・台帳）。"""
-    return scanned['decisions'] + scanned['monthly'] + scanned['theme'] + scanned['diary'] + scanned['ledger']
+    """指紋・走査の順（決定ログ・テーマ別・日記）。"""
+    return scanned['decisions'] + scanned['monthly'] + scanned['theme'] + scanned['diary']
 
 
 def read(path, limit=vault_text.READ_LIMIT):
@@ -347,16 +338,6 @@ def lines_of(kind, text):
     return out
 
 
-def line_key(kind, day, body):
-    """決定ログ・日記の行の、台帳の件としての ID（置き換えられたかを見るため）。theme の行は None。"""
-    if kind == 'decisions':
-        match = DATE_HEAD.match(body)
-        return ledger.line_id('decision', match.group(1), body[match.end():]) if match else None
-    if kind == 'diary' and day:
-        return ledger.line_id('log', day, body)
-    return None
-
-
 def digest_parts(text, banned):
     """テーマ別ファイルの (見出し, 先頭の箇条書き2行)。禁止語を含む行は除く。"""
     heading, bullets = '', []
@@ -378,7 +359,7 @@ def digest_parts(text, banned):
 
 def parse_source(src, banned):
     """ファイルを1回だけ読んで、キャッシュに入れる形（JSON にできる dict）にする。読めなければ None。
-    a: 行の一覧（文字列。置換・台帳の鍵つきの行は [文, 鍵, 置換した ID の一覧]）、d: テーマ別ファイルの要約 [見出し, [箇条書き]]。"""
+    a: 行の一覧（文字列）、d: テーマ別ファイルの要約 [見出し, [箇条書き]]。"""
     text = read(src.path, read_limit(src.kind))
     if text is None:
         return None
@@ -400,10 +381,7 @@ def parse_source(src, banned):
     for body in lines_of(src.kind, text):
         if banned and vault_settings.find_words(body, banned):
             continue
-        clipped = vault_text.clip(body, ATOM_CLIP)
-        key = line_key(src.kind, src.day, body)
-        repl = ledger.replaced_ids(body) if '置換' in body else []
-        items.append([clipped, key, repl] if (key or repl) else clipped)
+        items.append(vault_text.clip(body, ATOM_CLIP))
     entry = {'m': src.mtime_ns, 's': src.size, 'k': src.kind, 'a': items}
     if src.mtime_ns >= time.time_ns() - RACY_NS:
         digest = content_hash(src.path)
@@ -484,72 +462,41 @@ def _atom(rel, clipped, day):
     return {'id': ident, 'text': clipped, 'file': rel, 'date': match.group(1) if match else day}
 
 
-def _entry_atoms(src, entry, replaced, limit=None):
-    """ファイルの項目から [(atom, 台帳の鍵)]。limit 行まで。同じ id の行は、ファイルの中で先の1行だけ。"""
+def _entry_atoms(src, entry, limit=None):
+    """ファイルの項目から atom の一覧。limit 行まで。同じ id の行は、ファイルの中で先の1行だけ。"""
     found, seen = [], set()
-    for item in entry['a']:
+    for clipped in entry['a']:
         if limit is not None and len(found) >= limit:
             break
-        if isinstance(item, list):
-            clipped, key, repl = item
-            replaced.update(repl)
-        else:
-            clipped, key = item, None
         atom = _atom(src.rel, clipped, src.day)
         if atom['id'] in seen:
             continue
         seen.add(atom['id'])
-        found.append((atom, key))
+        found.append(atom)
     return found
 
 
 def collect_atoms(vault, names, banned, today, scanned, reader):
-    """索引に入れる行。決定ログ・日記・台帳の行は全部、月別ファイルの決定の行は新しい月から MAX_ATOMS の半分まで、テーマ別の行は更新の新しいファイルから、上限（MAX_ATOMS）まで。
-    並びは 決定ログ・月別（新しい月から）・テーマ別（パス順）・日記・台帳。同じ id の行は先の1行だけ、置き換えられた件は除く。"""
-    replaced = set()
-    first, last = [], []          # 決定ログ / 日記と台帳
-    months = []                   # 月別ファイルの決定の行（新しい月から。(Source, 項目)）
+    """索引に入れる行。決定ログ・日記の行は全部、月別ファイルの決定の行は新しい月から MAX_ATOMS の半分まで、テーマ別の行は更新の新しいファイルから、上限（MAX_ATOMS）まで。
+    並びは 決定ログ・月別（新しい月から）・テーマ別（パス順）・日記。同じ id の行は先の1行だけ。"""
+    first, last = [], []          # 決定ログ / 日記
     for src in scanned['decisions']:
         entry = reader.get(src)
         if entry is not None:
-            first.extend(_entry_atoms(src, entry, replaced))
-    for src in scanned['monthly']:   # 置き換えの印は、予算の外の古い月のものも全部集める
-        entry = reader.get(src)
-        if entry is not None:
-            months.append((src, entry))
-            for item in entry['a']:
-                if isinstance(item, list):
-                    replaced.update(item[2])
+            first.extend(_entry_atoms(src, entry))
     for src in scanned['diary']:
         entry = reader.get(src)
         if entry is not None:
-            last.extend(_entry_atoms(src, entry, replaced))
-    if ledger.enabled(vault, names):
-        every = ledger.read_atoms(vault, names)
-        replaced.update(ledger.superseded(every))
-        since = (today - timedelta(days=DIARY_DAYS)).isoformat()
-        for atom in ledger.unfolded(vault, names):
-            if vault_settings.is_context_excluded(atom['file'], vault_settings.load(vault)['context_exclude']):
-                continue
-            if atom['kind'] == 'log' and (atom['date'] < since or atom['date'] > today.isoformat()):
-                continue
-            body = clean('%s %s' % (atom['date'], atom['text']) if atom['kind'] == 'decision' else atom['text'])
-            if len(body) < MIN_ATOM_CHARS or (banned and vault_settings.find_words(body, banned)):
-                continue
-            last.append((_atom(atom['file'], vault_text.clip(body, ATOM_CLIP), atom['date']), atom['id']))
-    # 月別ファイルの決定の行: 新しい月から、MAX_ATOMS の半分（と残りの枠）まで。置き換えられた行は数えない
+            last.extend(_entry_atoms(src, entry))
+    # 月別ファイルの決定の行: 新しい月から、MAX_ATOMS の半分（と残りの枠）まで
     month_atoms = []
     month_room = max(0, min(MAX_ATOMS // 2, MAX_ATOMS - len(first) - len(last)))
-    for src, entry in months:
-        if month_room <= 0:
+    for src in scanned['monthly']:
+        if len(month_atoms) >= month_room:
             break
-        for atom, key in _entry_atoms(src, entry, set()):
-            if key and key in replaced:
-                continue
-            if month_room <= 0:
-                break
-            month_atoms.append((atom, key))
-            month_room -= 1
+        entry = reader.get(src)
+        if entry is not None:
+            month_atoms.extend(_entry_atoms(src, entry, month_room - len(month_atoms)))
     # 残りの枠を、テーマ別の行に使う（更新の新しいファイルから）
     room = MAX_ATOMS - len(first) - len(month_atoms) - len(last)
     chosen = {}
@@ -559,7 +506,7 @@ def collect_atoms(vault, names, banned, today, scanned, reader):
         entry = reader.get(src)
         if entry is None:
             continue
-        got = _entry_atoms(src, entry, replaced, room)
+        got = _entry_atoms(src, entry, room)
         if got:
             chosen[src.rel] = got
             room -= len(got)
@@ -567,12 +514,11 @@ def collect_atoms(vault, names, banned, today, scanned, reader):
     for src in scanned['theme']:
         theme.extend(chosen.get(src.rel, ()))
     atoms, seen = [], set()
-    for atom, key in first + month_atoms + theme + last:
+    for atom in first + month_atoms + theme + last:
         if atom['id'] in seen or (banned and vault_settings.find_words(atom['file'], banned)):   # パスに禁止語がある行は、索引（index.json）へ入れない
             continue
         seen.add(atom['id'])
-        if not (key and key in replaced):
-            atoms.append(atom)
+        atoms.append(atom)
     return atoms[:MAX_ATOMS]
 
 
@@ -725,46 +671,14 @@ TERMS = _Terms()
 
 
 def _file_rows(src, entry, banned):
-    """読んだ結果から、索引に入れる行 [(文, 日付, 台帳の鍵)] と、置き換えた件の ID の集合。同じ文の行は、ファイルの中で先の1行だけ。"""
-    rows, seen, replaced = [], set(), set()
-    skip = bool(banned and vault_settings.find_words(src.rel, banned))   # パスに禁止語があるファイルの行は入れない（置換の印は残す）
-    for item in entry['a']:
-        if isinstance(item, list):
-            clipped, key, repl = item
-            replaced.update(repl)
-        else:
-            clipped, key = item, None
-        if skip or clipped in seen:
-            continue
-        seen.add(clipped)
+    """読んだ結果から、索引に入れる行 [(文, 日付)]。同じ文の行は、ファイルの中で先の1行だけ。"""
+    if banned and vault_settings.find_words(src.rel, banned):   # パスに禁止語があるファイルの行は入れない
+        return []
+    rows = []
+    for clipped in dict.fromkeys(entry['a']):
         match = DATE_HEAD.match(clipped)
-        rows.append((clipped, match.group(1) if match else src.day, key))
-    return rows, replaced
-
-
-def _ledger_rows(vault, names, banned, today):
-    """台帳の、決定ログ・日記へ合流前の行 [(ファイル, 文, 日付, 件の ID)] と、置き換えられた件の ID の集合。"""
-    rows, replaced = [], set()
-    if not ledger.enabled(vault, names):
-        return rows, replaced
-    every = ledger.read_atoms(vault, names)
-    replaced.update(ledger.superseded(every))
-    since = (today - timedelta(days=DIARY_DAYS)).isoformat()
-    folders = vault_settings.load(vault)['context_exclude']
-    for atom in ledger.unfolded(vault, names):
-        if vault_settings.is_context_excluded(atom['file'], folders):
-            continue
-        if atom['kind'] == 'log' and (atom['date'] < since or atom['date'] > today.isoformat()):
-            continue
-        body = clean('%s %s' % (atom['date'], atom['text']) if atom['kind'] == 'decision' else atom['text'])
-        if len(body) < MIN_ATOM_CHARS or (banned and vault_settings.find_words(body, banned)):
-            continue
-        if banned and vault_settings.find_words(atom['file'], banned):
-            continue
-        clipped = vault_text.clip(body, ATOM_CLIP)
-        match = DATE_HEAD.match(clipped)
-        rows.append((atom['file'], clipped, match.group(1) if match else atom['date'], atom['id']))
-    return rows, replaced
+        rows.append((clipped, match.group(1) if match else src.day))
+    return rows
 
 
 class _DbReader(object):
@@ -802,10 +716,6 @@ def _compile_db(vault, names, banned, signature, today, scanned, started_ns, dig
         for src in sources:
             wanted.add(src.rel)
             row = known.get(src.rel)
-            if src.kind == 'ledger':   # 台帳の行は毎回読み直す（下）。ここでは、引いた行の元ファイルが変わっていないか見るための更新時刻・大きさだけ控える
-                if row is None or row[:3] != (src.mtime_ns, src.size, 'ledger'):
-                    db.put_stat(src.rel, src.mtime_ns, src.size, 'ledger')
-                continue
             same = row is not None and row[0] == src.mtime_ns and row[1] == src.size and row[2] == src.kind
             if same and row[3] is not None:   # 読んだとき更新時刻が「今」に近かった。中身の指紋で確かめる
                 same = content_hash(src.path) == row[3]
@@ -818,17 +728,15 @@ def _compile_db(vault, names, banned, signature, today, scanned, started_ns, dig
                 wanted.discard(src.rel)
                 continue
             digest = entry.pop('h', None)
-            rows, replaced = _file_rows(src, entry, banned)
+            rows = _file_rows(src, entry, banned)
             stored = dict((k, entry[k]) for k in ('d', 'f', 'g') if k in entry)
-            db.put_file(src.rel, src.mtime_ns, src.size, src.kind, digest, stored, rows, replaced, TERMS)
+            db.put_file(src.rel, src.mtime_ns, src.size, src.kind, digest, stored, rows, TERMS)
             fresh[src.rel] = stored
             theme_changed = theme_changed or src.kind == 'theme'
         for rel, row in known.items():
             if rel not in wanted:
                 db.remove_file(rel, TERMS)
                 theme_changed = theme_changed or row[2] == 'theme'
-        ledger_rows, ledger_replaced = _ledger_rows(vault, names, banned, today)
-        db.replace_ledger(ledger_rows, ledger_replaced, TERMS, dict((src.rel, src.mtime_ns) for src in scanned['ledger']))
         count, total = db.stats()
         derived = (theme_changed or db.get_meta('derived_ok') != '1' or db.get_meta('graph_fp') != theme_fp
                    or not digest_path.is_file() and db.get_meta('had_digest') == '1')

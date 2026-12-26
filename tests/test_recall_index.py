@@ -199,28 +199,6 @@ class Incremental(Base):
 
 
 class Rules(Base):
-    def test_supersession_across_files(self):
-        write(self.vault / 'decisions' / '2025-01.md', '# decisions 2025-01\n\n- 2025-01-10 [仕事] 古い方針は紙で承認する ^abc123\n- 2025-01-09 [仕事] 別の古い方針は残る（会話）\n')
-        write(self.vault / 'decisions' / '2025-02.md', '# decisions 2025-02\n\n- 2025-02-03 [仕事] 新しい方針は電子で承認する（置換: ^abc123）\n')
-        self.build()
-        texts = self.texts()
-        self.assertTrue(any('新しい方針は電子で承認する' in t for t in texts))
-        self.assertTrue(any('別の古い方針は残る' in t for t in texts))
-        self.assertFalse(any('紙で承認' in a['text'] for a in memory_recall.recall(self.vault, '古い方針は紙で承認する？')), 'a replaced line is not recalled')
-        found = memory_recall.recall(self.vault, '新しい方針は電子で承認する？')
-        self.assertTrue(any('電子で承認' in a['text'] for a in found))
-        # 置き換えた側のファイルを消すと、古い行がまた出る
-        (self.vault / 'decisions' / '2025-02.md').unlink()
-        self.build()
-        self.assertTrue(any('古い方針は紙で承認する' in a['text'] for a in memory_recall.recall(self.vault, '古い方針は紙で承認する？')))
-
-    def test_current_decision_log_supersedes_monthly_line(self):
-        write(self.vault / 'decisions' / '2025-03.md', '# decisions 2025-03\n\n- 2025-03-01 [仕事] さらに古い運用は手書きで残す ^def456\n')
-        path = self.vault / 'decisions.md'
-        write(path, path.read_text(encoding='utf-8') + '- 2026-11-27 [仕事] 手書きをやめて入力に変える（置換: ^def456）\n')
-        self.build()
-        self.assertFalse(any('さらに古い運用は手書き' in a['text'] for a in memory_recall.recall(self.vault, 'さらに古い運用は手書きで残す？')))
-        self.assertTrue(any('手書きをやめて入力に変える' in t for t in self.texts()))
 
     def test_banned_words_and_banned_paths(self):
         settings = self.vault / 'settings.md'
@@ -245,17 +223,6 @@ class Rules(Base):
         write(self.vault / 'work' / 'y.md', '- 公開側の稀少な行 琥珀色の鍵は金庫\n')
         self.build()
         self.assertNotIn('private/x.md', self.files())
-
-    def test_ledger_lines_are_indexed_and_replaced_lines_are_dropped(self):
-        import ledger
-        first, ident = ledger.format_line('2026-11-20', '09:00', 'decision', '[仕事] 週次の定例は火曜の午前に変更する')
-        second, _ = ledger.format_line('2026-11-21', '09:00', 'decision', '[仕事] 週次の定例は水曜に戻す（置換: ^%s）' % ident)
-        write(self.vault / 'ledger' / '2026-11' / 'pc-a.md', '# ledger\n\n%s\n%s\n' % (first, second), old=False)
-        self.build()
-        self.assertEqual(set(self.files()) & {'ledger/2026-11/pc-a.md'}, {'ledger/2026-11/pc-a.md'})
-        found = memory_recall.recall(self.vault, '週次の定例はいつ？')
-        self.assertTrue(any('水曜に戻す' in a['text'] for a in found), found)
-        self.assertFalse(any('火曜の午前に変更' in a['text'] for a in found), found)
 
 
 class Resilience(Base):

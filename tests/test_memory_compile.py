@@ -229,21 +229,6 @@ class MonthlyDecisions(unittest.TestCase):
             memory_compile.parse_source = original
         self.assertEqual(calls, [])
 
-    def test_superseded_monthly_decision_is_not_indexed(self):
-        write(self.vault / 'decisions' / '2025-01.md', '# decisions 2025-01\n\n- 2025-01-10 [仕事] 古い方針は紙で承認する ^abc123\n'
-              '- 2025-01-09 [仕事] 別の古い方針は残る（会話）\n')
-        write(self.vault / 'decisions' / '2025-02.md', '# decisions 2025-02\n\n- 2025-02-03 [仕事] 新しい方針は電子で承認する（置換: ^abc123）\n')
-        texts = [a['text'] for a in self.build()['atoms']]
-        self.assertFalse(any('古い方針は紙で承認する' in t for t in texts))
-        self.assertTrue(any('新しい方針は電子で承認する' in t for t in texts))
-        self.assertTrue(any('別の古い方針は残る' in t for t in texts))
-        # 現在の決定ログでの置き換えも、月別ファイルの行に効く
-        write(self.vault / 'decisions' / '2025-03.md', '# decisions 2025-03\n\n- 2025-03-01 [仕事] さらに古い運用は手書きで残す ^def456\n')
-        path = self.vault / 'decisions.md'
-        write(path, path.read_text(encoding='utf-8') + '- 2026-11-27 [仕事] 手書きをやめて入力に変える（置換: ^def456）\n')
-        texts = [a['text'] for a in self.build()['atoms']]
-        self.assertFalse(any('さらに古い運用は手書き' in t for t in texts))
-
     def test_monthly_decisions_respect_banned_words_and_context_exclude(self):
         settings = self.vault / 'settings.md'
         settings.write_text(settings.read_text(encoding='utf-8') + '\n## 機密の扱い（confidentiality）\n\n- 禁止語：極秘案件\n', encoding='utf-8')

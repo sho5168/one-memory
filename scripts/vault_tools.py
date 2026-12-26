@@ -1,4 +1,4 @@
-"""記憶フォルダの点検・追記の道具（vault_check・decisions_rollover・memory_append）が共有する小さな部品。
+"""記憶フォルダの点検・追記の道具（vault_check・memory_append）が共有する小さな部品。
 
 - 記憶フォルダの場所は work_config から読む（--vault で上書きできる）。ローカルのフォルダでなければ理由を返す。
 - 「今日」と時刻は、利用者のローカル時刻（OS のタイムゾーン）。
