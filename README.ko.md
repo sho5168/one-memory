@@ -126,7 +126,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `index.md` | 목차(40줄 이내) |
 | `decisions.md` | 결정·취향·'기억해'의 한 줄(새로운 순). 오래된 줄은 `decisions/YYYY-MM.md`로 월별 이월 |
 | `review-notes.md` | 확인 메모(모순·확인·제안. 미해결 항목을 대화에서 물음) |
-| `GOAL.md` | 목표 |
+| `goal.md` | 목표 |
 | `diary/` | 날짜별 기록(요약과 '로그' 절) |
 | `profile/` | 본인의 업무 관련 내용(진행 방식·취향·관련된 사람) |
 | `work/` `research/` | 업무에서 배운 점·조사 자료 |

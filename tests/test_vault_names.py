@@ -22,7 +22,7 @@ SETTINGS = """# 設定
 | 目次 | memory.md（作り方は memory-index） |
 | 決定ログ | 覚えたこと.md |
 | 確認メモ | 整理メモ.md |
-| 目標 | （例）GOAL.md |
+| 目標 | （例）goal.md |
 | 日記フォルダ | 日記/ |
 | アーカイブフォルダ | アーカイブ/（終わったもの） |
 
@@ -62,7 +62,7 @@ class Parser(unittest.TestCase):
 
     def test_example_cells_and_missing_fall_back_to_defaults(self):
         names = vault_names.parse(SETTINGS)
-        self.assertEqual(names['goal'], 'GOAL.md')  # （例 は未設定
+        self.assertEqual(names['goal'], 'goal.md')  # （例 は未設定
         empty = vault_names.parse('')
         self.assertEqual(empty, dict(empty, **vault_names.defaults()))
         self.assertEqual(empty['diary'], 'diary')
@@ -107,7 +107,7 @@ class ExistingVault(unittest.TestCase):
         done = run('setup.py', ['--vault', str(self.vault), '--yes'], self.env)
         self.assertEqual(done.returncode, 0, done.stderr.decode('utf-8', 'replace'))
         v = self.vault
-        for name in ('覚えたこと.md', '整理メモ.md', 'GOAL.md'):
+        for name in ('覚えたこと.md', '整理メモ.md', 'goal.md'):
             self.assertTrue((v / name).is_file(), name)
         self.assertEqual((v / 'memory.md').read_text(encoding='utf-8'), '# 目次\n')
         for name in ('index.md', 'decisions.md', 'review-notes.md', 'diary', 'profile', 'work', 'research',
@@ -129,7 +129,7 @@ class ExistingVault(unittest.TestCase):
         fresh.mkdir()
         done = run('setup.py', ['--vault', str(fresh), '--yes'], self.env)
         self.assertEqual(done.returncode, 0, done.stderr.decode('utf-8', 'replace'))
-        for name in ('index.md', 'decisions.md', 'review-notes.md', 'GOAL.md', 'settings.md', 'diary', 'profile'):
+        for name in ('index.md', 'decisions.md', 'review-notes.md', 'goal.md', 'settings.md', 'diary', 'profile'):
             self.assertTrue((fresh / name).exists(), name)
         self.assertFalse((fresh / 'archive').exists())
 

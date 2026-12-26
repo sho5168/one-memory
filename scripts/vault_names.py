@@ -22,7 +22,7 @@ ROLES = {
     '目次': ('index', 'index.md'),
     '決定ログ': ('decisions', 'decisions.md'),
     '確認メモ': ('review', 'review-notes.md'),
-    '目標': ('goal', 'GOAL.md'),
+    '目標': ('goal', 'goal.md'),
     '日記フォルダ': ('diary', 'diary'),
     'アーカイブフォルダ': ('archive', 'archive'),
 }

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="494" viewBox="0 0 960 494" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans CJK JP', Meiryo, Helvetica, Arial, sans-serif">
 <title id="t">The memory folder layout</title>
-<desc id="d">A plain folder of Markdown: settings.md, index.md, decisions.md, review-notes.md, GOAL.md, diary/, profile/, work/, research/, and .agent/build/.</desc>
+<desc id="d">A plain folder of Markdown: settings.md, index.md, decisions.md, review-notes.md, goal.md, diary/, profile/, work/, research/, and .agent/build/.</desc>
 <style>
 :root{--bg:#f6f5f1;--fg:#1f1f1f;--muted:#6b6b6b;--line:#555;--sp:#e9e6f3;--sg:#e3f0e6;--sr:#f6e2de;--card:#ffffff}
 @media (prefers-color-scheme: dark){:root{--bg:#17181c;--fg:#ececec;--muted:#a3a3a3;--line:#9a9a9a;--sp:#2b2742;--sg:#1f3326;--sr:#3a2422;--card:#23252b}}
@@ -30,7 +30,7 @@ text{fill:var(--fg)}
 <text x="80" y="230" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">review-notes.md</text>
 <text x="324" y="230" font-size="17">確認メモ（矛盾・確認・提案）</text>
 <rect class="box" x="64" y="248" width="240" height="38" rx="8" fill="var(--sp)"/>
-<text x="80" y="273" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">GOAL.md</text>
+<text x="80" y="273" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">goal.md</text>
 <text x="324" y="273" font-size="17">目標</text>
 <rect class="box" x="64" y="291" width="240" height="38" rx="8" fill="var(--sg)"/>
 <text x="80" y="316" font-size="17" class="b" font-family="ui-monospace, Menlo, Consolas, monospace">diary/</text>

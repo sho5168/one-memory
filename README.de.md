@@ -126,7 +126,7 @@ Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“
 | `index.md` | Inhaltsverzeichnis (höchstens 40 Zeilen) |
 | `decisions.md` | Eine Zeile je Entscheidung, Vorliebe oder „merk dir das“ (neueste zuerst). Alte Zeilen werden monatsweise nach `decisions/YYYY-MM.md` ausgelagert |
 | `review-notes.md` | Prüfnotizen (Widersprüche, Rückfragen, Vorschläge; Ungelöstes wird im Gespräch erfragt) |
-| `GOAL.md` | Ziele |
+| `goal.md` | Ziele |
 | `diary/` | Aufzeichnungen je Tag (Zusammenfassung und Abschnitt „Protokoll“) |
 | `profile/` | Die Arbeit der Person (Arbeitsweise, Vorlieben, beteiligte Personen) |
 | `work/` `research/` | Arbeitserkenntnisse und Recherchen |

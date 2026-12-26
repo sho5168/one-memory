@@ -18,7 +18,7 @@ TEMPLATES = ROOT / 'templates'
 
 # 記憶フォルダの直下に置く雛形（雛形の名前, 記憶フォルダでの名前）。設定ファイルは、旧名の 設定.md が既にあれば作らない。
 STARTER_FILES = [('index.md', 'index.md'), ('decisions.md', 'decisions.md'), ('review-notes.md', 'review-notes.md'),
-                 ('GOAL.md', 'GOAL.md'), ('settings.md', 'settings.md')]
+                 ('goal.md', 'goal.md'), ('settings.md', 'settings.md')]
 SETTINGS_NAMES = ('settings.md', '設定.md')
 
 # 記憶フォルダの中に作るフォルダ（templates/folders/<名前>/README.md が雛形）
@@ -39,7 +39,7 @@ def _read_template(template_name, names=None):
 
 def _rename_text(text, names):
     """雛形の本文の既定名を、設定の実名に置き換える（目次の雛形用）。"""
-    for default, key in (('review-notes.md', 'review'), ('decisions.md', 'decisions'), ('GOAL.md', 'goal'),
+    for default, key in (('review-notes.md', 'review'), ('decisions.md', 'decisions'), ('goal.md', 'goal'),
                          ('index.md', 'index')):
         text = text.replace(default, names[key])
     text = text.replace('| diary/ |', '| %s/ |' % names['diary'])
@@ -95,7 +95,7 @@ def copy_starters(vault, names=None, dry_run=False):
             target.write_text(text, encoding='utf-8')
 
     starters = [('index.md', names['index']), ('decisions.md', names['decisions']), ('review-notes.md', names['review']),
-                ('GOAL.md', names['goal']), ('settings.md', 'settings.md')]
+                ('goal.md', names['goal']), ('settings.md', 'settings.md')]
     for source_name, target_name in starters:
         target = vault_names.inside(vault, target_name)
         if source_name == 'settings.md' and names['settings_file'] is not None:
@@ -108,7 +108,7 @@ def copy_starters(vault, names=None, dry_run=False):
             target.parent.mkdir(parents=True, exist_ok=True)
         if source_name == 'index.md':
             write(target, _index_text(names, custom))
-        elif custom and source_name in ('decisions.md', 'review-notes.md', 'GOAL.md'):
+        elif custom and source_name in ('decisions.md', 'review-notes.md', 'goal.md'):
             write(target, _rename_text(_read_template(source_name, names), names))
         elif not dry_run:
             target.write_bytes(_read_template(source_name, names).encode('utf-8'))

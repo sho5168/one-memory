@@ -138,7 +138,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `index.md` | 目次（40行以内） |
 | `decisions.md` | 決定・好み・「覚えて」の1行（新しい順）。古い行は `decisions/YYYY-MM.md` へ月送り |
 | `review-notes.md` | 確認メモ（矛盾・確認・提案。未解決を会話で聞く） |
-| `GOAL.md` | 目標 |
+| `goal.md` | 目標 |
 | `diary/` | 日ごとの記録（要約と「ログ」節） |
 | `profile/` | 本人の仕事のこと（進め方・好み・関わる人） |
 | `work/` `research/` | 仕事の学び・調べもの |

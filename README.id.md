@@ -126,7 +126,7 @@ Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して
 | `index.md` | Daftar isi (paling banyak 40 baris) |
 | `decisions.md` | Satu baris untuk setiap keputusan, preferensi, atau "ingat ini" (terbaru lebih dulu). Baris lama dipindahkan per bulan ke `decisions/YYYY-MM.md` |
 | `review-notes.md` | Catatan konfirmasi (kontradiksi, hal yang perlu dipastikan, usulan; yang belum selesai ditanyakan dalam percakapan) |
-| `GOAL.md` | Tujuan |
+| `goal.md` | Tujuan |
 | `diary/` | Catatan per hari (ringkasan dan bagian "log") |
 | `profile/` | Hal tentang pekerjaan orangnya (cara kerja, preferensi, orang yang terlibat) |
 | `work/` `research/` | Pelajaran kerja dan bahan riset |
