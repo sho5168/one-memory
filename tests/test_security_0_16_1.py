@@ -13,8 +13,6 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 sys.path.insert(0, str(ROOT / 'tests'))
 
 import conflict_merge  # noqa: E402
-import ledger  # noqa: E402
-import ledger_fold  # noqa: E402
 import memory_boot  # noqa: E402
 import memory_compile  # noqa: E402
 import memory_recall  # noqa: E402
@@ -158,50 +156,6 @@ class ConflictMergeMasks(Base):
         self.assertNotIn(WORD, json.dumps(report, ensure_ascii=False))
 
 
-class LedgerIds(Base):
-    def setUp(self):
-        Base.setUp(self)
-        (self.vault / 'ledger' / '2026-11').mkdir(parents=True)
-
-    def ledger_file(self, lines):
-        write(self.vault / 'ledger' / '2026-11' / 'pc-a.md', '\n'.join(lines) + '\n')
-
-    def test_claimed_id_is_not_trusted(self):
-        real = ledger.atom_id('2026-11-27', 'decision', '[仕事] 本物の件')
-        self.ledger_file(['- 2026-11-27 09:00 decision [仕事] 本物の件 ^ffffff'])
-        atom = ledger.read_atoms(self.vault)[0]
-        self.assertEqual(atom['id'], real)
-        self.assertEqual(atom['claimed'], 'ffffff')
-        # 決定ログに、同じ ID を名乗る別の行があっても、本物の件の合流は止まらない
-        decisions = self.vault / 'decisions.md'
-        decisions.write_text(decisions.read_text(encoding='utf-8') + '\n- 2026-11-27 [仕事] 別の文 ^%s\n' % real, encoding='utf-8')
-        self.assertEqual([a['text'] for a in ledger.unfolded(self.vault)], ['[仕事] 本物の件'])
-        report = ledger_fold.build(self.vault, apply=True)
-        self.assertEqual(report['folded'], 1, report)
-        self.assertEqual(report['id_mismatched'][0]['claimed'], 'ffffff')
-        self.assertIn('本物の件 ^%s' % real, decisions.read_text(encoding='utf-8'))
-
-    def test_colliding_ids_fold_both_and_are_reported(self):
-        self.ledger_file(['- 2026-11-27 09:00 decision [仕事] 一つ目の件', '- 2026-11-27 09:01 decision [仕事] 二つ目の件'])
-        with mock.patch.object(ledger, 'atom_id', return_value='abc123'):
-            self.assertEqual(len(ledger.read_atoms(self.vault)), 2)   # 同じ ID でも、本文が違えば落とさない
-            report = ledger_fold.build(self.vault, apply=True)
-            self.assertEqual(report['folded'], 2, report)
-            self.assertEqual(report['id_collisions'][0]['id'], 'abc123')
-            self.assertEqual(len(report['id_collisions'][0]['lines']), 2)
-            text = (self.vault / 'decisions.md').read_text(encoding='utf-8')
-            self.assertIn('一つ目の件 ^abc123', text)
-            self.assertIn('二つ目の件 ^abc123', text)
-            again = ledger_fold.build(self.vault, apply=True)       # もう一度動かしても、足すのは無い行だけ
-            self.assertEqual(again['folded'], 0, again)
-
-    def test_masked_lines_still_count_as_folded(self):
-        self.settings()
-        self.ledger_file(['- 2026-11-27 09:00 decision [仕事] %s と契約' % WORD])
-        self.assertEqual(ledger_fold.build(self.vault, apply=True)['folded'], 1)
-        self.assertEqual(ledger_fold.build(self.vault, apply=True)['folded'], 0)
-
-
 class IndexMasksAndStaleness(Base):
     def test_cache_and_graph_hold_no_banned_link_names(self):
         self.settings()
@@ -271,7 +225,7 @@ class ContextExclude(Base):
         self.make()
         names = memory_boot.vault_names.load(self.vault)
         self.settings(self.FOLDER_SETTINGS.replace('private', names['decisions'].split('/')[0].replace('.md', '') + ', ' + names['decisions']))
-        self.assertEqual(memory_boot.decisions_summary(self.vault, names=names, today=TODAY), '')
+        self.assertEqual(memory_boot.decisions_summary(self.vault, names=names), '')
 
     def test_path_forms(self):
         self.assertTrue(vault_settings.is_context_excluded('private/a.md', ['private']))

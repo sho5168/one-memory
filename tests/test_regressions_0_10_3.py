@@ -21,8 +21,6 @@ SAMPLE = ROOT / 'examples' / 'sample-vault'
 sys.path.insert(0, str(SCRIPTS))
 
 import conflict_merge  # noqa: E402
-import decisions_rollover  # noqa: E402
-import ledger  # noqa: E402
 import memory_append  # noqa: E402
 import memory_boot  # noqa: E402
 import memory_compile  # noqa: E402
@@ -152,41 +150,19 @@ class SymlinkBoundary(Base):
         self.assertIsNone(vault_names.safe_inside(self.vault, '..', 'outside', 'o.md'))
 
     def test_compile_does_not_read_linked_folders_or_files(self):
-        write(self.outside / 'ledger' / 'pc.md', '- 2026-11-28 09:00 [決定] 外の台帳の件です^x1\n')
         write(self.outside / 'diary' / '2026-11-28.md', '## ログ\n- 09:00 外の日記の行です\n')
         write(self.outside / 'decisions.md', '- 2026-11-28 [仕事] 外の決定ログの行です\n')
-        link(self.outside / 'ledger', self.vault / 'ledger')
         link(self.outside / 'diary', self.vault / 'diary')
         link(self.outside / 'decisions.md', self.vault / 'decisions.md')
         names = vault_names.load(self.vault)
         scanned = memory_compile.scan_sources(self.vault, names, TODAY)
-        for kind in ('decisions', 'diary', 'ledger', 'theme'):
+        for kind in ('decisions', 'diary', 'theme'):
             self.assertEqual(scanned[kind], [], kind)
 
     def test_scan_md_refuses_base_outside_vault(self):
         write(self.outside / 'x.md', '- 外のメモです、です\n')
         link(self.outside, self.vault / 'base')
         self.assertEqual(memory_compile._scan_md(str(self.vault / 'base'), 'base/', (), True, (), str(self.vault)), [])
-
-    def test_ledger_ignores_linked_files(self):
-        (self.vault / 'ledger').mkdir()
-        write(self.outside / 'pc.md', '- 2026-11-28 09:00 [決定] 外の件です\n')
-        link(self.outside / 'pc.md', self.vault / 'ledger' / 'pc.md')
-        write(self.vault / 'ledger' / 'ok.md', '- 2026-11-28 09:00 [決定] 中の件です\n')
-        names = vault_names.load(self.vault)
-        self.assertEqual([p.name for p in ledger.files(self.vault, names)], ['ok.md'])
-        shutil.rmtree(str(self.vault / 'ledger'))
-        link(self.outside, self.vault / 'ledger')
-        self.assertEqual(ledger.files(self.vault, names), [])
-
-    def test_ledger_decision_and_diary_links(self):
-        write(self.outside / 'decisions.md', '- 2026-11-28 [仕事] 外の件です\n')
-        write(self.outside / '2026-11-28.md', '## ログ\n- 09:00 外の行です\n')
-        link(self.outside / 'decisions.md', self.vault / 'decisions.md')
-        link(self.outside, self.vault / 'diary')
-        names = vault_names.load(self.vault)
-        self.assertEqual(ledger.decision_files(self.vault, names), [])
-        self.assertEqual(ledger.view_log_keys(self.vault, names, '2026-11-28'), (set(), set()))
 
     def test_conflict_merge_refuses_linked_original(self):
         write(self.outside / 'decisions.md', '- 2026-11-01 [仕事] 外の件です\n')
@@ -209,16 +185,6 @@ class SymlinkBoundary(Base):
         self.assertEqual(read(self.vault / 'decisions.md'), '- 2026-11-01 [仕事] 元の件です\n')
         with self.assertRaises(ValueError):
             conflict_merge.add_review_line(self.vault, vault_names.load(self.vault), '- x')
-
-    def test_rollover_refuses_linked_month_file(self):
-        write(self.vault / 'decisions.md', '# 決定ログ\n\n- 2026-09-30 [仕事] 九月\n- 2026-11-20 [仕事] 新しい\n')
-        (self.vault / 'decisions').mkdir()
-        write(self.outside / 'month.md', 'x\n')
-        link(self.outside / 'month.md', self.vault / 'decisions' / '2026-09.md')
-        report = decisions_rollover.build(self.vault, TODAY, apply=True)
-        self.assertFalse(report['ok'], report)
-        self.assertEqual(read(self.outside / 'month.md'), 'x\n')
-        self.assertIn('九月', read(self.vault / 'decisions.md'))
 
     def test_boot_and_check_do_not_read_linked_files(self):
         write(self.outside / 'settings.md', '## 機密の扱い\n\n- 禁止語：外\n')
@@ -377,17 +343,15 @@ class MultiLevelNames(unittest.TestCase):
         self.addCleanup(self.folder.cleanup)
         self.root = Path(self.folder.name) / 'vault'
 
-    def test_compile_prunes_multi_level_archive_diary_and_ledger(self):
-        multi_level_vault(self.root, [('アーカイブフォルダ', 'Notes/Archive/'), ('日記フォルダ', 'Notes/Diary/'), ('台帳フォルダ', 'Notes/Ledger/')])
+    def test_compile_prunes_multi_level_archive_and_diary(self):
+        multi_level_vault(self.root, [('アーカイブフォルダ', 'Notes/Archive/'), ('日記フォルダ', 'Notes/Diary/')])
         write(self.root / 'Notes' / 'Archive' / 'old.md', '- 古い箇条書きのメモです\n')
         write(self.root / 'Notes' / 'Diary' / '2026-11-28.md', '## ログ\n- 09:00 日記の行です、です\n')
-        write(self.root / 'Notes' / 'Ledger' / 'pc.md', '- 2026-11-28 09:00 [決定] 台帳の件です\n')
         write(self.root / 'Notes' / 'Topic' / 't.md', '- テーマ別の箇条書きです\n')
         names = vault_names.load(self.root)
         scanned = memory_compile.scan_sources(self.root, names, TODAY)
         self.assertEqual([s.rel for s in scanned['theme']], ['Notes/Topic/t.md'])
         self.assertEqual([s.rel for s in scanned['diary']], ['Notes/Diary/2026-11-28.md'])
-        self.assertEqual([s.rel for s in scanned['ledger']], ['Notes/Ledger/pc.md'])
 
     def test_compile_still_prunes_single_level_names(self):
         self.root.mkdir()
@@ -398,16 +362,13 @@ class MultiLevelNames(unittest.TestCase):
         self.assertEqual([s.rel for s in scanned['theme']], ['work/w.md'])
 
     def test_vault_check_uses_relative_paths(self):
-        multi_level_vault(self.root, [('アーカイブフォルダ', 'Notes/Archive/'), ('台帳フォルダ', 'Notes/Ledger/'), ('確認メモ', 'ok/メモ.md')])
+        multi_level_vault(self.root, [('アーカイブフォルダ', 'Notes/Archive/'), ('確認メモ', 'ok/メモ.md')])
         write(self.root / 'Notes' / 'Archive' / 'sub' / 'a.md', 'x\n')
-        write(self.root / 'Notes' / 'Ledger' / 'month' / 'a.md', 'x\n')
         names = vault_names.load(self.root)
-        everything, for_readme = vault_check.walk_dirs(self.root, names['archive'], names['ledger'])
+        everything, for_readme = vault_check.walk_dirs(self.root, names['archive'])
         readme = [p.as_posix() for p in for_readme]
         self.assertIn('Notes/Archive', readme)
-        self.assertIn('Notes/Ledger', readme)
         self.assertNotIn('Notes/Archive/sub', readme)
-        self.assertNotIn('Notes/Ledger/month', readme)
         # 確認メモ（サブフォルダ）の中の禁止語の警告行を、禁止語の見つかりとして数えない
         write(self.root / 'ok' / 'メモ.md', '- 2026-11-28 [確認] 禁止語「Phoenix」を含む行が a.md に 1 行ある — 未解決\n')
         hits, lines = vault_check.find_banned(self.root, names, ['Phoenix'], TODAY)
@@ -492,7 +453,6 @@ class DocsMatchCode(unittest.TestCase):
         text = read(ROOT / 'templates' / 'settings.md')
         self.assertNotIn('台帳フォルダ', text)
         names = vault_names.parse(text)
-        self.assertEqual((names['ledger'], names['archive'], names['diary']), ('ledger', 'archive', 'diary'))
 
     def test_category_list_matches_usage_categories(self):
         import usage_categories

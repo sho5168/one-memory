@@ -6,9 +6,8 @@
 - 表（版は meta の schema。合わない・壊れているときは黙って消して作り直す）:
   - files(rel, mtime_ns, size, kind, hash, entry): 原本ファイルごとの読んだ結果（旧 cache.json の項目。entry は JSON で、行の一覧 a は atoms 側に入れるので持たない）。
     hash は、読んだとき更新時刻が「今」に近かったファイルだけの中身の指紋（更新時刻が粗い環境で、同じ大きさの書き換えを見逃さない）
-  - atoms(rowid, file, text, date, kind, key, len, grp, mt): 行。kind は原本の種類（decisions / theme / diary / ledger）。key は台帳の件の ID（置き換えを見るため）、len は語の数、
+  - atoms(rowid, file, text, date, kind, len, grp, mt): 行。kind は原本の種類（decisions / theme / diary）。len は語の数、
     grp は、あとで「似たメモのまとまり」を足すための空き、mt は元ファイルの更新時刻（秒。全文検索の順位が同じ行は新しいほうを先に拾うため）
-  - replaced(key, file): 「（置換: ^ID）」の印。どのファイルで置き換えられても、その key の行は引かない（台帳の分の file は LEDGER_MARK）
   - 全文: FTS5 の atoms_fts（内容を持たない表。bm25 の順位づけのため位置も持つ（detail=none だと bm25 が常に0になる）。語は空白で区切った terms_of() の語そのまま。tokenize=ascii なので、日本語の2文字組もそのまま残る）と、語ごとの行数を引く fts5vocab の atoms_vocab。
     FTS5 が使えない（作れない）ときは postings(term, atom) の表に切り替える（引き方は同じ）
   - meta(key, value): schema・banned（禁止語の署名）・fts・fingerprint・generated・derived_ok など
@@ -25,11 +24,10 @@ import sys
 import time
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 ENV_DIR = 'WORK_AGENT_INDEX_DIR'
 ENV_OFF = 'WORK_AGENT_INDEX_DB'
 ENV_SPAWN_OFF = 'WORK_AGENT_INDEX_SPAWN'
-LEDGER_MARK = '\0ledger'
 MAX_QUERY_TERMS = 40       # 全文検索に渡す依頼文の語の数の上限（まれな語から）
 MAX_RARE_TERMS = 8         # 「まれな語」の数の上限
 RARE_MIN = 1000            # この行数以下の語は、まれな語とみなす
@@ -43,12 +41,8 @@ TERM_BATCH = 500
 SCHEMA = (
     'CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)',
     'CREATE TABLE files(rel TEXT PRIMARY KEY, mtime_ns INTEGER, size INTEGER, kind TEXT, hash TEXT, entry TEXT)',
-    'CREATE TABLE atoms(rowid INTEGER PRIMARY KEY, file TEXT, text TEXT, date TEXT, kind TEXT, key TEXT, len INTEGER, grp TEXT, mt INTEGER)',
+    'CREATE TABLE atoms(rowid INTEGER PRIMARY KEY, file TEXT, text TEXT, date TEXT, kind TEXT, len INTEGER, grp TEXT, mt INTEGER)',
     'CREATE INDEX atoms_file ON atoms(file)',
-    'CREATE INDEX atoms_key ON atoms(key) WHERE key IS NOT NULL',
-    'CREATE TABLE replaced(key TEXT, file TEXT)',
-    'CREATE INDEX replaced_key ON replaced(key)',
-    'CREATE INDEX replaced_file ON replaced(file)',
 )
 
 
@@ -240,18 +234,18 @@ class Builder(object):
         return len(rows)
 
     def _add_atoms(self, rows):
-        """rows: [(file, text, date, kind, key, len, terms の一覧, 元ファイルの更新時刻（秒）)]。"""
+        """rows: [(file, text, date, kind, len, terms の一覧, 元ファイルの更新時刻（秒）)]。"""
         if not rows:
             return
         atom_rows, fts_rows, post_rows = [], [], []
-        for file, text, date, kind, key, length, terms, mtime in rows:
+        for file, text, date, kind, length, terms, mtime in rows:
             number = self._next_rowid()
-            atom_rows.append((number, file, text, date, kind, key, length, None, mtime))
+            atom_rows.append((number, file, text, date, kind, length, None, mtime))
             if self.fts:
                 fts_rows.append((number, ' '.join(terms)))
             else:
                 post_rows.extend((term, number) for term in terms)
-        self.conn.executemany('INSERT INTO atoms(rowid, file, text, date, kind, key, len, grp, mt) VALUES(?,?,?,?,?,?,?,?,?)', atom_rows)
+        self.conn.executemany('INSERT INTO atoms(rowid, file, text, date, kind, len, grp, mt) VALUES(?,?,?,?,?,?,?,?)', atom_rows)
         if self.fts:
             self.conn.executemany('INSERT INTO atoms_fts(rowid, terms) VALUES(?, ?)', fts_rows)
         else:
@@ -259,56 +253,28 @@ class Builder(object):
         self.changed = True
 
     def remove_file(self, rel, terms_fn):
-        """原本が無くなった・読めなくなったファイルの行・置換の印・控えを消す。terms_fn(text, alias の語の集合)。"""
+        """原本が無くなった・読めなくなったファイルの行・控えを消す。terms_fn(text, alias の語の集合)。"""
         old = self.entry(rel)
         alias = _alias_terms(old, terms_fn)
-        self._drop_atoms("file=? AND kind!='ledger'", (rel,), lambda text: terms_fn(text, alias))
-        self.conn.execute('DELETE FROM replaced WHERE file=?', (rel,))
+        self._drop_atoms("file=?", (rel,), lambda text: terms_fn(text, alias))
         self.conn.execute('DELETE FROM files WHERE rel=?', (rel,))
         self.changed = True
 
-    def put_file(self, rel, mtime_ns, size, kind, digest, entry, atoms, replaced, terms_fn):
-        """ファイル1つの行・置換の印・控えを入れ替える。atoms: [(text, date, key)]（入れる行。禁止語のパスなら空）。
-        entry: 読んだ結果（行の一覧 a は持たない）。replaced: このファイルが置き換えた件の ID。"""
+    def put_file(self, rel, mtime_ns, size, kind, digest, entry, atoms, terms_fn):
+        """ファイル1つの行・控えを入れ替える。atoms: [(text, date)]（入れる行。禁止語のパスなら空）。
+        entry: 読んだ結果（行の一覧 a は持たない）。"""
         old = self.conn.execute('SELECT entry FROM files WHERE rel=?', (rel,)).fetchone()
         if old is not None:
             old_alias = _alias_terms(_loads(old[0]), terms_fn)
-            self._drop_atoms("file=? AND kind!='ledger'", (rel,), lambda text: terms_fn(text, old_alias))
-            self.conn.execute('DELETE FROM replaced WHERE file=?', (rel,))
+            self._drop_atoms("file=?", (rel,), lambda text: terms_fn(text, old_alias))
         alias = _alias_terms(entry, terms_fn)
         rows = []
-        for text, date, key in atoms:
+        for text, date in atoms:
             terms, length = terms_fn.both(text, alias)
-            rows.append((rel, text, date, kind, key, length, terms, mtime_ns // 1000000000))
+            rows.append((rel, text, date, kind, length, terms, mtime_ns // 1000000000))
         self._add_atoms(rows)
-        self.conn.executemany('INSERT INTO replaced(key, file) VALUES(?, ?)', [(k, rel) for k in sorted(set(replaced))])
         self.conn.execute('INSERT OR REPLACE INTO files(rel, mtime_ns, size, kind, hash, entry) VALUES(?,?,?,?,?,?)',
                           (rel, mtime_ns, size, kind, digest, json.dumps(entry, ensure_ascii=False, separators=(',', ':'))))
-        self.changed = True
-
-    def put_stat(self, rel, mtime_ns, size, kind):
-        """行を読まないファイル（台帳）の、更新時刻・大きさだけの控え。"""
-        self.conn.execute('INSERT OR REPLACE INTO files(rel, mtime_ns, size, kind, hash, entry) VALUES(?,?,?,?,NULL,?)', (rel, mtime_ns, size, kind, '{}'))
-
-    def replace_ledger(self, atoms, replaced, terms_fn, mtimes=None):
-        """台帳の分（毎回読み直す）を入れ替える。atoms: [(file, text, date, key)]。mtimes: {ファイル: 更新時刻（ナノ秒）}。同じ内容なら何もしない。"""
-        mtimes = mtimes or {}
-        have = set(self.conn.execute("SELECT file, text, date, key FROM atoms WHERE kind='ledger'"))
-        have_replaced = set(r[0] for r in self.conn.execute('SELECT key FROM replaced WHERE file=?', (LEDGER_MARK,)))
-        want = set((f, t, d, k) for f, t, d, k in atoms)
-        if have == want and have_replaced == set(replaced):
-            return
-        self._drop_atoms("kind='ledger'", (), lambda text: terms_fn(text, ()))
-        self.conn.execute('DELETE FROM replaced WHERE file=?', (LEDGER_MARK,))
-        seen, rows = set(), []
-        for file, text, date, key in atoms:
-            if (file, text) in seen:
-                continue
-            seen.add((file, text))
-            terms, length = terms_fn.both(text, ())
-            rows.append((file, text, date, 'ledger', key, length, terms, mtimes.get(file, 0) // 1000000000))
-        self._add_atoms(rows)
-        self.conn.executemany('INSERT INTO replaced(key, file) VALUES(?, ?)', [(k, LEDGER_MARK) for k in sorted(set(replaced))])
         self.changed = True
 
     def stats(self):
@@ -372,14 +338,13 @@ class Reader(object):
 
     def candidates(self, frequency, limit=CANDIDATES):
         """依頼文の語（frequency: {語: その語を含む行の数}）のうち2語以上を含む行の rowid を、全文検索の順（FTS5 の bm25。同じ順位は元ファイルの新しい順）で最大 limit 件。
-        置き換えられた件の行は除く。ありふれた語だけで2語そろう行は拾わない（その語の全部の行を舐めると遅いため。少なくとも1語はまれな語を含む行を拾う）。"""
+        ありふれた語だけで2語そろう行は拾わない（その語の全部の行を舐めると遅いため。少なくとも1語はまれな語を含む行を拾う）。"""
         terms = sorted(frequency, key=lambda t: (frequency[t], t))
         terms = [t for t in terms if frequency[t] > 0][:MAX_QUERY_TERMS]
         if len(terms) < 2:
             return []
         rare_limit = max(RARE_MIN, int(self.count * RARE_RATE))
         rare = [t for t in terms if frequency[t] <= rare_limit][:MAX_RARE_TERMS] or terms[:1]
-        replaced = ('(a.key IS NULL OR NOT EXISTS (SELECT 1 FROM replaced r WHERE r.key = a.key))')
         if self.fts:
             clauses = []
             for term in rare:
@@ -387,7 +352,7 @@ class Reader(object):
                 clauses.append('(%s AND (%s))' % (_quote(term), ' OR '.join(_quote(t) for t in others)))
             rows = self.conn.execute(
                 'SELECT atoms_fts.rowid FROM atoms_fts JOIN atoms a ON a.rowid = atoms_fts.rowid '
-                'WHERE atoms_fts MATCH ? AND ' + replaced + ' ORDER BY bm25(atoms_fts), a.mt DESC LIMIT ?', (' OR '.join(clauses), limit)).fetchall()
+                'WHERE atoms_fts MATCH ? ORDER BY bm25(atoms_fts), a.mt DESC LIMIT ?', (' OR '.join(clauses), limit)).fetchall()
             return [r[0] for r in rows]
         # FTS5 なし: 全文検索と同じ条件（まれな語を1語以上含み、全体で2語以上そろう行）を postings で引く。順は、そろった語の多い順・元ファイルの新しい順
         marks_all = ','.join('?' * len(terms))
@@ -395,9 +360,9 @@ class Reader(object):
         # まれな語の行から始め、その行の語だけを数える（ありふれた語の全部の行は舐めない）
         rows = self.conn.execute(
             'SELECT p.atom FROM postings p JOIN atoms a ON a.rowid = p.atom '
-            'WHERE p.atom IN (SELECT r.atom FROM postings r WHERE r.term IN (%s)) AND p.term IN (%s) AND %s GROUP BY p.atom '
+            'WHERE p.atom IN (SELECT r.atom FROM postings r WHERE r.term IN (%s)) AND p.term IN (%s) GROUP BY p.atom '
             'HAVING COUNT(*) >= 2 ORDER BY COUNT(*) DESC, a.mt DESC, p.atom LIMIT ?'
-            % (marks_rare, marks_all, replaced), list(rare) + list(terms) + [limit]).fetchall()
+            % (marks_rare, marks_all), list(rare) + list(terms) + [limit]).fetchall()
         return [r[0] for r in rows]
 
     def document_frequency(self, terms):
@@ -413,11 +378,11 @@ class Reader(object):
         return result
 
     def atoms(self, numbers):
-        """{rowid: (file, text, date, kind, key, len)}"""
+        """{rowid: (file, text, date, kind, len)}"""
         result = {}
         for chunk in _chunks(numbers):
             marks = ','.join('?' * len(chunk))
-            for row in self.conn.execute('SELECT rowid, file, text, date, kind, key, len FROM atoms WHERE rowid IN (%s)' % marks, chunk):
+            for row in self.conn.execute('SELECT rowid, file, text, date, kind, len FROM atoms WHERE rowid IN (%s)' % marks, chunk):
                 result[row[0]] = row[1:]
         return result
 
@@ -451,10 +416,10 @@ class FilesView(object):
 # ---- セッション開始で、作り直しを背景で起動する ---------------------------------------
 
 def _newest_cheap_change(vault, names):
-    """記憶フォルダの変化を、安く（数十回の stat で）調べる。決定ログ・月別フォルダ・日記・台帳・最上位のフォルダの更新時刻の最大（ナノ秒）。"""
+    """記憶フォルダの変化を、安く（数十回の stat で）調べる。決定ログ・月別フォルダ・日記・最上位のフォルダの更新時刻の最大（ナノ秒）。"""
     newest = 0
     candidates = [vault]
-    for key in ('decisions', 'diary', 'ledger'):
+    for key in ('decisions', 'diary'):
         value = names.get(key)
         if value:
             candidates.append(vault / value)

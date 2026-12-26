@@ -40,7 +40,7 @@ class Layout(unittest.TestCase):
                 self.assertTrue(str(path.relative_to(ROOT)).isascii())
 
     def test_memory_engine_scripts_exist_and_other_features_are_absent(self):
-        for name in ('memory_boot.py', 'memory_append.py', 'diary_backfill.py', 'vault_check.py', 'decisions_rollover.py',
+        for name in ('memory_boot.py', 'memory_append.py', 'diary_backfill.py', 'vault_check.py', 
                      'conflict_merge.py', 'setup.py', 'doctor.py'):
             self.assertTrue((ROOT / 'scripts' / name).is_file(), name)
         for name in ('study_log.py', 'quiz.py', 'quiz_page.py', 'task_board.py', 'task_memory.py',

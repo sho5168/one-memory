@@ -101,7 +101,7 @@ class Lists(Base):
 
     def test_private_folder_included_and_excluded_areas_skipped(self):
         blob(self.vault / 'private' / 'x.pdf')
-        for rel in ('archive/2026-01-01/old.pdf', 'diary/a.pdf', 'ledger/b.pdf', '.agent/c.pdf', 'work/.hidden/d.pdf', 'work/archive/e.pdf', 'top.pdf'):
+        for rel in ('archive/2026-01-01/old.pdf', 'diary/a.pdf', '.agent/c.pdf', 'work/.hidden/d.pdf', 'work/archive/e.pdf', 'top.pdf'):
             blob(self.vault / rel)
         self.assertEqual([m['path'] for m in self.check()['cards_missing']], ['private/x.pdf'])
 

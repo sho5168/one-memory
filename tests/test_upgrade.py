@@ -38,11 +38,11 @@ def fixture_names():
 
 
 def user_lines(vault):
-    """{相対パス: 空でない行の一覧}（利用者の .md。.agent/ と archive/migrations/ は除く。引き上げた旧い台帳 .agent/backups/ledger/ は数える）。"""
+    """{相対パス: 空でない行の一覧}（利用者の .md。.agent/ と archive/migrations/ は除く。）"""
     found = {}
     for path in sorted(Path(vault).rglob('*.md')):
         relative = path.relative_to(vault)
-        if (relative.parts[0] == '.agent' and relative.parts[:3] != ('.agent', 'backups', 'ledger')) or relative.parts[:2] == ('archive', 'migrations'):
+        if relative.parts[0] == '.agent' or relative.parts[:2] == ('archive', 'migrations'):
             continue
         found[relative.as_posix()] = [l.strip() for l in path.read_text(encoding='utf-8').splitlines() if l.strip()]
     return found

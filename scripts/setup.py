@@ -380,7 +380,6 @@ def self_test():
             for name in STARTER_FOLDERS:
                 readme = (vault / name / 'README.md').read_text(encoding='utf-8')
                 assert '| パス | 何のファイルか |' in readme, name
-            assert not (vault / 'ledger').exists()   # 台帳フォルダは作らない
             assert '## ログ' in next((vault / 'diary').glob('2*.md')).read_text(encoding='utf-8')
             assert list((vault / 'diary').glob('*.md'))
             # 2回目: 既存のファイルは上書きしない

@@ -124,7 +124,6 @@ class VaultCheck(unittest.TestCase):
     def test_decisions(self):
         report = self.report()
         self.assertEqual(report['decisions_no_field'], [{'line': 6, 'text': '- 2026-11-10 分野なしの行'}])
-        self.assertEqual(report['decisions_rollover_due']['lines'], 1)
 
     def test_index_and_review(self):
         report = self.report()
@@ -152,7 +151,6 @@ class VaultCheck(unittest.TestCase):
         write(self.root / 'settings.md', '## 起点ファイルの実名\n\n| 役割 | 実名 |\n|---|---|\n| 決定ログ | 覚えたこと.md |\n')
         (self.root / 'decisions.md').rename(self.root / '覚えたこと.md')
         report = self.report()
-        self.assertEqual(report['decisions_rollover_due']['lines'], 1)
         self.assertNotIn('覚えたこと.md', report['root_extra'])
 
 

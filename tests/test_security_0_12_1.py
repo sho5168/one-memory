@@ -16,7 +16,6 @@ sys.path.insert(0, str(ROOT / 'tools'))
 
 import diary_backfill  # noqa: E402
 import file_lock  # noqa: E402
-import ledger_fold  # noqa: E402
 import memory_boot  # noqa: E402
 import memory_compile  # noqa: E402
 import memory_recall  # noqa: E402
@@ -191,37 +190,6 @@ class BannedConfidentiality(Base):
         self.assertTrue(report['decisions_no_field'])
         self.assertNotIn(BANNED[0], json.dumps(report['decisions_no_field'], ensure_ascii=False))
         self.assertIn('■■', json.dumps(report['decisions_no_field'], ensure_ascii=False))
-
-    def ledger_with_banned(self):
-        self.settings()
-        month = self.vault / 'ledger' / '2026-11'
-        month.mkdir(parents=True)
-        (month / 'laptop.md').write_text(
-            '- 2026-11-20 09:00 decision [仕事] SecretProjX の方針を決めた（本人）\n'
-            '- 2026-11-20 10:00 log 10:00〜10:30（開発）DummySecretClient の資料 — 作った\n', encoding='utf-8')
-
-    def test_vault_check_masks_unfolded_ledger_lines(self):
-        self.ledger_with_banned()
-        report = vault_check.build(self.vault, TODAY)
-        self.assertNotIn(BANNED[1], json.dumps(report['decisions_no_field'], ensure_ascii=False))
-
-    def test_ledger_fold_masks_json_and_folded_text(self):
-        self.ledger_with_banned()
-        for apply in (False, True):
-            report = ledger_fold.build(self.vault, apply=apply)
-            self.assertTrue(report['ok'], report)
-            dumped = json.dumps(report, ensure_ascii=False)
-            for word in BANNED:
-                self.assertNotIn(word, dumped)
-        self.assertTrue(report['folded'])
-        for path in (self.vault / 'decisions.md', self.vault / 'diary' / '2026-11-20.md'):
-            text = path.read_text(encoding='utf-8')
-            for word in BANNED:
-                self.assertNotIn(word, text, path)
-            self.assertIn('■■', text)
-        # 台帳の元の行は直さず .agent/backups/ に残る。2回目は何もしない
-        self.assertIn(BANNED[1], (self.vault / '.agent' / 'backups' / 'ledger' / '2026-11' / 'laptop.md').read_text(encoding='utf-8'))
-        self.assertEqual(ledger_fold.build(self.vault, apply=True)['folded'], 0)
 
 
 def turn(thread, minute, text, title='', cwd='/home/x/proj'):
