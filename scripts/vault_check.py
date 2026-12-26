@@ -61,7 +61,7 @@ NAMING_LIMIT = 100
 GOOD_NAME = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 VERSION_MARK = re.compile(r'(^|-)(v\d+|final|copy|new|old|latest)($|-)')
 PROPER_PARENTS = frozenset(['projects', 'people', 'exams', 'meetings', 'lessons'])   # この下の名前は、利用者の固有名詞や決まった形
-FIXED_NAMES = frozenset(['README.md', 'GOAL.md', 'Lessons'])
+FIXED_NAMES = frozenset(['README.md', 'Lessons'])
 COPY_PREFIX = re.compile(r'^(?:copy of |コピー\s*[~～]\s*)', re.I)
 
 

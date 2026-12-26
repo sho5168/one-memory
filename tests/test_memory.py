@@ -92,7 +92,7 @@ class SetupStructure(unittest.TestCase):
             (vault / 'work').mkdir()
             (vault / 'work' / 'README.md').write_text('自分の案内\n', encoding='utf-8')
             created, kept = setup_module.copy_starters(vault)
-            for name in ('index.md', 'review-notes.md', 'GOAL.md', 'settings.md'):
+            for name in ('index.md', 'review-notes.md', 'goal.md', 'settings.md'):
                 self.assertTrue((vault / name).is_file(), name)
             self.assertEqual((vault / 'decisions.md').read_text(encoding='utf-8'), '自分の内容\n')
             self.assertEqual((vault / 'work' / 'README.md').read_text(encoding='utf-8'), '自分の案内\n')
@@ -244,10 +244,10 @@ class MemoryBoot(BootBase):
         import memory_boot
         (self.vault / 'index.md').write_text(
             '# 目次\n<!-- 消える注記 -->\n## 直下（毎回の起点）\n| パス | 何のファイルか |\n|---|---|\n'
-            '| [GOAL.md](GOAL.md) | 目標の一覧 |\n| decisions.md | 決定の1行 |\n## フォルダ\n| パス | 何が入っているか |\n|---|---|\n'
+            '| [goal.md](goal.md) | 目標の一覧 |\n| decisions.md | 決定の1行 |\n## フォルダ\n| パス | 何が入っているか |\n|---|---|\n'
             '| diary/ | 日ごとの記録 |\n## 記憶フォルダの決まり\n- 1テーマ1ファイル\n', encoding='utf-8')
         text = memory_boot.index_summary(self.vault)
-        self.assertIn('直下: GOAL.md, decisions.md', text)
+        self.assertIn('直下: goal.md, decisions.md', text)
         self.assertIn('フォルダ: diary/', text)
         self.assertNotIn('目標の一覧', text)
         self.assertNotIn('消える注記', text)

@@ -23,7 +23,7 @@
 ### 記憶フォルダ
 
 <!-- spec:vault（tests/test_spec.py が作る。手で直さない） -->
-- 初回設定が作るファイル: `index.md`・`decisions.md`・`review-notes.md`・`GOAL.md`・`settings.md`
+- 初回設定が作るファイル: `index.md`・`decisions.md`・`review-notes.md`・`goal.md`・`settings.md`
 - 初回設定が作るフォルダ: `diary/`・`profile/`・`work/`・`research/`・`work/projects/`
 - 新しく作るときの既定の名前: `Agent Memory`
 <!-- /spec:vault -->

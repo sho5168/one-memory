@@ -126,7 +126,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `index.md` | 目錄（40 行以內） |
 | `decisions.md` | 決定、偏好、「記住這個」的單行紀錄（新的在前）。舊的行按月轉存到 `decisions/YYYY-MM.md` |
 | `review-notes.md` | 確認備忘（矛盾、確認、建議。未解決的會在對話中詢問） |
-| `GOAL.md` | 目標 |
+| `goal.md` | 目標 |
 | `diary/` | 按日紀錄（摘要與「日誌」部分） |
 | `profile/` | 本人的工作內容（工作方式、偏好、相關的人） |
 | `work/` `research/` | 工作經驗、調查筆記 |

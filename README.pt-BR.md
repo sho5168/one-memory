@@ -126,7 +126,7 @@ O plugin não tem relógio próprio. Se você disser "**定期実行を設定し
 | `index.md` | Índice (no máximo 40 linhas) |
 | `decisions.md` | Uma linha por decisão, preferência ou "lembre-se disto" (mais novas primeiro). As linhas antigas são transferidas por mês para `decisions/YYYY-MM.md` |
 | `review-notes.md` | Notas de revisão (contradições, dúvidas, propostas; o que não foi resolvido é perguntado na conversa) |
-| `GOAL.md` | Objetivos |
+| `goal.md` | Objetivos |
 | `diary/` | Registro por dia (resumo e seção "registro") |
 | `profile/` | O que diz respeito ao trabalho da pessoa (jeito de trabalhar, preferências, pessoas com quem trabalha) |
 | `work/` `research/` | Lições de trabalho e anotações de pesquisa |

@@ -126,7 +126,7 @@ Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定
 | `index.md` | Mục lục (không quá 40 dòng) |
 | `decisions.md` | Một dòng cho mỗi quyết định, sở thích hoặc "hãy nhớ điều này" (mới nhất trước). Các dòng cũ được chuyển theo tháng sang `decisions/YYYY-MM.md` |
 | `review-notes.md` | Ghi chú xác nhận (mâu thuẫn, điều cần xác nhận, đề xuất; điều chưa giải quyết sẽ được hỏi trong cuộc trò chuyện) |
-| `GOAL.md` | Mục tiêu |
+| `goal.md` | Mục tiêu |
 | `diary/` | Ghi chép theo ngày (tóm tắt và mục "nhật ký") |
 | `profile/` | Việc của chính người dùng (cách làm việc, sở thích, những người liên quan) |
 | `work/` `research/` | Bài học công việc và tài liệu tìm hiểu |

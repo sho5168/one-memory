@@ -140,7 +140,7 @@ The plugin has no clock of its own. Say "**定期実行を設定して**" ("set 
 | `index.md` | Index (40 lines or fewer) |
 | `decisions.md` | One line per decision, preference or "remember this" (newest first). Old lines roll over by month into `decisions/YYYY-MM.md` |
 | `review-notes.md` | Review notes (contradictions, questions, proposals; unresolved ones are asked about in conversation) |
-| `GOAL.md` | Goals |
+| `goal.md` | Goals |
 | `diary/` | Records by day (summary and a "log" section) |
 | `profile/` | Your own work: how you work, preferences, people you work with |
 | `work/` `research/` | Work lessons and research notes |

@@ -9,7 +9,7 @@
 | 目次 | index.md |
 | 決定ログ | decisions.md |
 | 確認メモ | review-notes.md |
-| 目標 | GOAL.md |
+| 目標 | goal.md |
 | 日記フォルダ | diary/ |
 
 ## 分野の一覧

@@ -44,7 +44,7 @@ class VaultCheck(unittest.TestCase):
         write(self.root / 'index.md', '\n'.join('行%d' % i for i in range(45)) + '\n')
         write(self.root / 'decisions.md', DECISIONS)
         write(self.root / 'review-notes.md', REVIEW)
-        write(self.root / 'GOAL.md', '# 目標\n')
+        write(self.root / 'goal.md', '# 目標\n')
         write(self.root / 'settings.md', '# 設定\n')
         write(self.root / 'README.md', '# 直下\n')
         write(self.root / 'stray.md', 'はみ出し\n')
