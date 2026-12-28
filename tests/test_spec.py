@@ -56,6 +56,14 @@ class SpecIsCurrent(unittest.TestCase):
         self.assertIn('`SPEC.md`', (ROOT / 'AGENTS.md').read_text(encoding='utf-8'))
 
 
+class OldDecisionCheck(unittest.TestCase):
+    def test_dreaming_asks_about_one_old_decision_at_most(self):
+        text = (Path(__file__).resolve().parent.parent / 'skills' / 'dreaming' / 'SKILL.md').read_text(encoding='utf-8')
+        for word in ('今回移す行だけを見て', '当面', '1件だけ書く', '未解決が残っている間は書かない', '元の行は直さない・消さない', '決定ログに新しい行でも足す'):
+            with self.subTest(word=word):
+                self.assertIn(word, text)
+
+
 if __name__ == '__main__':
     if '--write' in sys.argv:
         SPEC.write_bytes(render(SPEC.read_text(encoding='utf-8')).encode('utf-8'))
