@@ -22,7 +22,7 @@ O caminho em que uma conversa vira memória e cresce tem quatro etapas.
 1. **Ler**: ao iniciar a sessão, entram automaticamente o local da pasta de memória, o essencial da configuração, o índice, as linhas novas do registro de decisões, as notas de revisão não resolvidas e as regras de escrita (`scripts/memory_boot.py`). Nas entradas em que isso não é automático, o agente lê por conta própria, seguindo a skill (`memory-core`). Além disso, a cada pedido, são adiantadas no máximo 3 linhas de memória que parecem relacionadas, tiradas do índice (que o `scripts/memory_compile.py` gera ao iniciar a sessão no PC e depois de cada acréscimo, como um arquivo SQLite próprio do dispositivo, fora da pasta de memória, em `~/.work-agent/index/`) (`scripts/memory_recall.py`. Essa recuperação por solicitação só funciona no Claude Code e no Codex. São apenas candidatas e são ignoradas se não servirem. Para desligar, use a variável de ambiente `WORK_AGENT_RECALL=0`)
 2. **Escrever**: durante a conversa, o que foi decidido, as preferências e os "lembre-se disto" vão para o topo de `decisions.md`; o que diz respeito ao trabalho da pessoa vai para `profile/`; e, ao fim de cada turno, para a seção "registro" do diário em `diary/`, tudo na hora (`scripts/memory_append.py`)
 3. **Recolher**: as conversas que ficaram sem registro são procuradas, enquanto você trabalha no PC, nos logs de conversa locais e acrescentadas ao diário (`scripts/diary_backfill.py`. Somente Claude Code e Codex. A conversa completa não é guardada)
-4. **Crescer (dreaming)**: as lições do registro do diário são movidas para `profile/` e afins, duplicatas são unidas, arquivos grandes demais são divididos, contradições são detectadas e o índice é refeito (`dreaming`). Contradições não são corrigidas: são anotadas nas notas de revisão e perguntadas ao usuário na próxima conversa. Decisões vencidas ou ainda marcadas como «por enquanto» também são anotadas
+4. **Crescer (dreaming)**: as lições do registro do diário são movidas para `profile/` e afins, duplicatas são unidas, arquivos grandes demais são divididos, contradições são detectadas e o índice é refeito (`dreaming`). Contradições não são corrigidas: são anotadas nas notas de revisão e perguntadas ao usuário na próxima conversa. Decisões vencidas ou ainda marcadas como «por enquanto» também são anotadas. Quando o mesmo tipo de decisão se repete, também é proposto um critério de decisão (só entra em `profile/principles.md` se você aprovar)
 
 A pasta de memória é uma pasta comum com arquivos Markdown. Não é preciso nenhum aplicativo especial, e ela pode ser aberta em qualquer editor ou a partir de uma pasta sincronizada (OneDrive, Google Drive etc.). O plugin é igual para todos; só a pasta de memória muda.
 
@@ -128,7 +128,7 @@ O plugin não tem relógio próprio. Se você disser "**定期実行を設定し
 | `review-notes.md` | Notas de revisão (contradições, dúvidas, propostas; o que não foi resolvido é perguntado na conversa) |
 | `goal.md` | Objetivos |
 | `diary/` | Registro por dia (resumo e seção "registro") |
-| `profile/` | O que diz respeito ao trabalho da pessoa (jeito de trabalhar, preferências, pessoas com quem trabalha) |
+| `profile/` | O que diz respeito ao trabalho da pessoa (jeito de trabalhar, preferências, pessoas com quem trabalha); os critérios de decisão aprovados ficam em `principles.md` |
 | `work/` `research/` | Lições de trabalho e anotações de pesquisa |
 | `.agent/` | Arquivos auxiliares criados pelas ferramentas (trava, índice em `build/`) |
 
