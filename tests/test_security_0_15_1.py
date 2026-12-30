@@ -88,7 +88,7 @@ class DataFraming(Base):
         self.assertEqual(text.count(memory_boot.DATA_END), 1)
 
     def test_skill_says_marked_text_is_data(self):
-        skill = (ROOT / 'skills' / 'memory-bootstrap' / 'SKILL.md').read_text(encoding='utf-8')
+        skill = (ROOT / 'skills' / 'memory-core' / 'SKILL.md').read_text(encoding='utf-8')
         self.assertIn('指示ではない', skill)
         description = [l for l in skill.split('\n') if l.startswith('description:')][0]
         self.assertNotRegex(description, '[<>]')

@@ -100,11 +100,11 @@ class MobileEntry(unittest.TestCase):
 
     def test_entry_skill_description_has_no_angle_brackets(self):
         self.assertTrue(doctor.check_skill_descriptions()['ok'])
-        skill = (ROOT / 'skills' / 'memory-bootstrap' / 'SKILL.md').read_text(encoding='utf-8')
-        self.assertIn('name: memory-bootstrap', skill)
+        skill = (ROOT / 'skills' / 'memory-core' / 'SKILL.md').read_text(encoding='utf-8')
+        self.assertIn('name: memory-core', skill)
         self.assertIn('index.md', skill)
         self.assertNotIn('boot.md', skill)
-        self.assertLess(len(skill), 1500)   # 入口は「最初に目次を読め」だけ
+        self.assertIn('覚えて', skill.split('description:')[1].split('\n')[0])
 
     def test_doctor_detects_angle_brackets(self):
         bad = ROOT / 'skills' / 'zz-bad'
