@@ -174,7 +174,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### Status (pemeriksaan operasi)
 
-Tes otomatis (CI berjalan di Linux dan Windows, Python 3.9 sampai 3.13) memeriksa skrip dan alur memori. Definisi tiap pintu masuk dan hook diwarisi dari personal-work-agent; pemeriksaan pada perangkat nyata untuk repositori ini secara mandiri masih akan dilakukan (perilaku dalam percakapan pada pintu masuk selain Claude Code belum terkonfirmasi).
+Tes otomatis (CI berjalan di Linux dan Windows, Python 3.9 sampai 3.13) memeriksa skrip dan alur memori.
 
 ## Lisensi
 

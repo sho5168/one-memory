@@ -190,8 +190,8 @@ class ReadmeAndDocs(unittest.TestCase):
     def test_readme_state_section_and_memory_folder_section(self):
         text = (ROOT / 'README.ja.md').read_text(encoding='utf-8')
         state = text[text.index('### 状態'):]
-        for phrase in ('自動テスト', '実機'):
-            self.assertIn(phrase, state)
+        self.assertIn('自動テスト', state)
+        self.assertNotIn('実機', text)  # 実機確認の状況は公開の文書に書かない（SPEC.md）
         self.assertIn('## 記憶フォルダの中身', text)
         self.assertIn('## 安全のための約束', text)
         self.assertIn('personal-work-agent', text)  # 出自の1行

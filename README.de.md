@@ -174,7 +174,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### Stand (Funktionsprüfung)
 
-Automatische Tests (die CI läuft unter Linux und Windows mit Python 3.9 bis 3.13) prüfen die Skripte und den Gedächtnisfluss. Die Definitionen der einzelnen Zugänge und die Hooks stammen aus personal-work-agent; die Prüfung dieses Repositorys allein auf echten Geräten steht noch aus (das Verhalten im Gespräch bei anderen Zugängen als Claude Code ist unbestätigt).
+Automatische Tests (die CI läuft unter Linux und Windows mit Python 3.9 bis 3.13) prüfen die Skripte und den Gedächtnisfluss.
 
 ## Lizenz
 

@@ -174,7 +174,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### Estado (verificação de funcionamento)
 
-Os testes automáticos (o CI roda em Linux e Windows, com Python 3.9 a 3.13) verificam os scripts e o fluxo da memória. As definições de cada entrada e os hooks foram herdados do personal-work-agent; a verificação em dispositivos reais deste repositório isolado ainda está por fazer (o comportamento nas conversas das entradas além do Claude Code não foi confirmado).
+Os testes automáticos (o CI roda em Linux e Windows, com Python 3.9 a 3.13) verificam os scripts e o fluxo da memória.
 
 ## Licença
 

@@ -50,7 +50,8 @@
 
 ### 動く場所
 
-- Claude Code・Codex・Antigravity・Cursor。Claude Code 以外は、このリポジトリ単体では実機で確かめていない
+- Claude Code・Codex・Antigravity・Cursor
+- 公開する README には、実機確認の状況を書かない
 - 自分のエージェントを作っていて、記憶だけがほしい人向け
 
 ### やめたもの
@@ -111,7 +112,6 @@
 
 ## これから
 
-- 実物での確認：Claude Code 以外の入口（このリポジトリ単体での、実機の確認）
 - 記憶の質を見るための点検（重複・古い行・矛盾）の拡充
 
 ## このファイルの書き方

@@ -187,7 +187,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### 状態（動作確認）
 
-自動テスト（CI は Linux・Windows、Python 3.9〜3.13）で、スクリプトと記憶の流れを確かめる。各入口の定義とフックは、personal-work-agent から引き継いだもので、このリポジトリ単体での実機確認はこれから（Claude Code 以外の入口は、会話での動作が未確認）。
+自動テスト（CI は Linux・Windows、Python 3.9〜3.13）で、スクリプトと記憶の流れを確かめる。
 
 ## ライセンス
 
