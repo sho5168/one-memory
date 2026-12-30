@@ -22,7 +22,7 @@ Alur percakapan menjadi memori dan tumbuh terdiri dari empat tahap.
 1. **Baca**: saat sesi dimulai, lokasi folder memori, poin penting pengaturan, daftar isi, baris terbaru log keputusan, catatan konfirmasi yang belum selesai, dan aturan penulisan dimuat otomatis (`scripts/memory_boot.py`). Pada pintu masuk yang tidak memuat otomatis, agen membacanya sendiri mengikuti skill (`memory-core`). Selain itu, pada setiap permintaan, paling banyak 3 baris memori yang tampak terkait diberikan lebih dulu dari indeks (yang dibuat `scripts/memory_compile.py` saat sesi dimulai di PC dan setiap selesai menambah sebagai berkas SQLite milik perangkat di luar folder memori, yaitu di `~/.work-agent/index/`) (`scripts/memory_recall.py`. Pengambilan per permintaan ini hanya berjalan di Claude Code dan Codex. Hanya kandidat, jadi diabaikan bila meleset. Untuk mematikannya, gunakan variabel lingkungan `WORK_AGENT_RECALL=0`)
 2. **Tulis**: selama percakapan, hal yang diputuskan, preferensi, dan "ingat ini" ditulis di bagian paling atas `decisions.md`; hal tentang pekerjaan orangnya di `profile/`; dan di akhir setiap giliran, di bagian "log" buku harian di `diary/`, semuanya langsung saat itu juga (`scripts/memory_append.py`)
 3. **Pungut ulang**: percakapan yang tidak sempat dicatat dicari, saat Anda bekerja di PC, dari log percakapan lokal lalu ditambahkan ke buku harian (`scripts/diary_backfill.py`. Hanya Claude Code dan Codex. Percakapan lengkap tidak disimpan)
-4. **Tumbuhkan (dreaming)**: pelajaran dari log buku harian dipindahkan ke `profile/` dan sejenisnya, duplikat digabung, berkas yang terlalu besar dipecah, kontradiksi dideteksi, dan daftar isi dibuat ulang (`dreaming`). Kontradiksi tidak diperbaiki, melainkan ditulis di catatan konfirmasi dan ditanyakan kepada pengguna pada percakapan berikutnya. Keputusan yang lewat tenggat atau masih "untuk sementara" juga dicatat
+4. **Tumbuhkan (dreaming)**: pelajaran dari log buku harian dipindahkan ke `profile/` dan sejenisnya, duplikat digabung, berkas yang terlalu besar dipecah, kontradiksi dideteksi, dan daftar isi dibuat ulang (`dreaming`). Kontradiksi tidak diperbaiki, melainkan ditulis di catatan konfirmasi dan ditanyakan kepada pengguna pada percakapan berikutnya. Keputusan yang lewat tenggat atau masih "untuk sementara" juga dicatat. Bila cara memutuskan yang sama berulang, patokan keputusan juga diusulkan (hanya masuk ke `profile/principles.md` bila Anda setujui)
 
 Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu aplikasi khusus; bisa dibuka dengan editor apa pun, termasuk dari folder sinkronisasi (OneDrive, Google Drive, dan sebagainya). Plugin-nya sama untuk semua orang; yang berbeda hanya folder memorinya.
 
@@ -128,7 +128,7 @@ Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して
 | `review-notes.md` | Catatan konfirmasi (kontradiksi, hal yang perlu dipastikan, usulan; yang belum selesai ditanyakan dalam percakapan) |
 | `goal.md` | Tujuan |
 | `diary/` | Catatan per hari (ringkasan dan bagian "log") |
-| `profile/` | Hal tentang pekerjaan orangnya (cara kerja, preferensi, orang yang terlibat) |
+| `profile/` | Hal tentang pekerjaan orangnya (cara kerja, preferensi, orang yang terlibat); patokan keputusan yang disetujui ada di `principles.md` |
 | `work/` `research/` | Pelajaran kerja dan bahan riset |
 | `.agent/` | Berkas pendukung yang dibuat alat (kunci, indeks di `build/`) |
 
