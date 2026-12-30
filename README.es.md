@@ -174,7 +174,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### Estado (verificación del funcionamiento)
 
-Las pruebas automáticas (CI en Linux y Windows, Python 3.9 a 3.13) comprueban los scripts y el flujo de la memoria. Las definiciones de cada entrada y los hooks se heredan de personal-work-agent; la verificación en dispositivos reales de este repositorio por sí solo está aún por hacer (el comportamiento en la conversación de las entradas distintas de Claude Code no está confirmado).
+Las pruebas automáticas (CI en Linux y Windows, Python 3.9 a 3.13) comprueban los scripts y el flujo de la memoria.
 
 ## Licencia
 

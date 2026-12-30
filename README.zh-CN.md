@@ -174,7 +174,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### 状态（运行验证）
 
-通过自动测试（CI 在 Linux 和 Windows 上、Python 3.9 至 3.13 运行）来验证脚本和记忆的流程。各入口的定义和钩子沿用自 personal-work-agent，本仓库单独的真机验证还有待进行（Claude Code 以外的入口，对话中的运行情况尚未确认）。
+通过自动测试（CI 在 Linux 和 Windows 上、Python 3.9 至 3.13 运行）来验证脚本和记忆的流程。
 
 ## 许可证
 

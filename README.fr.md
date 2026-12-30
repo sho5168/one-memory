@@ -174,7 +174,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### État (vérification du fonctionnement)
 
-Les tests automatiques (la CI tourne sous Linux et Windows, avec Python 3.9 à 3.13) vérifient les scripts et le flux de la mémoire. Les définitions de chaque entrée et les hooks sont repris de personal-work-agent ; la vérification sur appareils réels de ce dépôt seul reste à faire (le comportement en conversation des entrées autres que Claude Code n'est pas confirmé).
+Les tests automatiques (la CI tourne sous Linux et Windows, avec Python 3.9 à 3.13) vérifient les scripts et le flux de la mémoire.
 
 ## Licence
 

@@ -174,7 +174,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### 상태(동작 확인)
 
-자동 테스트(CI는 Linux·Windows, Python 3.9~3.13)로 스크립트와 기억의 흐름을 확인합니다. 각 입구의 정의와 훅은 personal-work-agent에서 이어받은 것이며, 이 저장소 단독의 실제 기기 확인은 앞으로 할 일입니다(Claude Code 이외의 입구는 대화에서의 동작이 미확인입니다).
+자동 테스트(CI는 Linux·Windows, Python 3.9~3.13)로 스크립트와 기억의 흐름을 확인합니다.
 
 ## 라이선스
 

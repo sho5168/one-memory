@@ -174,7 +174,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### Trạng thái (kiểm tra hoạt động)
 
-Kiểm thử tự động (CI chạy trên Linux và Windows, Python 3.9 đến 3.13) xác nhận các script và luồng bộ nhớ. Định nghĩa và hook của từng lối vào được kế thừa từ personal-work-agent; việc kiểm tra trên thiết bị thật cho riêng kho này còn chưa làm (hoạt động trong trò chuyện của các lối vào ngoài Claude Code chưa được xác nhận).
+Kiểm thử tự động (CI chạy trên Linux và Windows, Python 3.9 đến 3.13) xác nhận các script và luồng bộ nhớ.
 
 ## Giấy phép
 

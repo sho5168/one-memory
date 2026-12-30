@@ -189,7 +189,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### Status (verification)
 
-Automated tests (CI runs on Linux and Windows, Python 3.9–3.13) check the scripts and the memory flow. The definitions and hooks of each entrance are carried over from personal-work-agent; real-device verification of this repository on its own is still to come (conversation behavior on entrances other than Claude Code is unverified).
+Automated tests (CI runs on Linux and Windows, Python 3.9–3.13) check the scripts and the memory flow.
 
 ## License
 

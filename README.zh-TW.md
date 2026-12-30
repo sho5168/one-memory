@@ -174,7 +174,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ### 狀態（運作驗證）
 
-透過自動測試（CI 在 Linux 與 Windows 上、Python 3.9 至 3.13 執行）來驗證腳本與記憶的流程。各入口的定義與 hook 沿用自 personal-work-agent，本儲存庫單獨的實機驗證還有待進行（Claude Code 以外的入口，對話中的運作情況尚未確認）。
+透過自動測試（CI 在 Linux 與 Windows 上、Python 3.9 至 3.13 執行）來驗證腳本與記憶的流程。
 
 ## 授權
 
