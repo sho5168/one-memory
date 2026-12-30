@@ -244,8 +244,8 @@ class EntryOwnFolder(unittest.TestCase):
         self.assertIn('agent-memory', line)
         self.assertIn('index.md', line)
 
-    def test_bootstrap_skill_requires_owner_checks(self):
-        text = (ROOT / 'skills' / 'memory-bootstrap' / 'SKILL.md').read_text(encoding='utf-8')
+    def test_entry_skill_requires_owner_checks(self):
+        text = (ROOT / 'skills' / 'memory-core' / 'SKILL.md').read_text(encoding='utf-8')
         for phrase in ('持ち主', '共有された', '複数', '尋ねる', 'index.md', '最初に読むもの', 'データ'):
             self.assertIn(phrase, text)
         setup_text = (ROOT / 'skills' / 'setup' / 'SKILL.md').read_text(encoding='utf-8')
