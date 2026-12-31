@@ -120,7 +120,7 @@ The basic way is to install it as a plugin in Claude Code or Codex. If you also 
 
 ## Running the nightly pass automatically
 
-The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a cloud scheduled run of ""`dreaming の手順で記憶整理をして`"" ("tidy the memory following the dreaming procedure"), Tuesday to Saturday at 2:00; it runs with the PC closed. Nothing is scheduled on your PC. If the memory folder is not on a cloud drive or your app has no cloud scheduled runs, it does not run automatically: ask "記憶整理をして" ("tidy my memory") and it runs on the spot. For details, see [docs/scheduling.md](docs/scheduling.md).
+The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a cloud scheduled run of ""`dreaming の手順で記憶整理をして`"" ("tidy the memory following the dreaming procedure"), Tuesday to Saturday at 2:00; it runs with the PC closed. Nothing is scheduled on your PC. If the memory folder is not on a cloud drive or your app has no cloud scheduled runs, it does not run automatically: ask "記憶整理をして" ("tidy my memory") and it runs on the spot. For details, see [docs/scheduling.md](docs/scheduling.md). In ChatGPT and Codex, every run arrives in the same chat.
 
 ## Settings
 
@@ -140,9 +140,9 @@ The plugin has no clock of its own. Say "**定期実行を設定して**" ("set 
 | `decisions.md` | One line per decision, preference or "remember this" (newest first). Old lines roll over by month into `decisions/YYYY-MM.md` |
 | `review-notes.md` | Review notes (contradictions, questions, proposals; unresolved ones are asked about in conversation) |
 | `goal.md` | Goals |
-| `diary/` | Records by day (summary and a "log" section) |
+| `diary/YYYY/MM/` | Records by day (summary and a "log" section) |
 | `profile/` | Your own work: how you work, preferences, people you work with; approved decision principles go in `principles.md` |
-| `work/` `research/` | Work lessons and research notes |
+| `work/` `research/` | Work lessons and research notes. Each project gets `work/projects/<name>/`, with the current state in `context.md` and the past in `history/` |
 | `.agent/` | Helper files made by the tools (lock, the index in `build/`) |
 
 A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how preferences and decisions grow out of five days of diary).
@@ -159,7 +159,7 @@ A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how pre
 - **A failure never stops the conversation**: automatic loading ends silently on any failure
 - **Keep the memory folder where others cannot write**: `settings.md` in the memory folder decides which irreversible actions skip confirmation, so a folder that others can edit lets them steer what runs
 - **No personal data or keys in the repository**
-- **Only records and documents go in the memory folder**: no code (scripts or programs). Skills you create also stay out of it, in your PC's skill location
+- **Only records and documents go in the memory folder**: no code (scripts or programs). Skills you create also stay out of it, in your PC's skill location. Materials such as Excel or PDF files are not put there; only where they are is remembered
 
 ## Check (doctor)
 

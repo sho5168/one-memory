@@ -106,7 +106,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 自动运行夜间整理
 
-插件本身没有时钟。对它说“**定期実行を設定して**”（“设置定时运行”），智能体就会在云端创建“`dreaming の手順で記憶整理をして`”（“按 dreaming 的步骤整理记忆”）的定时运行（周二至周六 2:00；电脑关机也会运行）。不会在本机创建。记忆文件夹不在云盘上，或应用不支持云端定时运行时，不会自动运行；说“記憶整理をして”（“整理记忆”）就会当场运行。详情见 [docs/scheduling.md](docs/scheduling.md)。
+插件本身没有时钟。对它说“**定期実行を設定して**”（“设置定时运行”），智能体就会在云端创建“`dreaming の手順で記憶整理をして`”（“按 dreaming 的步骤整理记忆”）的定时运行（周二至周六 2:00；电脑关机也会运行）。不会在本机创建。记忆文件夹不在云盘上，或应用不支持云端定时运行时，不会自动运行；说“記憶整理をして”（“整理记忆”）就会当场运行。详情见 [docs/scheduling.md](docs/scheduling.md)。在 ChatGPT 和 Codex 中，每次都发到同一个聊天。
 
 ## 设置
 
@@ -126,9 +126,9 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `decisions.md` | 决定、偏好、“记住这个”的单行记录（新的在前）。旧的行按月转存到 `decisions/YYYY-MM.md` |
 | `review-notes.md` | 确认备忘（矛盾、确认、建议。未解决的会在对话中询问） |
 | `goal.md` | 目标 |
-| `diary/` | 按日记录（摘要和“日志”部分） |
+| `diary/YYYY/MM/` | 按日记录（摘要和“日志”部分） |
 | `profile/` | 本人的工作内容（工作方式、偏好、相关的人）；认可过的判断标准写在 `principles.md` |
-| `work/` `research/` | 工作经验、调查笔记 |
+| `work/` `research/` | 工作经验、调查笔记。每个项目在 `work/projects/<名称>/` 中，`context.md` 写当前状态，`history/` 写经过 |
 | `.agent/` | 工具生成的幕后文件（锁、`build/` 中的索引） |
 
 样例见 [examples/sample-vault](examples/sample-vault/README.md)（从 5 天的日记中，偏好和决定逐渐成长的样子）。
@@ -144,7 +144,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 - **不写公司信息**：含禁用词的行不会写入（追加工具会拦住）
 - **即使失败也不中断对话**：自动载入无论发生什么失败，都会静默结束
 - **不把个人信息和密钥放进仓库**
-- **记忆文件夹只放记录和文档**：不放代码（脚本・程序）。自制技能也不放在记忆文件夹，而是放在这台电脑的技能目录
+- **记忆文件夹只放记录和文档**：不放代码（脚本・程序）。自制技能也不放在记忆文件夹，而是放在这台电脑的技能目录。Excel、PDF 等资料不放进去，只记住它们的位置
 
 ## 检查（doctor）
 

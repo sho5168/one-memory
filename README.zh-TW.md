@@ -106,7 +106,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 自動執行夜間整理
 
-外掛本身沒有時鐘。對它說「**定期実行を設定して**」（「設定定期執行」），代理人就會在雲端建立「`dreaming の手順で記憶整理をして`」（「依 dreaming 的步驟整理記憶」）的定期執行（週二至週六 2:00；電腦關機也會執行）。不會在本機建立。記憶資料夾不在雲端硬碟上，或應用程式不支援雲端定期執行時，不會自動執行；說「記憶整理をして」（「整理記憶」）就會當場執行。詳情見 [docs/scheduling.md](docs/scheduling.md)。
+外掛本身沒有時鐘。對它說「**定期実行を設定して**」（「設定定期執行」），代理人就會在雲端建立「`dreaming の手順で記憶整理をして`」（「依 dreaming 的步驟整理記憶」）的定期執行（週二至週六 2:00；電腦關機也會執行）。不會在本機建立。記憶資料夾不在雲端硬碟上，或應用程式不支援雲端定期執行時，不會自動執行；說「記憶整理をして」（「整理記憶」）就會當場執行。詳情見 [docs/scheduling.md](docs/scheduling.md)。在 ChatGPT 和 Codex 中，每次都送到同一個聊天。
 
 ## 設定
 
@@ -126,9 +126,9 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `decisions.md` | 決定、偏好、「記住這個」的單行紀錄（新的在前）。舊的行按月轉存到 `decisions/YYYY-MM.md` |
 | `review-notes.md` | 確認備忘（矛盾、確認、建議。未解決的會在對話中詢問） |
 | `goal.md` | 目標 |
-| `diary/` | 按日紀錄（摘要與「日誌」部分） |
+| `diary/YYYY/MM/` | 按日紀錄（摘要與「日誌」部分） |
 | `profile/` | 本人的工作內容（工作方式、偏好、相關的人）；認可過的判斷準則寫在 `principles.md` |
-| `work/` `research/` | 工作經驗、調查筆記 |
+| `work/` `research/` | 工作經驗、調查筆記。每個項目在 `work/projects/<名稱>/` 中，`context.md` 寫目前狀態，`history/` 寫經過 |
 | `.agent/` | 工具產生的幕後檔案（鎖定檔、`build/` 中的索引） |
 
 範例見 [examples/sample-vault](examples/sample-vault/README.md)（從 5 天的日記中，偏好與決定逐漸成長的樣子）。
@@ -144,7 +144,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 - **不寫公司資訊**：含禁用詞的行不會寫入（追加工具會攔住）
 - **即使失敗也不中斷對話**：自動載入無論發生什麼失敗，都會靜默結束
 - **不把個人資訊與金鑰放進儲存庫**
-- **記憶資料夾只放記錄和文件**：不放程式碼（腳本・程式）。自製技能也不放在記憶資料夾，而是放在這台電腦的技能目錄
+- **記憶資料夾只放記錄和文件**：不放程式碼（腳本・程式）。自製技能也不放在記憶資料夾，而是放在這台電腦的技能目錄。Excel、PDF 等資料不放進去，只記住它們的位置
 
 ## 檢查（doctor）
 

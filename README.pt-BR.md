@@ -106,7 +106,7 @@ Requer Python 3.9 ou superior e o comando da entrada em que se instala. Com `--h
 
 ## Executar a arrumação noturna automaticamente
 
-O plugin não tem relógio próprio. Se você disser "**定期実行を設定して**" ("configure a execução agendada"), o agente cria na nuvem a tarefa "`dreaming の手順で記憶整理をして`" ("arrume a memória pelo procedimento do dreaming"), de terça a sábado às 2:00; roda com o PC desligado. Nada é agendado no seu PC. Se a pasta de memória não está numa unidade na nuvem ou o seu app não tem execuções agendadas na nuvem, nada roda sozinho: peça "記憶整理をして" ("arrume a memória") e ele executa na hora. Mais detalhes em [docs/scheduling.md](docs/scheduling.md).
+O plugin não tem relógio próprio. Se você disser "**定期実行を設定して**" ("configure a execução agendada"), o agente cria na nuvem a tarefa "`dreaming の手順で記憶整理をして`" ("arrume a memória pelo procedimento do dreaming"), de terça a sábado às 2:00; roda com o PC desligado. Nada é agendado no seu PC. Se a pasta de memória não está numa unidade na nuvem ou o seu app não tem execuções agendadas na nuvem, nada roda sozinho: peça "記憶整理をして" ("arrume a memória") e ele executa na hora. Mais detalhes em [docs/scheduling.md](docs/scheduling.md). No ChatGPT e no Codex, cada execução chega no mesmo chat.
 
 ## Configuração
 
@@ -126,9 +126,9 @@ O plugin não tem relógio próprio. Se você disser "**定期実行を設定し
 | `decisions.md` | Uma linha por decisão, preferência ou "lembre-se disto" (mais novas primeiro). As linhas antigas são transferidas por mês para `decisions/YYYY-MM.md` |
 | `review-notes.md` | Notas de revisão (contradições, dúvidas, propostas; o que não foi resolvido é perguntado na conversa) |
 | `goal.md` | Objetivos |
-| `diary/` | Registro por dia (resumo e seção "registro") |
+| `diary/YYYY/MM/` | Registro por dia (resumo e seção "registro") |
 | `profile/` | O que diz respeito ao trabalho da pessoa (jeito de trabalhar, preferências, pessoas com quem trabalha); os critérios de decisão aprovados ficam em `principles.md` |
-| `work/` `research/` | Lições de trabalho e anotações de pesquisa |
+| `work/` `research/` | Lições de trabalho e anotações de pesquisa. Cada caso tem `work/projects/<nome>/`, com o estado atual em `context.md` e o histórico em `history/` |
 | `.agent/` | Arquivos auxiliares criados pelas ferramentas (trava, índice em `build/`) |
 
 Há um exemplo em [examples/sample-vault](examples/sample-vault/README.md) (como preferências e decisões crescem a partir de 5 dias de diário).
@@ -144,7 +144,7 @@ Há um exemplo em [examples/sample-vault](examples/sample-vault/README.md) (como
 - **Não se escrevem informações da empresa**: linhas com palavras proibidas não são escritas (a ferramenta de acréscimo as barra)
 - **Uma falha não interrompe a conversa**: o carregamento automático termina em silêncio diante de qualquer falha
 - **Nenhum dado pessoal nem chave no repositório**
-- **Na pasta de memória só entram registros e documentos**: nada de código (scripts ou programas). As skills que você criar também não ficam nela, e sim no local de skills do seu PC
+- **Na pasta de memória só entram registros e documentos**: nada de código (scripts ou programas). As skills que você criar também não ficam nela, e sim no local de skills do seu PC. Materiais como Excel ou PDF não ficam lá; só se lembra onde estão
 
 ## Verificação (doctor)
 

@@ -106,7 +106,7 @@ Nécessite Python 3.9 ou supérieur et la commande de l'entrée dans laquelle on
 
 ## Lancer le rangement nocturne automatiquement
 
-Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** » (« configure l'exécution planifiée »), l'agent crée dans le cloud la tâche « `dreaming の手順で記憶整理をして` » (« range la mémoire avec la procédure de dreaming »), du mardi au samedi à 2:00 ; elle fonctionne PC éteint. Rien n'est planifié sur votre PC. Si le dossier de mémoire n'est pas sur un disque cloud ou si votre application n'a pas d'exécutions planifiées dans le cloud, rien ne s'exécute automatiquement : demandez « 記憶整理をして » (« range la mémoire ») et cela s'exécute aussitôt. Détails dans [docs/scheduling.md](docs/scheduling.md).
+Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** » (« configure l'exécution planifiée »), l'agent crée dans le cloud la tâche « `dreaming の手順で記憶整理をして` » (« range la mémoire avec la procédure de dreaming »), du mardi au samedi à 2:00 ; elle fonctionne PC éteint. Rien n'est planifié sur votre PC. Si le dossier de mémoire n'est pas sur un disque cloud ou si votre application n'a pas d'exécutions planifiées dans le cloud, rien ne s'exécute automatiquement : demandez « 記憶整理をして » (« range la mémoire ») et cela s'exécute aussitôt. Détails dans [docs/scheduling.md](docs/scheduling.md). Dans ChatGPT et Codex, chaque exécution arrive dans la même conversation.
 
 ## Configuration
 
@@ -126,9 +126,9 @@ Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** »
 | `decisions.md` | Une ligne par décision, préférence ou « retiens ça » (les plus récentes d'abord). Les anciennes lignes sont reportées par mois dans `decisions/YYYY-MM.md` |
 | `review-notes.md` | Notes de revue (contradictions, questions, propositions ; ce qui reste non résolu est demandé en conversation) |
 | `goal.md` | Objectifs |
-| `diary/` | Notes par jour (résumé et section « journal ») |
+| `diary/YYYY/MM/` | Notes par jour (résumé et section « journal ») |
 | `profile/` | Ce qui concerne le travail de la personne (façon de travailler, préférences, personnes avec qui elle travaille) ; les critères de décision approuvés vont dans `principles.md` |
-| `work/` `research/` | Enseignements du travail et notes de recherche |
+| `work/` `research/` | Enseignements du travail et notes de recherche. Chaque dossier a `work/projects/<nom>/`, avec l’état actuel dans `context.md` et l’historique dans `history/` |
 | `.agent/` | Fichiers auxiliaires créés par les outils (verrou, index dans `build/`) |
 
 Un exemple se trouve dans [examples/sample-vault](examples/sample-vault/README.md) (comment préférences et décisions grandissent à partir de 5 jours de carnet).
@@ -144,7 +144,7 @@ Un exemple se trouve dans [examples/sample-vault](examples/sample-vault/README.m
 - **Aucune information d'entreprise n'est écrite** : les lignes contenant des mots interdits ne sont pas écrites (l'outil d'ajout les bloque)
 - **Un échec n'arrête jamais la conversation** : le chargement automatique se termine en silence quel que soit l'échec
 - **Aucune donnée personnelle ni clé dans le dépôt**
-- **Le dossier mémoire ne contient que des notes et des documents** : pas de code (scripts ou programmes). Vos propres skills n'y vont pas non plus, mais dans l'emplacement des skills de votre PC
+- **Le dossier mémoire ne contient que des notes et des documents** : pas de code (scripts ou programmes). Vos propres skills n'y vont pas non plus, mais dans l'emplacement des skills de votre PC. Les documents comme Excel ou PDF n’y sont pas placés ; seul leur emplacement est mémorisé
 
 ## Vérification (doctor)
 

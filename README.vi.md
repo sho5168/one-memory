@@ -106,7 +106,7 @@ Yêu cầu Python 3.9 trở lên và lệnh của lối vào cần cài. Chọn 
 
 ## Tự động chạy dọn dẹp ban đêm
 
-Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定して**" ("hãy thiết lập chạy định kỳ"), tác tử sẽ tạo trên đám mây tác vụ "`dreaming の手順で記憶整理をして`" ("sắp xếp bộ nhớ theo quy trình dreaming"), 2:00 từ thứ Ba đến thứ Bảy; vẫn chạy khi máy tính tắt. Không có gì được đặt lịch trên máy của bạn. Nếu thư mục bộ nhớ không nằm trên ổ đám mây hoặc ứng dụng không có chạy định kỳ trên đám mây thì không tự chạy: hãy nhờ "記憶整理をして" ("hãy sắp xếp bộ nhớ") là chạy ngay. Chi tiết xem [docs/scheduling.md](docs/scheduling.md).
+Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定して**" ("hãy thiết lập chạy định kỳ"), tác tử sẽ tạo trên đám mây tác vụ "`dreaming の手順で記憶整理をして`" ("sắp xếp bộ nhớ theo quy trình dreaming"), 2:00 từ thứ Ba đến thứ Bảy; vẫn chạy khi máy tính tắt. Không có gì được đặt lịch trên máy của bạn. Nếu thư mục bộ nhớ không nằm trên ổ đám mây hoặc ứng dụng không có chạy định kỳ trên đám mây thì không tự chạy: hãy nhờ "記憶整理をして" ("hãy sắp xếp bộ nhớ") là chạy ngay. Chi tiết xem [docs/scheduling.md](docs/scheduling.md). Trong ChatGPT và Codex, lần chạy nào cũng đến cùng một cuộc trò chuyện.
 
 ## Cài đặt
 
@@ -126,9 +126,9 @@ Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定
 | `decisions.md` | Một dòng cho mỗi quyết định, sở thích hoặc "hãy nhớ điều này" (mới nhất trước). Các dòng cũ được chuyển theo tháng sang `decisions/YYYY-MM.md` |
 | `review-notes.md` | Ghi chú xác nhận (mâu thuẫn, điều cần xác nhận, đề xuất; điều chưa giải quyết sẽ được hỏi trong cuộc trò chuyện) |
 | `goal.md` | Mục tiêu |
-| `diary/` | Ghi chép theo ngày (tóm tắt và mục "nhật ký") |
+| `diary/YYYY/MM/` | Ghi chép theo ngày (tóm tắt và mục "nhật ký") |
 | `profile/` | Việc của chính người dùng (cách làm việc, sở thích, những người liên quan); tiêu chí quyết định đã duyệt nằm trong `principles.md` |
-| `work/` `research/` | Bài học công việc và tài liệu tìm hiểu |
+| `work/` `research/` | Bài học công việc và tài liệu tìm hiểu. Mỗi vụ việc có `work/projects/<tên>/`, trạng thái hiện tại ở `context.md`, diễn biến ở `history/` |
 | `.agent/` | Các tệp hậu trường do công cụ tạo (khóa, chỉ mục trong `build/`) |
 
 Có bản mẫu tại [examples/sample-vault](examples/sample-vault/README.md) (cách sở thích và quyết định lớn dần từ 5 ngày sổ tay).
@@ -144,7 +144,7 @@ Có bản mẫu tại [examples/sample-vault](examples/sample-vault/README.md) (
 - **Không ghi thông tin công ty**: dòng có từ cấm không được ghi (công cụ ghi thêm sẽ chặn)
 - **Lỗi không làm dừng cuộc trò chuyện**: việc nạp tự động kết thúc lặng lẽ dù gặp lỗi gì
 - **Không đưa thông tin cá nhân và khóa vào kho mã**
-- **Thư mục bộ nhớ chỉ chứa ghi chép và tài liệu**: không đặt mã (script, chương trình). Skill tự tạo cũng không để ở đó mà để ở nơi chứa skill của máy
+- **Thư mục bộ nhớ chỉ chứa ghi chép và tài liệu**: không đặt mã (script, chương trình). Skill tự tạo cũng không để ở đó mà để ở nơi chứa skill của máy. Tài liệu như Excel hay PDF không đặt vào đó; chỉ nhớ vị trí của chúng
 
 ## Kiểm tra (doctor)
 
