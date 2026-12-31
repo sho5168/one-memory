@@ -252,20 +252,21 @@ def build(day, project=None, home_dir=None, host=None, vault=None, diary_dir=Non
         report.update(ok=False, sessions=[], reason='会話ログを読めません: %s' % error)
         return report
     report['notes'] = list(host_notes) + notes
-    diary_text, report['diary_checked'] = '', False
+    lines, report['diary_checked'] = [], False
     if root is not None:
-        diary = root / (diary_dir or vault_names.load(root)['diary']) / (day.isoformat() + '.md')
-        report['diary'] = str(diary)
-        report['diary_exists'] = diary.is_file()
-        if diary.is_file():
+        names = vault_names.load(root)
+        if diary_dir:
+            names = dict(names, diary=diary_dir)
+        files = vault_names.diary_day_files(root, names, day)
+        report['diary'] = str(vault_names.diary_path(root, names, day))
+        report['diary_exists'] = bool(files)
+        report['diary_checked'] = True
+        for diary in files:
             try:
-                diary_text = diary.read_text(encoding='utf-8-sig', errors='replace')
-                report['diary_checked'] = True
+                lines.extend(log_section(diary.read_text(encoding='utf-8-sig', errors='replace')))
             except OSError as error:
+                report['diary_checked'] = False
                 report['notes'].append('日記を読めません（%s）。照合していません' % type(error).__name__)
-        else:
-            report['diary_checked'] = True
-    lines = log_section(diary_text)
     ranges = logged_ranges(lines)
     pending, logged, private = [], 0, 0
     for session in sessions:

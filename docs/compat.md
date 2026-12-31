@@ -4,6 +4,7 @@
 
 | 何を読むか | どこ | 入った版 | 外す予定 |
 |---|---|---|---|
+| 日記の旧い置き場（日記フォルダの直下の `YYYY-MM-DD.md`）。既定は `YYYY/MM/YYYY-MM-DD.md` になった。直下の日記も読み、記憶整理が移す （upkeep: diary-year-month） | `scripts/vault_names.py`（`diary_files`・`diary_path`）・`skills/dreaming/SKILL.md` | 0.59.0 | 未定（直下の日記が残らなくなってから） |
 | 旧名の設定ファイル `設定.md`（`settings.md` が先、無ければ読む） | `scripts/vault_names.py`（`SETTINGS_NAMES`）・`vault_settings.py`・`setup.py`（あれば設定ファイルを作らない）、`skills/memory-conventions` | 0.1.0（最初から） | 未定（移行の道具へ移したあと。`settings.md` へ名前を変える段として） |
 | 新しく作る記憶フォルダの既定の名前を `Agent Memory` にした（旧い既定は `AgentMemory`）。同じ場所に旧い名前のフォルダが既にあれば、候補の一覧でもそのフォルダを出す。既にある記憶フォルダは、名前を変えない・動かさない （upkeep: vault-folder-name） | `scripts/setup.py`（`existing_or_default`・`LEGACY_FOLDER_NAMES`）・`scripts/upkeep_rules.py`（`LEGACY_VAULT_FOLDER_NAMES`） | 0.24.0 | 未定（旧い名前の記憶フォルダが残らなくなってから。利用者のフォルダなので、こちらからは動かさない） |
 | 設定ファイルの旧い見出し「AI利用の分類」（「ログの分類」が無いときだけ）。移行の段 `0003-schedule-labels` が、見出しの行が `## AI利用の分類（ai-usage）` と一字一句同じときだけ、新しい見出しに直す （upkeep: settings-heading-log-categories） | `scripts/usage_categories.py`（`LEGACY_HEADINGS`） | 0.9.0（推測。0.3.0 の追加時からの可能性） | 未定（移行の道具へ移したあと） |

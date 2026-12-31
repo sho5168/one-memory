@@ -18,6 +18,7 @@
 import hashlib
 import json
 import os
+from datetime import date
 import sqlite3
 import subprocess
 import sys
@@ -423,9 +424,12 @@ def _newest_cheap_change(vault, names):
         value = names.get(key)
         if value:
             candidates.append(vault / value)
+    import vault_names
+    if names.get('diary'):   # 年・月のフォルダの中の追加は、日記フォルダの更新時刻に出ない
+        year, month, _name = vault_names.diary_parts(date.today())
+        candidates.append(vault / names['diary'] / year / month)
     decisions = names.get('decisions')
     if decisions:
-        import vault_names
         candidates.append(vault / vault_names.monthly_dir(names))
     try:
         with os.scandir(str(vault)) as handle:

@@ -101,7 +101,7 @@ class SetupStructure(unittest.TestCase):
             for name in [n for n in setup_module.STARTER_FOLDERS if n != 'work']:
                 readme = (vault / name / 'README.md').read_text(encoding='utf-8')
                 self.assertIn('| パス | 何のファイルか |', readme)
-            diaries = list((vault / 'diary').glob('2*.md'))
+            diaries = list((vault / 'diary').rglob('2*.md'))
             self.assertEqual(len(diaries), 1)
             self.assertIn('## ログ', diaries[0].read_text(encoding='utf-8'))
             index = (vault / 'index.md').read_text(encoding='utf-8')
@@ -176,7 +176,7 @@ class MemoryBoot(BootBase):
         self.assertNotIn('決定その10（', text)
         self.assertIn('未解決 2 件', text)
         self.assertIn('一つ目', text)
-        self.assertIn('diary/YYYY-MM-DD.md', text)
+        self.assertIn('diary/YYYY/MM/YYYY-MM-DD.md', text)
         self.assertIn('結論', text)  # 出力形式の規則も入る
         self.assertLessEqual(len(text), 6000)
 

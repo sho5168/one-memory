@@ -70,7 +70,7 @@ class Log(unittest.TestCase):
         self.folder.cleanup()
 
     def diary(self):
-        return (self.root / 'diary' / '2026-11-28.md').read_bytes().decode('utf-8')
+        return (self.root / 'diary' / '2026' / '11' / '2026-11-28.md').read_bytes().decode('utf-8')
 
     def test_creates_diary_from_template(self):
         result = memory_append.append_log(self.root, '話題 — やったこと', '09:05', DAY)
@@ -80,18 +80,18 @@ class Log(unittest.TestCase):
         self.assertTrue(text.rstrip().endswith('- 09:05 話題 — やったこと'))
 
     def test_appends_to_end_of_log_section(self):
-        write(self.root / 'diary' / '2026-11-28.md', '# 2026-11-28\n\n要約\n\n## ログ\n- 08:00 a — b\n\n## メモ\n別の節\n')
+        write(self.root / 'diary' / '2026' / '11' / '2026-11-28.md', '# 2026-11-28\n\n要約\n\n## ログ\n- 08:00 a — b\n\n## メモ\n別の節\n')
         memory_append.append_log(self.root, '直して — やった', '10:00', DAY)
         self.assertEqual(self.diary(), '# 2026-11-28\n\n要約\n\n## ログ\n- 08:00 a — b\n- 10:00 直して — やった\n\n## メモ\n別の節\n')
 
     def test_adds_section_when_missing_and_skips_duplicate(self):
-        write(self.root / 'diary' / '2026-11-28.md', '# 2026-11-28\n\n要約\n')
+        write(self.root / 'diary' / '2026' / '11' / '2026-11-28.md', '# 2026-11-28\n\n要約\n')
         memory_append.append_log(self.root, 'x — y', '7:30', DAY)
         self.assertEqual(self.diary(), '# 2026-11-28\n\n要約\n\n## ログ\n- 07:30 x — y\n')
         self.assertTrue(memory_append.append_log(self.root, 'x — y', '07:30', DAY)['duplicate'])
 
     def test_trailing_blank_lines_do_not_fail_readback(self):
-        write(self.root / 'diary' / '2026-11-28.md', '# 2026-11-28\n\n要約\n\n\n')
+        write(self.root / 'diary' / '2026' / '11' / '2026-11-28.md', '# 2026-11-28\n\n要約\n\n\n')
         result = memory_append.append_log(self.root, 'x — y', '07:30', DAY)
         self.assertTrue(result['ok'])
         self.assertEqual(self.diary(), '# 2026-11-28\n\n要約\n\n## ログ\n- 07:30 x — y\n\n\n')
@@ -113,7 +113,7 @@ class Log(unittest.TestCase):
     def test_real_diary_folder_name_and_bad_time(self):
         write(self.root / 'settings.md', '## 起点ファイルの実名\n\n| 役割 | 実名 |\n|---|---|\n| 日記フォルダ | 日記/ |\n')
         memory_append.append_log(self.root, 'a — b', '01:00', DAY)
-        self.assertTrue((self.root / '日記' / '2026-11-28.md').is_file())
+        self.assertTrue((self.root / '日記' / '2026' / '11' / '2026-11-28.md').is_file())
         with self.assertRaises(ValueError):
             memory_append.append_log(self.root, 'a — b', '25:00', DAY)
 
@@ -127,7 +127,7 @@ class LogNewFormat(unittest.TestCase):
         self.folder.cleanup()
 
     def diary(self):
-        return (self.root / 'diary' / '2026-11-28.md').read_bytes().decode('utf-8')
+        return (self.root / 'diary' / '2026' / '11' / '2026-11-28.md').read_bytes().decode('utf-8')
 
     def test_new_format_line_with_times_and_category(self):
         memory_append.append_log(self.root, '週報 — 下書きを直した', '9:05', DAY, '09:40', '文章・資料')
