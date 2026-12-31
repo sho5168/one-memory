@@ -179,44 +179,6 @@ def theme_layout(vault, names):
     return tops, prune, prune_rels
 
 
-def scan_originals(vault, names, extensions):
-    """テーマ別のフォルダの下の、md 以外の原本（拡張子が extensions の中）を (rel, path, stat) で返す（順はパス順）。
-    隠しファイル・隠しフォルダ、アーカイブ・日記などテーマ別でないフォルダは、テーマ別ファイルの走査と同じに外す。トップ直下のファイルは見ない。"""
-    vault = str(vault)
-    tops, prune, prune_rels = theme_layout(vault, names)
-    root_real = Path(vault).resolve()
-    found = []
-    for top in tops:
-        top_real = Path(os.path.join(vault, top)).resolve()
-        pending = [(os.path.join(vault, top), top + '/', top_real, frozenset([root_real, top_real]))]
-        while pending:
-            folder, rel_folder, folder_real, chain = pending.pop()
-            try:
-                with os.scandir(folder) as handle:
-                    children = list(handle)
-            except OSError:
-                continue
-            for child in children:
-                name = child.name
-                if name.startswith('.'):
-                    continue
-                try:
-                    real = vault_names.child_real(root_real, folder_real, child.path, name)
-                    if real is None:
-                        continue
-                    if child.is_dir():
-                        if real not in chain and name not in prune and (rel_folder + name) not in prune_rels:
-                            pending.append((child.path, rel_folder + name + '/', real, chain | {real}))
-                        continue
-                    ext = name.rsplit('.', 1)[-1].lower() if '.' in name else ''
-                    if ext in extensions and child.is_file():
-                        found.append((rel_folder + name, child.path, child.stat()))
-                except OSError:
-                    continue
-    found.sort(key=_by_parts)
-    return found
-
-
 def scan_sources(vault, names, today):
     """原本のファイルを1回の走査で列挙する。{decisions, theme, diary}（それぞれ Source のリスト。theme はパス順、diary は名前順）。"""
     vault = str(vault)
@@ -365,7 +327,7 @@ def parse_source(src, banned):
         return None
     meta = None
     if src.kind == 'theme':   # 冒頭の枠（種類・関係）は、行にも要約にも入れない
-        meta = vault_frontmatter.read_meta(text, src.rel, banned, src.path)
+        meta = vault_frontmatter.read_meta(text, src.rel, banned)
         text = vault_frontmatter.split_front_matter(text)[1]
         title, targets, names = vault_graph.extract_links(text)   # 題名・本文のリンク（graph.json の材料）
         # 題名・リンクの行き先・[[名前]] も、禁止語を含むものは入れない（cache.json・graph.json に生の語を残さない）

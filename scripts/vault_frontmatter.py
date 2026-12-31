@@ -19,18 +19,12 @@ related:
 - 種類が無いファイルは、最上位のフォルダから推す（推した印を付ける）。設定ファイルの「記憶の種類（types）」の節で、種類を足せる。
 """
 import re
-from pathlib import Path
 
 import vault_names
 
 DEFAULT_TYPES = ('person', 'preference', 'project', 'topic', 'decision', 'event', 'source', 'private')
 FOLDER_TYPES = {'profile': 'person', 'work': 'project', 'projects': 'project', 'research': 'topic', 'private': 'private'}
 FALLBACK_TYPE = 'topic'
-# 要約カード（原本の横の「<原本の名前>.md」）を作る原本の拡張子。txt・json は入れない（md と同じく、そのまま読める）
-ORIGINAL_EXTENSIONS = ('pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'key', 'numbers', 'pages',
-                       'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic', 'svg',
-                       'mp3', 'm4a', 'wav', 'mp4', 'mov',
-                       'gdoc', 'gsheet', 'gslides')
 TYPES_HEADING = '記憶の種類'
 MAX_BLOCK_LINES = 100
 
@@ -159,22 +153,10 @@ def infer_type(rel):
     return FOLDER_TYPES.get(top, FALLBACK_TYPE)
 
 
-def card_original(name):
-    """要約カードの名前「<原本の名前>.<拡張子>.md」から原本の名前。カードの名前でなければ None。"""
-    name = (name or '').replace('\\', '/').rsplit('/', 1)[-1]
-    if not name.lower().endswith('.md'):
-        return None
-    original = name[:-3]
-    ext = original.rsplit('.', 1)[-1].lower() if '.' in original else ''
-    if ext in ORIGINAL_EXTENSIONS and len(original) > len(ext) + 1:
-        return original
-    return None
-
-
-def read_meta(text, rel, banned=None, path=None):
+def read_meta(text, rel, banned=None):
     """ファイルの本文から、索引に入れる情報 {'type', 'inferred', 'status', 'aliases', 'related', 'file', 'kind', 'present'}。例外は出さない。
     present は、冒頭の枠があるか。禁止語を含む値は入れない（banned は語の一覧）。未知の種類かどうかは、設定を読む側が決める。
-    file・kind は要約カードの原本の名前と種別（枠の file・kind）。path（ファイルの実際の場所）を渡すと、種類が無い「<名前>.<拡張子>.md」で、隣に原本があれば source と推す。"""
+    file・kind は前の版の要約カードの原本の名前と種別（枠の file・kind）。"""
     try:
         import vault_settings
         block, _ = split_front_matter(text)
@@ -196,15 +178,7 @@ def read_meta(text, rel, banned=None, path=None):
                     related[name] = paths
         file_value = next((v for v in _strings(data.get('file'))[:1] if ok(v)), '')
         kind_value = next((v for v in _strings(data.get('kind'))[:1] if ok(v)), '')
-        guess = ''
-        original = card_original(rel)
-        if not kind and original and path is not None:
-            try:
-                if (Path(str(path)).parent / original).is_file():
-                    guess = 'source'
-            except OSError:
-                pass
-        return {'type': kind or guess or infer_type(rel), 'inferred': not kind, 'status': status, 'aliases': aliases,
+        return {'type': kind or infer_type(rel), 'inferred': not kind, 'status': status, 'aliases': aliases,
                 'related': related, 'file': file_value, 'kind': kind_value, 'present': block is not None}
     except Exception:
         return {'type': infer_type(rel), 'inferred': True, 'status': '', 'aliases': [], 'related': {}, 'file': '', 'kind': '',
