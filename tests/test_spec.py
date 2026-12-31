@@ -56,6 +56,16 @@ class SpecIsCurrent(unittest.TestCase):
         self.assertIn('`SPEC.md`', (ROOT / 'AGENTS.md').read_text(encoding='utf-8'))
 
 
+class DefaultLayoutDiagram(unittest.TestCase):
+    def test_every_time_items_match_the_starter_layout(self):
+        """naming.md の全体図の「毎回」が、初回設定が作るものと同じであること。"""
+        text = (ROOT / 'skills/memory-conventions/references/naming.md').read_text(encoding='utf-8')
+        tree = text.split('## 全体図', 1)[1].split('```')[1]
+        shown = {line.split('── ', 1)[1].split()[0] for line in tree.splitlines() if '（毎回）' in line}
+        files, folders, _diary = upkeep._starter_layout()
+        self.assertEqual(shown, set(files) | {name.rstrip('/').split('/')[-1] + '/' for name in folders})
+
+
 class OldDecisionCheck(unittest.TestCase):
     def test_dreaming_asks_about_one_old_decision_at_most(self):
         text = (Path(__file__).resolve().parent.parent / 'skills' / 'dreaming' / 'SKILL.md').read_text(encoding='utf-8')
