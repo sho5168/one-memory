@@ -107,7 +107,7 @@ Requiere Python 3.9 o superior y el comando de la entrada en la que se instala. 
 
 ## Ejecutar la puesta en orden nocturna automáticamente
 
-El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**» («configura la ejecución programada»), el agente crea en la nube la tarea «`dreaming の手順で記憶整理をして`» («ordena la memoria con el procedimiento de dreaming»), cada día a las 3:00; funciona con el PC apagado. No se programa nada en tu PC. Si la carpeta de memoria no está en una unidad en la nube o tu aplicación no tiene ejecuciones programadas en la nube, no se ejecuta solo: pide «記憶整理をして» («ordena la memoria») y se ejecuta en el momento. Más detalles en [docs/scheduling.md](docs/scheduling.md).
+El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**» («configura la ejecución programada»), el agente crea en la nube la tarea «`dreaming の手順で記憶整理をして`» («ordena la memoria con el procedimiento de dreaming»), de martes a sábado a las 2:00; funciona con el PC apagado. No se programa nada en tu PC. Si la carpeta de memoria no está en una unidad en la nube o tu aplicación no tiene ejecuciones programadas en la nube, no se ejecuta solo: pide «記憶整理をして» («ordena la memoria») y se ejecuta en el momento. Más detalles en [docs/scheduling.md](docs/scheduling.md).
 
 ## Configuración
 

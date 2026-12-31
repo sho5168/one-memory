@@ -107,7 +107,7 @@ Voraussetzung sind Python 3.9 oder neuer und der Befehl des Zugangs, in den inst
 
 ## Die nächtliche Aufräumarbeit automatisch ausführen
 
-Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“ („richte die zeitgesteuerte Ausführung ein“), und der Agent legt in der Cloud die Aufgabe „`dreaming の手順で記憶整理をして`“ („räume das Gedächtnis nach dem Dreaming-Verfahren auf“) an, täglich um 3:00; sie läuft auch bei ausgeschaltetem PC. Auf Ihrem PC wird nichts eingeplant. Liegt der Gedächtnisordner nicht in einem Cloud-Laufwerk oder bietet Ihre App keine Läufe in der Cloud, läuft nichts automatisch: Bitten Sie „記憶整理をして“ („räume das Gedächtnis auf“), und es läuft sofort. Einzelheiten in [docs/scheduling.md](docs/scheduling.md).
+Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“ („richte die zeitgesteuerte Ausführung ein“), und der Agent legt in der Cloud die Aufgabe „`dreaming の手順で記憶整理をして`“ („räume das Gedächtnis nach dem Dreaming-Verfahren auf“) an, Di–Sa um 2:00; sie läuft auch bei ausgeschaltetem PC. Auf Ihrem PC wird nichts eingeplant. Liegt der Gedächtnisordner nicht in einem Cloud-Laufwerk oder bietet Ihre App keine Läufe in der Cloud, läuft nichts automatisch: Bitten Sie „記憶整理をして“ („räume das Gedächtnis auf“), und es läuft sofort. Einzelheiten in [docs/scheduling.md](docs/scheduling.md).
 
 ## Einstellungen
 

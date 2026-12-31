@@ -107,7 +107,7 @@ Nécessite Python 3.9 ou supérieur et la commande de l'entrée dans laquelle on
 
 ## Lancer le rangement nocturne automatiquement
 
-Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** » (« configure l'exécution planifiée »), l'agent crée dans le cloud la tâche « `dreaming の手順で記憶整理をして` » (« range la mémoire avec la procédure de dreaming »), chaque jour à 3:00 ; elle fonctionne PC éteint. Rien n'est planifié sur votre PC. Si le dossier de mémoire n'est pas sur un disque cloud ou si votre application n'a pas d'exécutions planifiées dans le cloud, rien ne s'exécute automatiquement : demandez « 記憶整理をして » (« range la mémoire ») et cela s'exécute aussitôt. Détails dans [docs/scheduling.md](docs/scheduling.md).
+Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** » (« configure l'exécution planifiée »), l'agent crée dans le cloud la tâche « `dreaming の手順で記憶整理をして` » (« range la mémoire avec la procédure de dreaming »), du mardi au samedi à 2:00 ; elle fonctionne PC éteint. Rien n'est planifié sur votre PC. Si le dossier de mémoire n'est pas sur un disque cloud ou si votre application n'a pas d'exécutions planifiées dans le cloud, rien ne s'exécute automatiquement : demandez « 記憶整理をして » (« range la mémoire ») et cela s'exécute aussitôt. Détails dans [docs/scheduling.md](docs/scheduling.md).
 
 ## Configuration
 

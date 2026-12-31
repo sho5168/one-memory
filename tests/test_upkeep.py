@@ -330,7 +330,7 @@ class Proposals(unittest.TestCase):
         self.assertEqual([(p['index'], p['action'], p['id']) for p in proposals], [(0, 'update', 'memory-tidy')])
         self.assertEqual(proposals[0]['changes']['request']['to'], 'dreaming の手順で記憶整理をして')
         self.assertEqual(proposals[0]['changes']['name']['to'], '記憶整理')
-        self.assertNotIn('time', proposals[0]['changes'])   # 毎日 3:00 は今も選べる時刻
+        self.assertEqual(proposals[0]['changes']['time']['to'], '火〜土 2:00')   # 旧い既定の毎日は直す（消さない）
 
     def test_old_default_time_name_and_name_alone_is_not_enough(self):
         old = {'name': '自己改善の点検', 'request': 'self-improvement の手順で自己改善の点検をして', 'time': '毎週土曜 8:00'}
@@ -342,7 +342,7 @@ class Proposals(unittest.TestCase):
     def test_memory_tidy_registered_on_this_pc_is_proposed_for_removal(self):
         request = 'dreaming の手順で記憶整理をして'
         registered = [{'name': '記憶整理', 'request': request, 'time': '月〜金 16:45'},
-                      {'name': '記憶整理', 'request': request + '。記憶フォルダは ドライブの Agent Memory', 'time': '毎日 3:00'}]
+                      {'name': '記憶整理', 'request': request + '。記憶フォルダは ドライブの Agent Memory', 'time': '火〜土 2:00'}]
         proposals = upkeep.propose(registered, 'one-memory')
         self.assertEqual([(p['index'], p['action'], p['id']) for p in proposals], [(0, 'delete', 'memory-tidy')])
         self.assertIn('クラウド', proposals[0]['reason'])
