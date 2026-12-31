@@ -49,7 +49,7 @@ python3 -X utf8 -m unittest discover -s tests -v
 
 ## 守ってほしい安全の約束
 
-詳しくは `README.ja.md` の「安全のための約束」と `skills/memory-core/SKILL.md` です。次の約束を弱める変更は受け付けません。
+詳しくは `README.ja.md` の「安全のための約束」と `skills/memory-conventions/SKILL.md` です。次の約束を弱める変更は受け付けません。
 
 - 既存の文を消さない。統合・分割・移動でも元の文を落とさない（記憶整理がファイルを消すのは、`SPEC.md` の「記憶整理は、残すか消すかを AI が決め…」の基準のときだけ）
 - 矛盾は直さず、両方の出どころを残して利用者に聞く
