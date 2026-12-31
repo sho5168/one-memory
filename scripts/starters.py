@@ -155,13 +155,17 @@ def copy_starters(vault, names=None, dry_run=False):
             created.append(real + '/README.md')
     diary = vault_names.inside(vault, names['diary'])
     today = datetime.now().astimezone().date().isoformat()
-    example = diary / (today + '.md')
-    if os.path.lexists(str(example)):
+    label = '/'.join((names['diary'],) + vault_names.diary_parts(today))
+    example = diary.joinpath(*vault_names.diary_parts(today))
+    if os.path.lexists(str(diary / (today + '.md'))):   # 直下の前の置き場にあれば、足さない
         kept.append('%s/%s.md' % (names['diary'], today))
+    elif os.path.lexists(str(example)):
+        kept.append(label)
     elif not custom or not diary.is_dir():
         text = _read_template('diary.md', names).replace('YYYY-MM-DD', today, 1)
+        example = vault_names.inside(vault, names['diary'], *vault_names.diary_parts(today))
         if not dry_run:
-            diary.mkdir(parents=True, exist_ok=True)
+            example.parent.mkdir(parents=True, exist_ok=True)
             example.write_text(text, encoding='utf-8')
-        created.append('%s/%s.md' % (names['diary'], today))
+        created.append(label)
     return created, kept

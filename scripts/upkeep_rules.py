@@ -222,6 +222,7 @@ LEGACY_VAULT_FOLDER_NAMES = ('AgentMemory', 'PersonalAgent', 'agent-memory')
 
 # docs/compat.md の行のうち、規則が要らないもの。id（compat の行の `upkeep: なし` と別に、理由を残す）: 理由
 NO_RULE = {
+    'diary-year-month': '日記の置き場を年/月のフォルダにした。直下の日記は利用者のデータなので、記憶整理が移すまで読み続ける。スクリプトの自動の直しでは動かさない',
     'removed-summary-cards': '要約カードを作る機能を外した。記憶フォルダの資料と作成済みのカードは利用者のファイルなので、動かさない・消さない。設定の上限の欄は読まないだけ',
     'vault-goal-lowercase': '目標の一覧の既定の名前を goal.md にした（旧い既定は GOAL.md）。既にある記憶フォルダの GOAL.md は利用者のファイルなので、自動では改名しない（設定の「起点ファイルの実名」の名前を使う）',
     'removed-boot-file': '記憶の要点の写し（.agent/boot.md）をなくした。目次に2節を足して、自動で作った boot.md を案内に置き換えるのは移行の段 0007-entry-in-index が行う。手書きの boot.md は利用者のものなので変えない',

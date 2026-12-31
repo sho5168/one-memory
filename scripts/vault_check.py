@@ -48,7 +48,7 @@ PATH_TOKEN = re.compile(r'[^\s|*?"<>:()（）「」『』、，,;；]+(?:/|\.[A-
 RULE_ROW = re.compile(r'^[\s:|-]+$')
 PLACEHOLDER = re.compile(r'YYYY|MM-DD')
 DATED_FILE = re.compile(r'^\d{4}-\d{2}-\d{2}\.md$')
-MONTH_DIR = re.compile(r'^\d{4}-\d{2}$')
+MONTH_DIR = re.compile(r'^\d{4}(-\d{2})?$')   # 月別（YYYY-MM）と、日記の年のフォルダ（YYYY）
 COPY_SUFFIX = re.compile(r'(?:\s*\(\d+\)|\s*[-_ ]?copy(?:\s*\d+)?|\s*のコピー(?:\s*\(?\d+\)?)?|\s*-\s*コピー)\s*$', re.I)
 FRONTMATTER_LIMIT = 100
 NAMING_LIMIT = 100
@@ -89,7 +89,7 @@ def _under(rel, name):
     return _within(rel, name) and len(rel.parts) > len(Path(name).parts)
 
 
-def walk_dirs(root, archive_name, decisions_dir=None):
+def walk_dirs(root, archive_name, decisions_dir=None, diary_name=None):
     """(全フォルダ, README を見るフォルダ)。どちらも記憶フォルダからの相対パス。README の対象はアーカイブの中の下のフォルダを除く。"""
     everything, for_readme = [], []
     root_real = Path(root).resolve()
@@ -105,6 +105,8 @@ def walk_dirs(root, archive_name, decisions_dir=None):
             everything.append(rel)
             inside_archive = _under(rel, archive_name)
             if rel == decisions_dir:   # 決定ログの月別フォルダは README の対象にしない
+                inside_archive = True
+            if diary_name and _under(rel, diary_name):   # 日記の年・月のフォルダは README の対象にしない
                 inside_archive = True
             if not inside_archive:
                 for_readme.append(rel)
@@ -272,7 +274,7 @@ def build(root, today, max_lines=300, index_limit=40):
     conflict_names = set(c['name'] for c in conflicts if c['folder'] == Path('.'))
     report['root_extra'] = [p.name for p in entries(root) if p.is_file() and p.name not in root_files and p.name not in conflict_names]
 
-    all_dirs, readme_dirs = walk_dirs(root, names['archive'], vault_names.monthly_dir(names))
+    all_dirs, readme_dirs = walk_dirs(root, names['archive'], vault_names.monthly_dir(names), names['diary'])
     naming = find_naming(root, names, [rel for rel in all_dirs if rel != vault_names.monthly_dir(names)])
     report['readme_missing'] = [rel.as_posix() + '/' for rel in readme_dirs if not (root / rel / 'README.md').is_file()]
     mismatch = []

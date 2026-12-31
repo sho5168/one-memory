@@ -154,7 +154,7 @@ class Append(Base):
         self.assertEqual(json.loads(done.stdout.decode('utf-8'))['blocked_words'], ['顧客A'])
         done = run('memory_append.py', args + ['--category', '顧客A対応', '--mask'], self.env)
         self.assertEqual(done.returncode, 0, done.stdout)
-        text = (self.vault / 'diary' / '2026-11-30.md').read_text(encoding='utf-8')
+        text = (self.vault / 'diary' / '2026' / '11' / '2026-11-30.md').read_text(encoding='utf-8')
         self.assertIn('（■■対応）', text)
         self.assertNotIn('顧客A', text)
 

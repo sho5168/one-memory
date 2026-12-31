@@ -144,7 +144,7 @@ class ExistingVault(unittest.TestCase):
         text = done.stdout.decode('utf-8')
         self.assertIn('覚えたこと.md の先頭', text)
         self.assertIn('新しい決定です', text)
-        self.assertIn('日記/YYYY-MM-DD.md', text)
+        self.assertIn('日記/YYYY/MM/YYYY-MM-DD.md', text)
         self.assertIn('目次（memory.md）', text)
         self.assertIn('Personal/', text)
         self.assertNotIn('decisions.md の先頭', text)

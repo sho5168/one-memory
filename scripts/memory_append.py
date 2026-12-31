@@ -141,7 +141,7 @@ def clock_of(value, label):
 def append_log(root, text, time_text, day, end_text=None, category=None):
     """end_text か category があれば新しい形「- 始まり〜終わり（分類）[タグ ]内容」。両方必要。無ければ古い形。"""
     names = vault_names.load(root)
-    path = vault_names.inside(root, names['diary'], day.isoformat() + '.md')
+    path = vault_names.diary_path(root, names, day)
     stamp = clock_of(time_text, '--time・--start')
     body = one_line(text, '--text')
     if end_text is None and category is None:

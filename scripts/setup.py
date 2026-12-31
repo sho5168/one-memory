@@ -380,8 +380,8 @@ def self_test():
             for name in STARTER_FOLDERS:
                 readme = (vault / name / 'README.md').read_text(encoding='utf-8')
                 assert '| パス | 何のファイルか |' in readme, name
-            assert '## ログ' in next((vault / 'diary').glob('2*.md')).read_text(encoding='utf-8')
-            assert list((vault / 'diary').glob('*.md'))
+            assert '## ログ' in next((vault / 'diary').rglob('2*.md')).read_text(encoding='utf-8')
+            assert list((vault / 'diary').rglob('2*.md'))
             # 2回目: 既存のファイルは上書きしない
             (vault / 'decisions.md').write_text('利用者が書いた内容\n', encoding='utf-8')
             before = (base / 'cfg' / 'config.json').read_text(encoding='utf-8')

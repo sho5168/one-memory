@@ -164,6 +164,46 @@ def safe_inside(root, *rel):
     return None
 
 
+DIARY_FILE = re.compile(r'^(\d{4}-\d{2}-\d{2})\.md$')
+
+
+def diary_parts(day):
+    """その日の日記の、日記フォルダからの相対（('YYYY', 'MM', 'YYYY-MM-DD.md')）。day は date か 'YYYY-MM-DD'。"""
+    text = str(day)[:10]
+    return (text[:4], text[5:7], text + '.md')
+
+
+def diary_path(root, names, day):
+    """その日の日記の書き先。年/月のフォルダが既定で、前の版の置き場（日記フォルダの直下）にだけあるときは、そこへ書く（1日を2つに分けない）。"""
+    new = inside(root, names['diary'], *diary_parts(day))
+    old = inside(root, names['diary'], diary_parts(day)[-1])
+    return old if old.is_file() and not new.is_file() else new
+
+
+def diary_day_files(root, names, day):
+    """その日の日記のファイル（直下の前の置き場と、年/月のフォルダ。あるものだけ。移し終わるまでは両方を読む）。"""
+    found = [safe_inside(root, names['diary'], *parts) for parts in (diary_parts(day)[-1:], diary_parts(day))]
+    return [path for path in found if path is not None and path.is_file()]
+
+
+def diary_files(root, names):
+    """日記の全ファイル [(日付 'YYYY-MM-DD', 記憶フォルダからの相対パス, Path)]（日付の順）。直下（前の置き場）と年/月のフォルダの両方。"""
+    base = names['diary'].replace('\\', '/').rstrip('/')
+    folder = Path(root) / base
+    found = []
+    for pattern in ('*.md', '[0-9][0-9][0-9][0-9]/[0-9][0-9]/*.md'):
+        try:
+            paths = list(folder.glob(pattern))
+        except OSError:
+            continue
+        for path in paths:
+            match = DIARY_FILE.match(path.name)
+            rel = path.relative_to(folder).as_posix()
+            if match and safe_inside(root, base, rel) is not None:
+                found.append((match.group(1), base + '/' + rel, path))
+    return sorted(found, key=lambda item: (item[0], item[1].count('/'), item[1]))
+
+
 AGENT_DIR = '.agent'
 
 

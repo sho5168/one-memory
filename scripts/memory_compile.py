@@ -59,7 +59,6 @@ RACY_NS = 2 * 10 ** 9
 MIN_ATOM_CHARS = 6
 
 DATE_HEAD = re.compile(r'^(\d{4}-\d{2}-\d{2})\b')
-DIARY_NAME = re.compile(r'^(\d{4}-\d{2}-\d{2})\.md$')
 BULLET = re.compile(r'^\s*[-*+]\s+(.*\S)\s*$')
 CHECKBOX = re.compile(r'^\[[ xX]\]\s*')
 HIRAGANA_ONLY = re.compile(r'^[ぁ-ゟ]+$')
@@ -194,18 +193,11 @@ def scan_sources(vault, names, today):
     theme.sort(key=_by_parts)
     result['theme'] = [Source(rel, path, 'theme', None, st) for rel, path, st in theme]
     since, last = (today - timedelta(days=DIARY_DAYS)).isoformat(), today.isoformat()
-    diary_dir = os.path.join(vault, names['diary'])
-    try:
-        diary_names = sorted(os.listdir(diary_dir)) if vault_names.safe_inside(vault, names['diary']) is not None else []
-    except OSError:
-        diary_names = []
-    for name in diary_names:
-        match = DIARY_NAME.match(name)
-        if match and since <= match.group(1) <= last:
-            path = os.path.join(diary_dir, name)
-            st = _stat(path)
-            if st is not None and S_ISREG(st.st_mode) and vault_names.safe_inside(vault, names['diary'], name) is not None:
-                result['diary'].append(Source(names['diary'].replace('\\', '/').rstrip('/') + '/' + name, path, 'diary', match.group(1), st))
+    for day, rel, path in vault_names.diary_files(vault, names):
+        if since <= day <= last:
+            st = _stat(str(path))
+            if st is not None and S_ISREG(st.st_mode):
+                result['diary'].append(Source(rel, str(path), 'diary', day, st))
     return result
 
 
