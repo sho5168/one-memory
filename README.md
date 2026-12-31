@@ -121,7 +121,7 @@ The basic way is to install it as a plugin in Claude Code or Codex. If you also 
 
 ## Running the nightly pass automatically
 
-The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a cloud scheduled run of ""`dreaming の手順で記憶整理をして`"" ("tidy the memory following the dreaming procedure"), every day at 3:00; it runs with the PC closed. Nothing is scheduled on your PC. If the memory folder is not on a cloud drive or your app has no cloud scheduled runs, it does not run automatically: ask "記憶整理をして" ("tidy my memory") and it runs on the spot. For details, see [docs/scheduling.md](docs/scheduling.md).
+The plugin has no clock of its own. Say "**定期実行を設定して**" ("set up the scheduled run"), and the agent creates a cloud scheduled run of ""`dreaming の手順で記憶整理をして`"" ("tidy the memory following the dreaming procedure"), Tuesday to Saturday at 2:00; it runs with the PC closed. Nothing is scheduled on your PC. If the memory folder is not on a cloud drive or your app has no cloud scheduled runs, it does not run automatically: ask "記憶整理をして" ("tidy my memory") and it runs on the spot. For details, see [docs/scheduling.md](docs/scheduling.md).
 
 ## Settings
 

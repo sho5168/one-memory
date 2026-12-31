@@ -132,7 +132,7 @@ def render_schedules(report, out):
             out('    旧い%s「%s」%s、%s案に入れる%s' % (
                 {'name': '名前', 'request': '依頼文', 'time': '時刻'}.get(old['kind'], old['kind']), old['value'],
                 'のままなら' if old['kind'] == 'time' else 'と一字一句同じなら',
-                '消す（このPCの登録）' if item.get('cloud_only') and old['kind'] == 'time' else '直す', '（%s）' % old['note'] if old.get('note') else ''))
+                '消す（このPCの登録）' if item.get('cloud_only') and old['kind'] == 'time' and not old.get('cloud') else '直す', '（%s）' % old['note'] if old.get('note') else ''))
     if report['removed']:
         out('')
         out('外した機能（残っていれば、消す案に入れる）:')
@@ -186,7 +186,7 @@ def propose(registered, plugin=None):
         item, how = _match(request, schedules)
         if item is None:
             continue
-        if item.get('cloud_only') and entry.get('time') and any(o['kind'] == 'time' and _norm(o['value']) == _norm(entry['time']) for o in item['old']):
+        if item.get('cloud_only') and entry.get('time') and any(o['kind'] == 'time' and not o.get('cloud') and _norm(o['value']) == _norm(entry['time']) for o in item['old']):
             # このPC向けの旧い時刻の登録。クラウドの登録を重複と数えないよう、seen に入れない
             proposals.append({'index': index, 'action': 'delete', 'id': item['id'], 'changes': {}, 'reason': CLOUD_ONLY_REASON % (item['name'], item['time'], item['name'])})
             continue
@@ -299,7 +299,7 @@ def defaults_text(plugin=None):
     if olds:
         lines += ['| id | 種類 | 旧い値 | 直した先 | 変えた版 |', '|---|---|---|---|---|']
         for item, old in olds:
-            lines.append('| %s | %s | %s | %s | %s |' % (item['id'], OLD_KIND_JA[old['kind']], _cell(old['value']), _cell('消す（このPCの登録）' if item.get('cloud_only') and old['kind'] == 'time' else item[old['kind']]), old['since']))
+            lines.append('| %s | %s | %s | %s | %s |' % (item['id'], OLD_KIND_JA[old['kind']], _cell(old['value']), _cell('消す（このPCの登録）' if item.get('cloud_only') and old['kind'] == 'time' and not old.get('cloud') else item[old['kind']]), old['since']))
     else:
         lines.append('なし')
     lines += ['', '- クラウド: %s' % upkeep_rules.CLOUD_RULE, '- 重複: %s' % upkeep_rules.DUPLICATE_RULE, '- %s' % upkeep_rules.LEAVE_RULE, '']

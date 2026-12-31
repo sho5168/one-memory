@@ -107,7 +107,7 @@ Prasyaratnya Python 3.9 atau lebih baru dan perintah dari pintu masuk tempat mem
 
 ## Menjalankan perapian malam hari secara otomatis
 
-Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して**" ("atur eksekusi terjadwal"), agen akan membuat tugas cloud "`dreaming の手順で記憶整理をして`" ("rapikan memori dengan prosedur dreaming"), setiap hari pukul 3:00; tetap berjalan meski PC mati. Tidak ada yang dijadwalkan di PC Anda. Jika folder memori tidak ada di drive cloud atau aplikasi Anda tidak punya eksekusi terjadwal di cloud, tidak ada yang berjalan otomatis: minta "記憶整理をして" ("rapikan memori") dan langsung berjalan. Detailnya di [docs/scheduling.md](docs/scheduling.md).
+Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して**" ("atur eksekusi terjadwal"), agen akan membuat tugas cloud "`dreaming の手順で記憶整理をして`" ("rapikan memori dengan prosedur dreaming"), Selasa–Sabtu pukul 2:00; tetap berjalan meski PC mati. Tidak ada yang dijadwalkan di PC Anda. Jika folder memori tidak ada di drive cloud atau aplikasi Anda tidak punya eksekusi terjadwal di cloud, tidak ada yang berjalan otomatis: minta "記憶整理をして" ("rapikan memori") dan langsung berjalan. Detailnya di [docs/scheduling.md](docs/scheduling.md).
 
 ## Pengaturan
 
