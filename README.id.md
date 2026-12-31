@@ -106,7 +106,7 @@ Prasyaratnya Python 3.9 atau lebih baru dan perintah dari pintu masuk tempat mem
 
 ## Menjalankan perapian malam hari secara otomatis
 
-Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して**" ("atur eksekusi terjadwal"), agen akan membuat tugas cloud "`dreaming の手順で記憶整理をして`" ("rapikan memori dengan prosedur dreaming"), Selasa–Sabtu pukul 2:00; tetap berjalan meski PC mati. Tidak ada yang dijadwalkan di PC Anda. Jika folder memori tidak ada di drive cloud atau aplikasi Anda tidak punya eksekusi terjadwal di cloud, tidak ada yang berjalan otomatis: minta "記憶整理をして" ("rapikan memori") dan langsung berjalan. Detailnya di [docs/scheduling.md](docs/scheduling.md).
+Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して**" ("atur eksekusi terjadwal"), agen akan membuat tugas cloud "`dreaming の手順で記憶整理をして`" ("rapikan memori dengan prosedur dreaming"), Selasa–Sabtu pukul 2:00; tetap berjalan meski PC mati. Tidak ada yang dijadwalkan di PC Anda. Jika folder memori tidak ada di drive cloud atau aplikasi Anda tidak punya eksekusi terjadwal di cloud, tidak ada yang berjalan otomatis: minta "記憶整理をして" ("rapikan memori") dan langsung berjalan. Detailnya di [docs/scheduling.md](docs/scheduling.md). Di ChatGPT dan Codex, setiap kali jalan hasilnya masuk ke chat yang sama.
 
 ## Pengaturan
 
@@ -126,9 +126,9 @@ Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して
 | `decisions.md` | Satu baris untuk setiap keputusan, preferensi, atau "ingat ini" (terbaru lebih dulu). Baris lama dipindahkan per bulan ke `decisions/YYYY-MM.md` |
 | `review-notes.md` | Catatan konfirmasi (kontradiksi, hal yang perlu dipastikan, usulan; yang belum selesai ditanyakan dalam percakapan) |
 | `goal.md` | Tujuan |
-| `diary/` | Catatan per hari (ringkasan dan bagian "log") |
+| `diary/YYYY/MM/` | Catatan per hari (ringkasan dan bagian "log") |
 | `profile/` | Hal tentang pekerjaan orangnya (cara kerja, preferensi, orang yang terlibat); patokan keputusan yang disetujui ada di `principles.md` |
-| `work/` `research/` | Pelajaran kerja dan bahan riset |
+| `work/` `research/` | Pelajaran kerja dan bahan riset. Setiap perkara punya `work/projects/<nama>/`, dengan keadaan sekarang di `context.md` dan riwayat di `history/` |
 | `.agent/` | Berkas pendukung yang dibuat alat (kunci, indeks di `build/`) |
 
 Contohnya ada di [examples/sample-vault](examples/sample-vault/README.md) (bagaimana preferensi dan keputusan tumbuh dari 5 hari buku harian).
@@ -144,7 +144,7 @@ Contohnya ada di [examples/sample-vault](examples/sample-vault/README.md) (bagai
 - **Informasi perusahaan tidak ditulis**: baris dengan kata terlarang tidak ditulis (alat penambah menghentikannya)
 - **Kegagalan tidak menghentikan percakapan**: pemuatan otomatis berakhir diam-diam apa pun kegagalannya
 - **Tidak ada data pribadi dan kunci di repositori**
-- **Folder memori hanya berisi catatan dan dokumen**: tanpa kode (skrip atau program). Skill buatan sendiri juga tidak disimpan di sana, melainkan di lokasi skill pada PC Anda
+- **Folder memori hanya berisi catatan dan dokumen**: tanpa kode (skrip atau program). Skill buatan sendiri juga tidak disimpan di sana, melainkan di lokasi skill pada PC Anda. Bahan seperti Excel atau PDF tidak ditaruh di sana; hanya lokasinya yang diingat
 
 ## Pemeriksaan (doctor)
 

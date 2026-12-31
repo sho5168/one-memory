@@ -106,7 +106,7 @@ Requiere Python 3.9 o superior y el comando de la entrada en la que se instala. 
 
 ## Ejecutar la puesta en orden nocturna automáticamente
 
-El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**» («configura la ejecución programada»), el agente crea en la nube la tarea «`dreaming の手順で記憶整理をして`» («ordena la memoria con el procedimiento de dreaming»), de martes a sábado a las 2:00; funciona con el PC apagado. No se programa nada en tu PC. Si la carpeta de memoria no está en una unidad en la nube o tu aplicación no tiene ejecuciones programadas en la nube, no se ejecuta solo: pide «記憶整理をして» («ordena la memoria») y se ejecuta en el momento. Más detalles en [docs/scheduling.md](docs/scheduling.md).
+El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**» («configura la ejecución programada»), el agente crea en la nube la tarea «`dreaming の手順で記憶整理をして`» («ordena la memoria con el procedimiento de dreaming»), de martes a sábado a las 2:00; funciona con el PC apagado. No se programa nada en tu PC. Si la carpeta de memoria no está en una unidad en la nube o tu aplicación no tiene ejecuciones programadas en la nube, no se ejecuta solo: pide «記憶整理をして» («ordena la memoria») y se ejecuta en el momento. Más detalles en [docs/scheduling.md](docs/scheduling.md). En ChatGPT y Codex, cada ejecución llega al mismo chat.
 
 ## Configuración
 
@@ -126,9 +126,9 @@ El plugin no tiene reloj propio. Si le dices «**定期実行を設定して**»
 | `decisions.md` | Una línea por decisión, preferencia o «recuerda esto» (las más nuevas primero). Las líneas antiguas pasan por meses a `decisions/YYYY-MM.md` |
 | `review-notes.md` | Notas de revisión (contradicciones, dudas, propuestas; lo que queda sin resolver se pregunta en la conversación) |
 | `goal.md` | Objetivos |
-| `diary/` | Registro por días (resumen y sección «registro») |
+| `diary/YYYY/MM/` | Registro por días (resumen y sección «registro») |
 | `profile/` | Lo relativo al trabajo de la persona (forma de trabajar, preferencias, personas con las que trabaja); los criterios de decisión aprobados van en `principles.md` |
-| `work/` `research/` | Lecciones de trabajo y notas de investigación |
+| `work/` `research/` | Lecciones de trabajo y notas de investigación. Cada caso tiene `work/projects/<nombre>/`, con el estado actual en `context.md` y el historial en `history/` |
 | `.agent/` | Archivos auxiliares que crean las herramientas (bloqueo, índice en `build/`) |
 
 Hay un ejemplo en [examples/sample-vault](examples/sample-vault/README.md) (cómo crecen las preferencias y decisiones a partir de 5 días de diario).
@@ -144,7 +144,7 @@ Hay un ejemplo en [examples/sample-vault](examples/sample-vault/README.md) (cóm
 - **No se escribe información de la empresa**: las líneas con palabras prohibidas no se escriben (lo impide la herramienta de adición)
 - **Un fallo no detiene la conversación**: la carga automática termina en silencio ante cualquier fallo
 - **Nada de datos personales ni claves en el repositorio**
-- **En la carpeta de memoria solo hay registros y documentos**: nada de código (scripts o programas). Las skills que crees tampoco van ahí, sino en la ubicación de skills de tu PC
+- **En la carpeta de memoria solo hay registros y documentos**: nada de código (scripts o programas). Las skills que crees tampoco van ahí, sino en la ubicación de skills de tu PC. Los materiales como Excel o PDF no se guardan ahí; solo se recuerda dónde están
 
 ## Comprobación (doctor)
 

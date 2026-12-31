@@ -106,7 +106,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 
 ## 밤 정리를 자동으로 실행하기
 
-플러그인은 시각을 갖고 있지 않습니다. "**定期実行を設定して**"('정기 실행을 설정해 줘')라고 말을 걸면, 에이전트가 "`dreaming の手順で記憶整理をして`"('dreaming 절차로 기억을 정리해') 정기 실행을 클라우드에 만듭니다(화~토 2:00. PC가 꺼져 있어도 실행). PC에는 만들지 않습니다. 기억 폴더가 클라우드 드라이브에 없거나 앱에 클라우드 정기 실행이 없으면 자동으로 실행되지 않으니 "記憶整理をして"('기억을 정리해 줘')라고 부탁하면 그 자리에서 실행됩니다. 자세한 내용은 [docs/scheduling.md](docs/scheduling.md)를 보세요.
+플러그인은 시각을 갖고 있지 않습니다. "**定期実行を設定して**"('정기 실행을 설정해 줘')라고 말을 걸면, 에이전트가 "`dreaming の手順で記憶整理をして`"('dreaming 절차로 기억을 정리해') 정기 실행을 클라우드에 만듭니다(화~토 2:00. PC가 꺼져 있어도 실행). PC에는 만들지 않습니다. 기억 폴더가 클라우드 드라이브에 없거나 앱에 클라우드 정기 실행이 없으면 자동으로 실행되지 않으니 "記憶整理をして"('기억을 정리해 줘')라고 부탁하면 그 자리에서 실행됩니다. 자세한 내용은 [docs/scheduling.md](docs/scheduling.md)를 보세요. ChatGPT와 Codex에서는 매번 같은 채팅으로 옵니다.
 
 ## 설정
 
@@ -126,9 +126,9 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `decisions.md` | 결정·취향·'기억해'의 한 줄(새로운 순). 오래된 줄은 `decisions/YYYY-MM.md`로 월별 이월 |
 | `review-notes.md` | 확인 메모(모순·확인·제안. 미해결 항목을 대화에서 물음) |
 | `goal.md` | 목표 |
-| `diary/` | 날짜별 기록(요약과 '로그' 절) |
+| `diary/YYYY/MM/` | 날짜별 기록(요약과 '로그' 절) |
 | `profile/` | 본인의 업무 관련 내용(진행 방식·취향·관련된 사람). 승인한 판단 기준은 `principles.md` |
-| `work/` `research/` | 업무에서 배운 점·조사 자료 |
+| `work/` `research/` | 업무에서 배운 점·조사 자료. 안건은 `work/projects/<이름>/`에 현재 상태는 `context.md`, 경과는 `history/`에 둡니다 |
 | `.agent/` | 도구가 만드는 뒷단 파일(잠금·`build/`의 색인) |
 
 견본은 [examples/sample-vault](examples/sample-vault/README.md)(5일치 일기에서 취향과 결정이 자라나는 모습)에 있습니다.
@@ -144,7 +144,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 - **회사 정보는 쓰지 않음**: 금지어가 든 줄은 쓰지 않습니다(추가 도구가 막습니다)
 - **실패해도 대화를 멈추지 않음**: 자동 읽기는 어떤 실패에서도 조용히 끝납니다
 - **개인 정보와 키를 저장소에 넣지 않음**
-- **기억 폴더에는 기록과 문서만**: 코드(스크립트·프로그램)는 두지 않습니다. 직접 만든 스킬도 기억 폴더가 아니라 그 PC의 스킬 위치에 둡니다
+- **기억 폴더에는 기록과 문서만**: 코드(스크립트·프로그램)는 두지 않습니다. 직접 만든 스킬도 기억 폴더가 아니라 그 PC의 스킬 위치에 둡니다. Excel이나 PDF 같은 자료는 두지 않고 위치만 기억합니다
 
 ## 점검(doctor)
 
