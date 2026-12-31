@@ -1,11 +1,10 @@
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime
 from pathlib import Path
 import re
 from urllib.parse import unquote
 
 WIKI = re.compile(r'\[\[([^\]\n]+)\]\]')
 MARKDOWN = re.compile(r'(?<!!)\[[^\]\n]+\]\(([^)\n]+)\)')
-JST = timezone(timedelta(hours=9))
 
 
 def within(vault, name):
@@ -27,7 +26,7 @@ def lifecycle(text, today=None):
     if fields['再確認日']:
         try:
             due = datetime.strptime(fields['再確認日'][0], '%Y-%m-%d').date()
-            if due <= (today or datetime.now(JST).date()) and status == '現行':
+            if due <= (today or date.today()) and status == '現行':
                 status = '要再確認'
         except ValueError:
             status = '要再確認'

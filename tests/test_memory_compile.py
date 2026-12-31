@@ -58,8 +58,8 @@ class Compile(unittest.TestCase):
         self.assertEqual(len(by_file['decisions.md']), 8)
         self.assertEqual(by_file['decisions.md'][0]['date'], '2026-11-26')
         self.assertTrue(any('12時台に会議を入れない' in a['text'] for a in by_file['profile/preferences.md']))
-        self.assertTrue(any(f.startswith('diary/2026-11-27') for f in by_file))
-        diary = by_file['diary/2026-11-27.md'][0]
+        self.assertTrue(any(f.startswith('diary/2026/11/2026-11-27') for f in by_file))
+        diary = by_file['diary/2026/11/2026-11-27.md'][0]
         self.assertEqual(diary['date'], '2026-11-27')
         self.assertEqual(len(diary['id']), 6)
         self.assertLessEqual(len(diary['text']), 160)

@@ -32,7 +32,6 @@ La carpeta de memoria es una carpeta normal con archivos Markdown. No hace falta
 |---|---|
 | `setup` | Configuración inicial. El usuario elige la ubicación de la carpeta de memoria (se recomienda la nube) y se crean el archivo de configuración y la estructura inicial. También configura la ejecución programada de la puesta en orden nocturna (opcional). (La carga al inicio de la conversación la hace el hook del plugin) |
 | `memory-conventions` | La única norma sobre dónde y cómo escribir y en qué orden leer. La base de leer y escribir. El compromiso para que las entradas sin carga automática lean la memoria al comenzar la conversación. Tratamiento de acciones irreversibles, textos externos, información de la empresa y secretos |
-| `memory-index` | Crea y actualiza el índice de la carpeta de memoria |
 | `dreaming` | La puesta en orden nocturna (mover lecciones, limpieza, notas de revisión, rehacer el índice) |
 
 ## Relación con personal-work-agent (anidada)

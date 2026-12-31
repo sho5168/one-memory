@@ -32,7 +32,6 @@ Thư mục bộ nhớ chỉ là một thư mục bình thường chứa các t�
 |---|---|
 | `setup` | Cài đặt ban đầu. Người dùng chọn vị trí thư mục bộ nhớ (khuyến nghị đám mây), rồi tạo tệp cài đặt và cấu trúc ban đầu. Cũng thiết lập chạy định kỳ cho việc dọn dẹp ban đêm (tùy chọn). (Việc nạp khi bắt đầu trò chuyện do hook của plugin đảm nhận) |
 | `memory-conventions` | Quy tắc duy nhất về ghi ở đâu, ghi thế nào và đọc theo thứ tự nào. Nền tảng của việc đọc và ghi. Cam kết để các lối vào không có nạp tự động đọc bộ nhớ ở đầu cuộc trò chuyện. Cách xử lý thao tác không thể hoàn tác, văn bản bên ngoài, thông tin công ty và bí mật |
-| `memory-index` | Tạo và cập nhật mục lục của thư mục bộ nhớ |
 | `dreaming` | Dọn dẹp ban đêm (chuyển bài học, dọn dẹp, ghi chú xác nhận, tạo lại mục lục) |
 
 ## Quan hệ với personal-work-agent (lồng nhau)

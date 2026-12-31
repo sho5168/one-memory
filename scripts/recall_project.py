@@ -16,7 +16,7 @@ import shlex
 import sys
 
 from checked_storage import lock, write_checked
-from project_note_format import JST, lifecycle, links, within
+from project_note_format import lifecycle, links, within
 import vault_names
 from work_config import FriendlyError, vault_path
 
@@ -156,7 +156,7 @@ def transition(vault, args):
             return {'ask': False}
         if args.action == 'resolve' and (m[2] == '解決済み' or not args.answer or not args.condition):
             raise ValueError('未解決の事項、明示回答、適用条件が必要です')
-        suffix = '' if args.action == 'ask' else f' ／ 回答: {args.answer} ／ 適用条件: {args.condition} ／ {datetime.now(JST).date()}'
+        suffix = '' if args.action == 'ask' else f' ／ 回答: {args.answer} ／ 適用条件: {args.condition} ／ {datetime.now().date()}'
         if '\n' in suffix or '\r' in suffix:
             raise ValueError('回答と条件は1行で指定してください')
         end = m.end(3)

@@ -62,7 +62,7 @@ python -X utf8 scripts/upkeep.py mark-seen        # いまの版を見た版と�
 
 - `docs/scheduling.md` の表の名前・時刻・依頼文が、`SCHEDULES` の現在の値と同じ
 - `docs/compat.md` の「外した機能」の行と、旧い名前・欄・依頼文を扱う行が、規則に結びついている
-- `skills/setup`・`skills/work-setup` に書かれた依頼文が、`SCHEDULES` の現在の依頼文と同じ
+- `skills/setup` に書かれた依頼文が、`SCHEDULES` の現在の依頼文と同じ
 - 旧い形の依頼文が、`docs/scheduling.md` の表に現在の値として残っていない
 - `docs/defaults.md` が、`upkeep.py defaults` の出力と同じ
 

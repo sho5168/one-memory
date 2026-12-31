@@ -46,7 +46,7 @@ SETUP_HINT = ('記憶フォルダの場所がまだ決まっていません。�
 
 
 CONNECTOR_HINT = ('記憶フォルダはコネクタ経由で読み書きする設定です（設定の vault_access）。このスクリプトはローカルのフォルダが要ります。'
-                  '手順書（memory-index・dreaming など）の側で扱ってください。')
+                  '手順書（memory-conventions・dreaming など）の側で扱ってください。')
 
 
 class FriendlyError(RuntimeError):
