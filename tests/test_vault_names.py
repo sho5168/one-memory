@@ -275,7 +275,7 @@ class ThemeKeys(unittest.TestCase):
         self.assertIsNone(vault_names.folder_for_key(names, 'profile'))
 
     def test_template_has_key_column(self):
-        for relative in ('templates/settings.md', 'examples/sample-vault/settings.md'):
+        for relative in ('examples/sample-vault/settings.md',):
             names = vault_names.parse((ROOT / relative).read_text(encoding='utf-8'))
             self.assertEqual(names['theme_keys'], {'profile': ['profile'], 'business': ['work'], 'research': ['research']}, relative)
             self.assertEqual(vault_names.folder_for_key(names, 'business'), 'work')

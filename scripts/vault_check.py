@@ -1,4 +1,4 @@
-"""記憶フォルダの構造の点検（読み取り専用）。記憶整理（dreaming）の「構造の点検」と、目次の作り直し（memory-index）の突き合わせの材料。
+"""記憶フォルダの構造の点検（読み取り専用）。記憶整理（dreaming）の「構造の点検」と、目次の作り直し（memory-conventions）の突き合わせの材料。
 
     python -X utf8 scripts/vault_check.py
     python -X utf8 scripts/vault_check.py --vault <記憶フォルダ> --max-lines 300 --index-limit 40

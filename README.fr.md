@@ -32,7 +32,6 @@ Le dossier de mémoire est un simple dossier contenant des fichiers Markdown. Au
 |---|---|
 | `setup` | Configuration initiale. L'utilisateur choisit l'emplacement du dossier de mémoire (le cloud est recommandé), et le fichier de configuration ainsi que la structure de départ sont créés. Elle configure aussi l'exécution planifiée du rangement nocturne (facultatif). (Le chargement au début de la conversation est assuré par le hook du plugin) |
 | `memory-conventions` | La règle unique sur où écrire, comment écrire et dans quel ordre lire. Le socle de la lecture et de l'écriture. L'engagement pour que les entrées sans chargement automatique lisent la mémoire au début de la conversation. Traitement des actions irréversibles, des textes externes, des informations de l'entreprise et des secrets |
-| `memory-index` | Crée et met à jour l'index du dossier de mémoire |
 | `dreaming` | Le rangement nocturne (déplacement des enseignements, nettoyage, notes de revue, refonte de l'index) |
 
 ## Relation avec personal-work-agent (imbriquée)

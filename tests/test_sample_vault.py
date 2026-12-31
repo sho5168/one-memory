@@ -107,7 +107,7 @@ class Shape(unittest.TestCase):
         self.assertTrue(any('解決:' in l for l in lines))
 
     def test_diary_has_three_to_five_days_each_with_a_log(self):
-        days = sorted((SAMPLE / 'diary').glob('2026-*.md'))
+        days = sorted((SAMPLE / 'diary').glob('2026/11/*.md'))
         self.assertTrue(3 <= len(days) <= 5)
         for path in days:
             with self.subTest(path.name):
@@ -125,7 +125,7 @@ class Shape(unittest.TestCase):
             self.assertIsNotNone(link, line)
             diary = (SAMPLE / 'profile' / link.group(1))
             self.assertTrue(diary.is_file(), link.group(1))
-            self.assertEqual(diary.parent.name, 'diary')
+            self.assertEqual(diary.parts[-4], 'diary')
 
     def test_each_folder_readme_table_lists_real_files(self):
         for folder in ('diary', 'profile', 'work', 'research'):

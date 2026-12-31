@@ -32,7 +32,6 @@ A pasta de memória é uma pasta comum com arquivos Markdown. Não é preciso ne
 |---|---|
 | `setup` | Configuração inicial. O usuário escolhe o local da pasta de memória (nuvem recomendada) e são criados o arquivo de configuração e a estrutura inicial. Também configura a execução agendada da arrumação noturna (opcional). (O carregamento no início da conversa é feito pelo hook do plugin) |
 | `memory-conventions` | A regra única sobre onde e como escrever e em que ordem ler. A base de ler e escrever. O compromisso para que as entradas sem carregamento automático leiam a memória no início da conversa. Tratamento de ações irreversíveis, textos externos, informações da empresa e segredos |
-| `memory-index` | Cria e atualiza o índice da pasta de memória |
 | `dreaming` | A arrumação noturna (mover lições, limpeza, notas de revisão, refazer o índice) |
 
 ## Relação com o personal-work-agent (aninhada)

@@ -32,7 +32,6 @@ The memory folder is an ordinary folder of Markdown files. No special app is nee
 |---|---|
 | `setup` | First-time setup. You choose the memory folder (cloud storage recommended), and it creates the settings file and the starting structure. It also sets up the nightly pass as a scheduled run (optional). (Loading at the start of a conversation is done by the plugin's hook.) |
 | `memory-conventions` | The single set of rules for where to write, how to write, and in what order to read. The foundation for reading and writing: the promise that entrances without automatic loading read memory at the start of a conversation. Handling of irreversible actions, outside text, company information and secrets |
-| `memory-index` | Builds and updates the memory folder's index |
 | `dreaming` | The nightly pass (moving lessons, cleanup, review notes, rebuilding the index) |
 
 ## Relationship with personal-work-agent (nested)

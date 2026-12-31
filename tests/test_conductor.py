@@ -112,7 +112,7 @@ class Conductor(unittest.TestCase):
 
     def test_every_skill_is_listed_in_source_and_hook(self):
         names = sorted(p.name for p in (ROOT / 'skills').iterdir() if (p / 'SKILL.md').is_file())
-        self.assertGreaterEqual(len(names), 5)
+        self.assertGreaterEqual(len(names), 4)
         listed = conductor.sections(conductor.source_text())['手順書（スキル）の使い所']
         hooked = conductor.hook_text()
         for name in names:

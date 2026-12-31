@@ -32,7 +32,6 @@ Der Gedächtnisordner ist ein gewöhnlicher Ordner mit Markdown-Dateien. Es ist 
 |---|---|
 | `setup` | Ersteinrichtung. Der Benutzer wählt den Ort des Gedächtnisordners (Cloud empfohlen); Einstellungsdatei und Anfangsstruktur werden angelegt. Richtet auch die zeitgesteuerte Ausführung der nächtlichen Aufräumarbeit ein (optional). (Das automatische Laden zu Gesprächsbeginn übernimmt der Hook des Plugins) |
 | `memory-conventions` | Die einzige Regel dafür, wo und wie geschrieben und in welcher Reihenfolge gelesen wird. Das Fundament für Lesen und Schreiben. Die Zusage, dass Zugänge ohne automatisches Laden das Gedächtnis zu Gesprächsbeginn lesen. Umgang mit unumkehrbaren Aktionen, Fremdtexten, Firmeninformationen und Geheimnissen |
-| `memory-index` | Erstellt und aktualisiert das Inhaltsverzeichnis des Gedächtnisordners |
 | `dreaming` | Die nächtliche Aufräumarbeit (Erkenntnisse verschieben, Bereinigen, Prüfnotizen, Index neu erstellen) |
 
 ## Verhältnis zu personal-work-agent (verschachtelt)

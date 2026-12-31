@@ -32,7 +32,6 @@ Folder memori hanyalah folder biasa yang berisi berkas Markdown. Tidak perlu apl
 |---|---|
 | `setup` | Pengaturan awal. Pengguna memilih lokasi folder memori (disarankan di cloud), lalu berkas pengaturan dan struktur awal dibuat. Juga mengatur eksekusi terjadwal untuk perapian malam hari (opsional). (Pemuatan di awal percakapan dilakukan oleh hook plugin) |
 | `memory-conventions` | Satu-satunya aturan tentang menulis di mana, menulis bagaimana, dan membaca dalam urutan apa. Dasar membaca dan menulis. Janji agar pintu masuk tanpa pemuatan otomatis membaca memori di awal percakapan. Penanganan tindakan yang tidak bisa dibatalkan, teks dari luar, informasi perusahaan, dan rahasia |
-| `memory-index` | Membuat dan memperbarui daftar isi folder memori |
 | `dreaming` | Perapian malam hari (memindahkan pelajaran, bersih-bersih, catatan konfirmasi, membuat ulang daftar isi) |
 
 ## Hubungan dengan personal-work-agent (bersarang)
