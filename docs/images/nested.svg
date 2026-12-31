@@ -19,7 +19,7 @@ text{fill:var(--fg)} .m{fill:var(--muted)} .b{font-weight:700}
 <rect x="76" y="204" width="400" height="136" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
 <text x="94" y="232" font-size="16" class="b">記憶の部分（scripts/・skills/・templates/）</text>
 <text x="94" y="258" font-size="14">dreaming スキル・共有のスクリプト</text>
-<text x="94" y="282" font-size="14">setup・memory-core・フック・doctor</text>
+<text x="94" y="282" font-size="14">setup・memory-conventions・フック・doctor</text>
 <text x="94" y="320" font-size="13" class="m">独立したリポジトリ / its own repo</text>
 <path d="M546 272 L480 272" class="ln" marker-end="url(#ar)"/>
 <rect x="550" y="204" width="338" height="136" rx="12" fill="var(--sg)" stroke="var(--ac)" stroke-width="2.6"/>
