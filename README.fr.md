@@ -127,7 +127,7 @@ Le plugin n'a pas d'horloge. Si vous dites « **定期実行を設定して** »
 | `goal.md` | Objectifs |
 | `diary/YYYY/MM/` | Notes par jour (résumé et section « journal ») |
 | `profile/` | Ce qui concerne le travail de la personne (façon de travailler, préférences, personnes avec qui elle travaille) ; les critères de décision approuvés vont dans `principles.md` |
-| `work/` `research/` | Enseignements du travail et notes de recherche. Chaque dossier a `work/projects/<nom>/`, avec l’état actuel dans `context.md` et l’historique dans `history/` |
+| `work/` `research/` | Enseignements du travail et notes de recherche. Chaque dossier a `work/projects/<nom>/`, avec l’état actuel dans `context.md` et l’historique dans `history/`. S'y ajoutent `goal.md` (objectif) et `principles.md` (règles et priorités). |
 | `.agent/` | Fichiers auxiliaires créés par les outils (verrou, index dans `build/`) |
 
 Un exemple se trouve dans [examples/sample-vault](examples/sample-vault/README.md) (comment préférences et décisions grandissent à partir de 5 jours de carnet).

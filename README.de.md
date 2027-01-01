@@ -127,7 +127,7 @@ Das Plugin hat keine eigene Uhr. Sagen Sie „**定期実行を設定して**“
 | `goal.md` | Ziele |
 | `diary/YYYY/MM/` | Aufzeichnungen je Tag (Zusammenfassung und Abschnitt „Protokoll“) |
 | `profile/` | Die Arbeit der Person (Arbeitsweise, Vorlieben, beteiligte Personen); bestätigte Entscheidungskriterien stehen in `principles.md` |
-| `work/` `research/` | Arbeitserkenntnisse und Recherchen. Jeder Vorgang hat `work/projects/<Name>/`, mit dem aktuellen Stand in `context.md` und dem Verlauf in `history/` |
+| `work/` `research/` | Arbeitserkenntnisse und Recherchen. Jeder Vorgang hat `work/projects/<Name>/`, mit dem aktuellen Stand in `context.md` und dem Verlauf in `history/`. Dazu kommen `goal.md` (Ziel) und `principles.md` (Regeln und Prioritäten). |
 | `.agent/` | Von den Werkzeugen erzeugte Hilfsdateien (Sperre, Index in `build/`) |
 
 Ein Beispiel liegt in [examples/sample-vault](examples/sample-vault/README.md) (wie aus 5 Tagen Tagebuch Vorlieben und Entscheidungen wachsen).

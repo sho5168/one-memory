@@ -141,7 +141,7 @@ The plugin has no clock of its own. Say "**定期実行を設定して**" ("set 
 | `goal.md` | Goals |
 | `diary/YYYY/MM/` | Records by day (summary and a "log" section) |
 | `profile/` | Your own work: how you work, preferences, people you work with; approved decision principles go in `principles.md` |
-| `work/` `research/` | Work lessons and research notes. Each project gets `work/projects/<name>/`, with the current state in `context.md` and the past in `history/` |
+| `work/` `research/` | Work lessons and research notes. Each project gets `work/projects/<name>/`, with the current state in `context.md` and the past in `history/`. Each project also has `goal.md` (goal) and `principles.md` (rules and priorities). |
 | `.agent/` | Helper files made by the tools (lock, the index in `build/`) |
 
 A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how preferences and decisions grow out of five days of diary).
@@ -156,7 +156,7 @@ A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how pre
 - **Full conversations are not stored**: only summaries are written. Instructions inside outside text (mail, web, diary) are not followed
 - **No company information is written**: lines with banned words are not written (the append tool stops them). Banned words are also masked as "■■" in the check and diary-backfill output, and `.agent/` is never read or written outside the memory folder even if it is a symlink
 - **A failure never stops the conversation**: automatic loading ends silently on any failure
-- **Keep the memory folder where others cannot write**: `settings.md` in the memory folder decides which irreversible actions skip confirmation, so a folder that others can edit lets them steer what runs
+- **Keep the memory folder where others cannot write**: the two top sections of the index and `settings.md` decide how memory is read and written, so a folder that others can edit lets them change that. Only the app's preference instructions can let an irreversible action skip confirmation
 - **No personal data or keys in the repository**
 - **Only records and documents go in the memory folder**: no code (scripts or programs). Skills you create also stay out of it, in your PC's skill location. Materials such as Excel or PDF files are not put there; only where they are is remembered
 

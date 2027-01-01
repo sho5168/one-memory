@@ -127,7 +127,7 @@ Plugin không có đồng hồ riêng. Nếu bạn nói "**定期実行を設定
 | `goal.md` | Mục tiêu |
 | `diary/YYYY/MM/` | Ghi chép theo ngày (tóm tắt và mục "nhật ký") |
 | `profile/` | Việc của chính người dùng (cách làm việc, sở thích, những người liên quan); tiêu chí quyết định đã duyệt nằm trong `principles.md` |
-| `work/` `research/` | Bài học công việc và tài liệu tìm hiểu. Mỗi vụ việc có `work/projects/<tên>/`, trạng thái hiện tại ở `context.md`, diễn biến ở `history/` |
+| `work/` `research/` | Bài học công việc và tài liệu tìm hiểu. Mỗi vụ việc có `work/projects/<tên>/`, trạng thái hiện tại ở `context.md`, diễn biến ở `history/`. Ngoài ra có `goal.md` (mục tiêu) và `principles.md` (quy tắc và ưu tiên). |
 | `.agent/` | Các tệp hậu trường do công cụ tạo (khóa, chỉ mục trong `build/`) |
 
 Có bản mẫu tại [examples/sample-vault](examples/sample-vault/README.md) (cách sở thích và quyết định lớn dần từ 5 ngày sổ tay).
