@@ -223,7 +223,7 @@ LEGACY_VAULT_FOLDER_NAMES = ('AgentMemory', 'PersonalAgent', 'agent-memory')
 # docs/compat.md の行のうち、規則が要らないもの。id（compat の行の `upkeep: なし` と別に、理由を残す）: 理由
 NO_RULE = {
     'diary-year-month': '日記の置き場を年/月のフォルダにした。直下の日記は利用者のデータなので、記憶整理が移すまで読み続ける。スクリプトの自動の直しでは動かさない',
-    'merged-memory-index': '手順書 memory-index を memory-conventions の参照資料にまとめた（0.61.0）。定期実行も設定もこの名前を持たないので、直す規則は無い',
+    'merged-memory-index': '手順書 memory-index を memory-conventions の参照資料にまとめた（0.62.0）。定期実行も設定もこの名前を持たないので、直す規則は無い',
     'removed-settings-permissions': '記憶フォルダの設定ファイルで許可を増やすのをやめた（決まりは好み設定）。設定に残った権限の節は利用者の文章なので、書き換えない・消さない',
     'defaults-not-copied': '記憶フォルダの雛形（設定・目次・README）に既定を写すのをやめた。写ってある分は記憶整理が片づける（利用者が変えた表・行は残す）',
     'removed-summary-cards': '要約カードを作る機能を外した。記憶フォルダの資料と作成済みのカードは利用者のファイルなので、動かさない・消さない。設定の上限の欄は読まないだけ',
