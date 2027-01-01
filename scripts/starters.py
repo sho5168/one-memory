@@ -131,7 +131,7 @@ def copy_starters(vault, names=None, dry_run=False):
         folders += [(f, f) for f in DEFAULT_THEMES]
     business = projects_folder(vault, names)
     if business:
-        folders.append((business, 'projects'))   # 案件のフォルダの置き場の案内（案件ごとの context.md・rules.md は project_folder.py が作る）
+        folders.append((business, 'projects'))   # 案件のフォルダの置き場の案内（案件ごとの md は project_folder.py が作る）
     for real, template in folders:
         target = vault_names.inside(vault, real)
         if target.exists() and not target.is_dir():

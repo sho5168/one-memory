@@ -1,6 +1,6 @@
 # 置き場所・名前・作り方の決まり
 
-記憶フォルダに新しいファイルやフォルダを作る前に読み、このとおりにする。設定ファイル（`settings.md`）や、案件の `rules.md`、利用者の指示と違うところは、そちらを優先する。
+記憶フォルダに新しいファイルやフォルダを作る前に読み、このとおりにする。設定ファイル（`settings.md`）や、案件の `principles.md`、利用者の指示と違うところは、そちらを優先する。
 
 ## 作る前に（この順）
 
@@ -29,7 +29,8 @@
 │   └── projects/         案件の置き場（毎回）
 │       └── <案件名>/         案件ごと（必要時）
 │           ├── context.md    今の状態だけ
-│           ├── rules.md      案件の決まり
+│           ├── goal.md       目的と成功の条件
+│           ├── principles.md 守ることと、迷ったときの優先
 │           ├── history/      経緯と決めた理由 YYYY-MM.md（必要時）
 │           ├── meetings/     会議の記録（必要時）
 │           └── Lessons/      学びノート（必要時）
@@ -45,7 +46,7 @@
 | 本人の進め方・好み・働き方・暮らし | `profile/<theme>.md` |
 | 関わる人 | `profile/people.md`（分けるときは `profile/people/<人名>.md`） |
 | 仕事の学び・キャリア | `work/<theme>.md` |
-| 案件 | `work/projects/<案件名>/`（`context.md`・`history/`・`rules.md`・`meetings/`・`Lessons/`） |
+| 案件 | `work/projects/<案件名>/`（`context.md`・`goal.md`・`principles.md`・`history/`・`meetings/`・`Lessons/`） |
 | 会議 | `meetings/YYYY-MM-DD-<題>.md`（案件があれば案件フォルダの中、無ければ `work/` の中） |
 | 調べもの・学びのテーマ | `research/<theme>.md` |
 | 機微な内容 | `private/<theme>.md` |
@@ -63,7 +64,7 @@
 - 固有名詞（案件名・人名・会社名・製品名・資格名）は、利用者が使う表記のまま（日本語でよい）。空白と `\ / : * ? " < > |` は使わない
 - 日付は、日記・会議の記録（`YYYY-MM-DD`）と、案件の経緯 `history/YYYY-MM.md` だけに付ける
 - 版や状態を名前に入れない（`新`・`最新`・`旧`・`改`・`v2`・`final`・`copy`・`(1)`）。直すときは同じファイルを直す
-- 決まった名前は変えない：`README.md`、起点ファイル（実名は設定ファイル）、`context.md`、`rules.md`、`history/`、`Lessons/`、前の版の要約カード `<原本のファイル名>.md`
+- 決まった名前は変えない：`README.md`、起点ファイル（実名は設定ファイル）、`context.md`、案件の `goal.md`・`principles.md`、`history/`、`Lessons/`、前の版の要約カード `<原本のファイル名>.md`
 
 ## すでにあるファイル
 

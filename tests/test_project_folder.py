@@ -1,4 +1,4 @@
-"""案件のフォルダ（<業務フォルダ>/projects/<案件名>/ の context.md・rules.md）の試験（標準ライブラリだけ）。
+"""案件のフォルダ（<業務フォルダ>/projects/<案件名>/ の context.md・goal.md・principles.md）の試験（標準ライブラリだけ）。
 
 - project_folder.py: new（名前の検証・上書きしない・旧い1ファイルの写し）・list・--json の名札
 - 移行の段 0005-project-folders（無いときだけ・何度でも同じ）と、新しい記憶フォルダの雛形
@@ -59,15 +59,15 @@ class NewProject(Base):
         folder = self.vault / 'work' / 'projects' / '甲社の見積'
         self.assertEqual(result['folder'], 'work/projects/甲社の見積')
         self.assertEqual((folder / 'context.md').read_text(encoding='utf-8'), (ROOT / 'templates' / 'project' / 'context.md').read_text(encoding='utf-8'))
-        self.assertEqual((folder / 'rules.md').read_text(encoding='utf-8'), (ROOT / 'templates' / 'project' / 'rules.md').read_text(encoding='utf-8'))
+        self.assertEqual((folder / 'principles.md').read_text(encoding='utf-8'), (ROOT / 'templates' / 'project' / 'principles.md').read_text(encoding='utf-8'))
         self.assertEqual((self.vault / 'work' / 'projects' / 'README.md').read_text(encoding='utf-8'), README_TEMPLATE)
-        self.assertEqual(sorted(result['created']), sorted(['work/projects/README.md', 'work/projects/甲社の見積/context.md', 'work/projects/甲社の見積/rules.md']))
+        self.assertEqual(sorted(result['created']), sorted(['work/projects/README.md', 'work/projects/甲社の見積/context.md', 'work/projects/甲社の見積/goal.md', 'work/projects/甲社の見積/principles.md']))
         self.assertIsNone(result['copied_from'])
-        for path in (folder / 'context.md', folder / 'rules.md'):
+        for path in (folder / 'context.md', folder / 'goal.md', folder / 'principles.md'):
             self.assertNotIn(b'\r', path.read_bytes())
 
     def test_templates_have_unset_examples_only(self):
-        for name in ('context.md', 'rules.md'):
+        for name in ('context.md', 'goal.md', 'principles.md'):
             text = (ROOT / 'templates' / 'project' / name).read_text(encoding='utf-8')
             bullets = [line for line in text.splitlines() if line.startswith('- ')]
             self.assertTrue(bullets)
@@ -76,15 +76,15 @@ class NewProject(Base):
     def test_never_overwrites_existing_files(self):
         project_folder.new_project(self.vault, '甲')
         folder = self.vault / 'work' / 'projects' / '甲'
-        (folder / 'rules.md').write_text('# 自分で書いた\n', encoding='utf-8')
+        (folder / 'principles.md').write_text('# 自分で書いた\n', encoding='utf-8')
         (folder / 'context.md').unlink()
         result = project_folder.new_project(self.vault, '甲')
-        self.assertEqual((folder / 'rules.md').read_text(encoding='utf-8'), '# 自分で書いた\n')
+        self.assertEqual((folder / 'principles.md').read_text(encoding='utf-8'), '# 自分で書いた\n')
         self.assertEqual(result['created'], ['work/projects/甲/context.md'])
-        self.assertEqual(result['kept'], ['work/projects/甲/rules.md'])
+        self.assertEqual(result['kept'], ['work/projects/甲/goal.md', 'work/projects/甲/principles.md'])
         again = project_folder.new_project(self.vault, '甲')
         self.assertEqual(again['created'], [])
-        self.assertEqual(len(again['kept']), 2)
+        self.assertEqual(len(again['kept']), 3)
 
     def test_readme_is_not_overwritten(self):
         (self.vault / 'work' / 'projects').mkdir(parents=True)
@@ -127,7 +127,7 @@ class NewProject(Base):
         (self.vault / 'settings.md').write_text('## テーマ別フォルダの構成\n\n| 内容 | フォルダ | キー |\n|---|---|---|\n| 案件・業務 | jobs/ | business |\n', encoding='utf-8')
         result = project_folder.new_project(self.vault, '丁')
         self.assertEqual(result['folder'], 'jobs/projects/丁')
-        self.assertTrue((self.vault / 'jobs' / 'projects' / '丁' / 'rules.md').is_file())
+        self.assertTrue((self.vault / 'jobs' / 'projects' / '丁' / 'principles.md').is_file())
 
     def test_refuses_when_a_file_is_in_the_way(self):
         (self.vault / 'work').mkdir()
@@ -160,7 +160,7 @@ class NewProject(Base):
 class ListProjects(Base):
     def test_lists_folders_and_old_single_files(self):
         project_folder.new_project(self.vault, '甲')
-        (self.vault / 'work' / 'projects' / '甲' / 'rules.md').unlink()
+        (self.vault / 'work' / 'projects' / '甲' / 'principles.md').unlink()
         (self.vault / 'work' / 'projects' / '乙').mkdir()
         (self.vault / 'work' / 'projects' / '丙.md').write_text('# 丙\n', encoding='utf-8')
         (self.vault / 'work' / 'projects' / '.hidden').mkdir()
@@ -169,8 +169,8 @@ class ListProjects(Base):
         self.assertEqual((data['business'], data['folder']), ('work', 'work/projects'))
         by_name = {(p['name'], p['kind']): p for p in data['projects']}
         self.assertEqual(sorted(by_name), [('丙', 'note'), ('乙', 'folder'), ('甲', 'folder')])
-        self.assertEqual((by_name[('甲', 'folder')]['context'], by_name[('甲', 'folder')]['rules']), (True, False))
-        self.assertEqual((by_name[('乙', 'folder')]['context'], by_name[('乙', 'folder')]['rules']), (False, False))
+        self.assertEqual((by_name[('甲', 'folder')]['context'], by_name[('甲', 'folder')]['principles']), (True, False))
+        self.assertEqual((by_name[('乙', 'folder')]['context'], by_name[('乙', 'folder')]['principles']), (False, False))
         self.assertEqual(by_name[('丙', 'note')]['path'], 'work/projects/丙.md')
         self.assertNotIn('README', json.dumps(data, ensure_ascii=False))
 
@@ -261,7 +261,7 @@ class ProjectRules(Base):
     def test_project_rules_mentions_rules_context_and_the_list_tool(self):
         text = recall_project.project_rules()
         self.assertTrue(text.startswith('案件が特定できたら'))
-        for word in ('rules.md', 'context.md', 'project_folder.py', 'recall_project.py'):
+        for word in ('principles.md', 'goal.md', 'rules.md', 'context.md', 'project_folder.py', 'recall_project.py'):
             self.assertIn(word, text)
         self.assertEqual(recall_project.CONTRACT, 'recall_project/1')
 

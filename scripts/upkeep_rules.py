@@ -201,17 +201,17 @@ VAULT_FILE_RULES = [
         'note': '朝の今日の予定が、無いファイルを読んで止まらないようにするため。設定の paths.task_list で別の置き場を決めている人には作らない',
     },
     {
-        # 案件ごとのフォルダ（<業務フォルダ>/projects/<案件名>/ に context.md と rules.md）を既定にする。更新で作るのは、置き場の案内だけ（移行の段 0005-project-folders）。
-        # 案件のフォルダ・context.md・rules.md は、案件を作るとき（scripts/project_folder.py new）に作る。旧い1ファイルの案件メモ（projects/<案件名>.md）は、読み続け、動かさない
+        # 案件ごとのフォルダ（<業務フォルダ>/projects/<案件名>/ に context.md・goal.md・principles.md）を既定にする。更新で作るのは、置き場の案内だけ（移行の段 0005-project-folders）。
+        # 案件のフォルダと中の md は、案件を作るとき（scripts/project_folder.py new）に作る。旧い1ファイルの案件メモ（projects/<案件名>.md）は、読み続け、動かさない
         'id': 'project-folders-readme-created',
         'plugins': (ONE,),
         'file': 'work/projects/README.md',
         'role': '案件のフォルダの置き場の案内（業務フォルダの projects/。業務フォルダの名前は設定の表のキー business で変えてよい）',
-        'content': '案件ごとのフォルダの構成の案内（雛形 templates/folders/projects/README.md）。1案件のフォルダは context.md（案件の文脈）と rules.md（案件のルール）と meetings/。'
+        'content': '案件ごとのフォルダの構成の案内（雛形 templates/folders/projects/README.md）。1案件のフォルダは context.md（今の状態）・goal.md（目標）・principles.md（原則）と meetings/。'
                    'すでにあるファイル・フォルダには触らない。業務フォルダが無い記憶フォルダには、フォルダを新しく作らない',
         'since': '0.32.0',
         'note': '仕事は案件ごとに進むため、案件ごとの文脈とルールを書く場所を、既定の形として用意するため。'
-                '案件のルール（rules.md）は、記憶フォルダの設定・利用者の指示の次に優先し、エージェントは利用者がはっきり言ったときだけ足す。記憶整理（dreaming）は書き換えない',
+                '案件の決まり（principles.md の「守ること」）は、記憶フォルダの設定・利用者の指示の次に優先し、エージェントは利用者がはっきり言ったときだけ足す。記憶整理（dreaming）は書き換えない',
     },
 ]
 
@@ -222,6 +222,7 @@ LEGACY_VAULT_FOLDER_NAMES = ('AgentMemory', 'PersonalAgent', 'agent-memory')
 
 # docs/compat.md の行のうち、規則が要らないもの。id（compat の行の `upkeep: なし` と別に、理由を残す）: 理由
 NO_RULE = {
+    'project-rules-merged': '案件の rules.md を principles.md にまとめた。rules.md は利用者の文章なので、記憶整理が行を移すまで読み続ける。スクリプトの自動の直しでは動かさない',
     'diary-year-month': '日記の置き場を年/月のフォルダにした。直下の日記は利用者のデータなので、記憶整理が移すまで読み続ける。スクリプトの自動の直しでは動かさない',
     'merged-memory-index': '手順書 memory-index を memory-conventions の参照資料にまとめた（0.62.0）。定期実行も設定もこの名前を持たないので、直す規則は無い',
     'removed-settings-permissions': '記憶フォルダの設定ファイルで許可を増やすのをやめた（決まりは好み設定）。設定に残った権限の節は利用者の文章なので、書き換えない・消さない',

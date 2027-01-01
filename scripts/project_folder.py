@@ -4,7 +4,7 @@
     python -X utf8 scripts/project_folder.py list [--vault <記憶フォルダ>] [--json]
 
 - 業務フォルダは vault_names.business_folder（設定の表のキー business。既定は work）
-- new: <業務フォルダ>/projects/<案件名>/ に、context.md（案件の文脈）と rules.md（案件のルール）を雛形（templates/project/）から、無いときだけ作る。
+- new: <業務フォルダ>/projects/<案件名>/ に、context.md（今の状態）・goal.md（目標）・principles.md（原則）を雛形（templates/project/）から、無いときだけ作る。
   既にあるファイルは上書きしない。projects/README.md も、無いときだけ作る。旧い1ファイルの案件メモ（projects/<案件名>.md）があれば、
   その本文を context.md に写す（元のファイルは残す・動かさない）
 - list: 案件の一覧（フォルダの案件と、旧い1ファイルの案件）。--json の名札は "project_folder/1"
@@ -26,7 +26,7 @@ CONTRACT = 'project_folder/1'   # --json の名札（docs/contracts.md）
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / 'templates'
 PROJECTS = 'projects'
-FILES = ('context.md', 'rules.md')   # 案件のフォルダに置く、既定の2つ（雛形は templates/project/ の同じ名前）
+FILES = ('context.md', 'goal.md', 'principles.md')   # 案件のフォルダに置く、既定の3つ（雛形は templates/project/ の同じ名前）
 FORBIDDEN = set('<>:"/\\|?*')
 RESERVED = {'con', 'prn', 'aux', 'nul'} | {'com%d' % i for i in range(1, 10)} | {'lpt%d' % i for i in range(1, 10)}
 MAX_NAME = 80
@@ -122,7 +122,7 @@ def new_project(vault, name):
 
 
 def list_projects(vault):
-    """案件の一覧。{'business', 'folder', 'projects': [{name, kind, path, context, rules}]}。kind は folder（案件のフォルダ）か note（旧い1ファイル）。"""
+    """案件の一覧。{'business', 'folder', 'projects': [{name, kind, path, context, goal, principles, rules}]}。kind は folder（案件のフォルダ）か note（旧い1ファイル）。"""
     vault = Path(vault)
     rel = projects_rel(vault)
     base = projects_dir(vault)
@@ -133,9 +133,10 @@ def list_projects(vault):
                 continue
             if child.is_dir():
                 found.append(dict(name=child.name, kind='folder', path='%s/%s' % (rel, child.name),
-                                  context=(child / 'context.md').is_file(), rules=(child / 'rules.md').is_file()))
+                                  context=(child / 'context.md').is_file(), goal=(child / 'goal.md').is_file(),
+                                  principles=(child / 'principles.md').is_file(), rules=(child / 'rules.md').is_file()))
             elif child.is_file() and child.suffix == '.md' and child.stem.lower() != 'readme':
-                found.append(dict(name=child.stem, kind='note', path='%s/%s' % (rel, child.name), context=False, rules=False,
+                found.append(dict(name=child.stem, kind='note', path='%s/%s' % (rel, child.name), context=False, goal=False, principles=False, rules=False,
                                   has_folder=(base / child.stem).is_dir()))
     return dict(business=vault_names.business_folder(vault), folder=rel, projects=found)
 
@@ -155,7 +156,7 @@ def describe_list(result):
     lines = []
     for item in result['projects']:
         if item['kind'] == 'folder':
-            lines.append('%s  [フォルダ] context.md=%s rules.md=%s' % (item['path'], '有' if item['context'] else '無', '有' if item['rules'] else '無'))
+            lines.append('%s  [フォルダ] %s' % (item['path'], ' '.join('%s.md=%s' % (key, '有' if item[key] else '無') for key in ('context', 'goal', 'principles'))))
         else:
             lines.append('%s  [旧い1ファイル]%s' % (item['path'], '（同名のフォルダもある）' if item['has_folder'] else '（new で案件のフォルダにできる）'))
     return '\n'.join(lines)
