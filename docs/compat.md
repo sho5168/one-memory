@@ -22,8 +22,8 @@
 | 前の版の `archive/`（記憶フォルダの退避先）。作るのはやめた。すでにあるものは、想起・点検・競合の確認から今までどおり外し、`archive/skill-tests/` の試験の記録は読み続ける（upkeep: removed-archive-folder） | `scripts/vault_names.py`（`アーカイブフォルダ`） | 0.45.0 | 未定（利用者の `archive/` が残らなくなってから） |
 | 要約カード（md 以外の原本の横の `<原本名>.md` を記憶整理が作る機能と、`vault_check.py` の `cards_*`）を外した。記憶フォルダの資料と作成済みのカードは残り、設定の「要約カードを作る原本の上限（MB）」の行は読まれないだけ （upkeep: removed-summary-cards） | `skills/dreaming/SKILL.md`・`scripts/vault_check.py` | 0.58.0 | なし |
 | 記憶整理の最後の「古い定期実行の会話の片づけ」（Claude デスクトップの Code タブ。記憶整理がクラウドだけになり、ほぼ動かなくなった） （upkeep: removed-run-chat-cleanup） | 設定の欄「古い定期実行の会話のアーカイブ」「残す日数」は読まないだけで残ってよい。古い実行の会話は、アプリで手でアーカイブする | 0.46.0 |
-| 手順書 `memory-index`。目次の作り方は `memory-conventions` の参照資料 （upkeep: merged-memory-index） | 専用スキルに旧い名前が残っていても、そのままでよい | 0.61.0 |
-| 記憶フォルダの設定ファイル（`settings.md`）で許可を増やすこと（取り消せない操作の扱いなど） （upkeep: removed-settings-permissions） | 利用者ごとの決まりはアプリの好み設定に書く。設定に残った節は読まないだけで消さない | 0.61.0 |
+| 手順書 `memory-index`。目次の作り方は `memory-conventions` の参照資料 （upkeep: merged-memory-index） | 専用スキルに旧い名前が残っていても、そのままでよい | 0.62.0 |
+| 記憶フォルダの設定ファイル（`settings.md`）で許可を増やすこと（取り消せない操作の扱いなど） （upkeep: removed-settings-permissions） | 利用者ごとの決まりはアプリの好み設定に書く。設定に残った節は読まないだけで消さない | 0.62.0 |
 | 記憶の要点を写した `.agent/boot.md`（フックの無い入口向け）と `memory_boot.py --write-file`。入口は目次の先頭の2節にした。自動で作った `boot.md` は、移行の段 `0007-entry-in-index` が控えを取って目次への案内に置き換える（古い好み設定の一行でも目次にたどり着く） （upkeep: removed-boot-file） | 手書きの `boot.md` は変えない（読まれ続けるので、要らなければ利用者が消すか、好み設定の一行を直す） | 0.47.0 |
 
 ## 規則
