@@ -71,14 +71,6 @@ class Conductor(unittest.TestCase):
         self.assertIn('conductor.py --write', after.splitlines()[0])
         self.assertIn(conductor.source_text().strip(), text)
 
-    def test_every_skill_is_named_in_conductor_and_hook_text(self):
-        names = sorted(p.parent.name for p in (ROOT / 'skills').glob('*/SKILL.md'))
-        self.assertIn('using-one-memory', names)
-        hook = conductor.hook_text()
-        for name in names:
-            self.assertIn('`%s`' % name, conductor.source_text())
-            self.assertIn(name, hook)
-
     def test_cursor_manifest_loads_rules(self):
         data = json.loads((ROOT / '.cursor-plugin' / 'plugin.json').read_text(encoding='utf-8'))
         self.assertEqual(data.get('rules'), './rules/')
@@ -110,15 +102,12 @@ class Conductor(unittest.TestCase):
             with self.subTest(print=host):
                 self.assertNotIn(MARK, self.context(['session-start', '--host', host, '--print'], None))
 
-    def test_every_skill_is_listed_in_source_and_hook(self):
-        names = sorted(p.name for p in (ROOT / 'skills').iterdir() if (p / 'SKILL.md').is_file())
-        self.assertGreaterEqual(len(names), 4)
-        listed = conductor.sections(conductor.source_text())['手順書（スキル）の使い所']
-        hooked = conductor.hook_text()
-        for name in names:
-            with self.subTest(skill=name):
-                self.assertIn('`%s`:' % name, listed)
-                self.assertIn('`%s`:' % name, hooked)
+    def test_every_skill_says_when_to_use_it_in_its_description(self):
+        # 指揮に一覧は持たない。どの入口も、各スキルの説明文で選ぶ
+        for path in sorted((ROOT / 'skills').glob('*/SKILL.md')):
+            head = path.read_text(encoding='utf-8').split('\n---', 1)[0]
+            with self.subTest(skill=path.parent.name):
+                self.assertRegex(head, 'とき|場合|使う')
 
     def test_source_has_memory_section_and_output_rule_once(self):
         text = conductor.source_text()
