@@ -139,7 +139,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `goal.md` | 目標 |
 | `diary/YYYY/MM/` | 日ごとの記録（要約と「ログ」節） |
 | `profile/` | 本人の仕事のこと（進め方・好み・関わる人）。承認した判断の基準は `principles.md` |
-| `work/` `research/` | 仕事の学び・調べもの。案件は `work/projects/<案件名>/` に、今の状態の `context.md` と経緯の `history/` を置く。目標の `goal.md` と、決まりと判断の軸の `principles.md` も置く |
+| `work/` `research/` | 仕事の学び・調べもの。案件は `work/projects/<案件名>/` に、今の状態の `context.md` と経緯の `history/` を置く。目標の `goal.md` と、決まりと判断の軸の `principles.md` も置く。固有のゴールや決まりがあるタスクは、その中の `tasks/<タスク名>/` に分ける。 |
 | `.agent/` | 道具が作る裏方のファイル（ロック・`build/` の索引） |
 
 見本は [examples/sample-vault](examples/sample-vault/README.md)（5日分の日記から、好みと決定が育つ様子）。

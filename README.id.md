@@ -127,7 +127,7 @@ Plugin tidak punya jam sendiri. Jika Anda berkata "**定期実行を設定して
 | `goal.md` | Tujuan |
 | `diary/YYYY/MM/` | Catatan per hari (ringkasan dan bagian "log") |
 | `profile/` | Hal tentang pekerjaan orangnya (cara kerja, preferensi, orang yang terlibat); patokan keputusan yang disetujui ada di `principles.md` |
-| `work/` `research/` | Pelajaran kerja dan bahan riset. Setiap perkara punya `work/projects/<nama>/`, dengan keadaan sekarang di `context.md` dan riwayat di `history/`. Ada juga `goal.md` (tujuan) dan `principles.md` (aturan dan prioritas). |
+| `work/` `research/` | Pelajaran kerja dan bahan riset. Setiap perkara punya `work/projects/<nama>/`, dengan keadaan sekarang di `context.md` dan riwayat di `history/`. Ada juga `goal.md` (tujuan) dan `principles.md` (aturan dan prioritas). Tugas yang punya tujuan atau aturan sendiri mendapat `tasks/<task>/` di dalamnya |
 | `.agent/` | Berkas pendukung yang dibuat alat (kunci, indeks di `build/`) |
 
 Contohnya ada di [examples/sample-vault](examples/sample-vault/README.md) (bagaimana preferensi dan keputusan tumbuh dari 5 hari buku harian).

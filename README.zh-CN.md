@@ -127,7 +127,7 @@ irm https://raw.githubusercontent.com/sho5168/one-memory/main/install.ps1 | iex
 | `goal.md` | 目标 |
 | `diary/YYYY/MM/` | 按日记录（摘要和“日志”部分） |
 | `profile/` | 本人的工作内容（工作方式、偏好、相关的人）；认可过的判断标准写在 `principles.md` |
-| `work/` `research/` | 工作经验、调查笔记。每个项目在 `work/projects/<名称>/` 中，`context.md` 写当前状态，`history/` 写经过；目标写在 `goal.md`，规则和优先顺序写在 `principles.md` |
+| `work/` `research/` | 工作经验、调查笔记。每个项目在 `work/projects/<名称>/` 中，`context.md` 写当前状态，`history/` 写经过；目标写在 `goal.md`，规则和优先顺序写在 `principles.md`。有自己目标或规则的任务，单独放在其中的 `tasks/<task>/`。 |
 | `.agent/` | 工具生成的幕后文件（锁、`build/` 中的索引） |
 
 样例见 [examples/sample-vault](examples/sample-vault/README.md)（从 5 天的日记中，偏好和决定逐渐成长的样子）。
