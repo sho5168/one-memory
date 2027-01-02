@@ -141,7 +141,7 @@ The plugin has no clock of its own. Say "**定期実行を設定して**" ("set 
 | `goal.md` | Goals |
 | `diary/YYYY/MM/` | Records by day (summary and a "log" section) |
 | `profile/` | Your own work: how you work, preferences, people you work with; approved decision principles go in `principles.md` |
-| `work/` `research/` | Work lessons and research notes. Each project gets `work/projects/<name>/`, with the current state in `context.md` and the past in `history/`. Each project also has `goal.md` (goal) and `principles.md` (rules and priorities). |
+| `work/` `research/` | Work lessons and research notes. Each project gets `work/projects/<name>/`, with the current state in `context.md` and the past in `history/`. Each project also has `goal.md` (goal) and `principles.md` (rules and priorities). A task with its own goal or rules gets `tasks/<task>/` inside that folder |
 | `.agent/` | Helper files made by the tools (lock, the index in `build/`) |
 
 A sample is in [examples/sample-vault](examples/sample-vault/README.md) (how preferences and decisions grow out of five days of diary).

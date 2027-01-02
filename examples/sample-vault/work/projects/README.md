@@ -9,6 +9,7 @@ projects/
     ├── history/     過去の経緯と決めた理由（YYYY-MM.md。必要になったときに作る）
     ├── goal.md      目的と成功の条件
     ├── principles.md 守ることと、迷ったときの優先
+    ├── tasks/<タスク名>/  固有のゴールや決まりがあるタスクだけ（goal.md・principles.md）
     ├── meetings/    この案件の会議の記録（案件に結びつかない会議は work/meetings/）
     └── Lessons/     学びノート（必要になったときに作る）
 ```
