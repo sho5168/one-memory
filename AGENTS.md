@@ -12,6 +12,7 @@ Claude Code・Codex・Cursor・Antigravity 向けの、会話を記憶に変え�
 - Python 3.9 互換・標準ライブラリだけ。Windows でも動く（パスは `pathlib`、書くときは `utf-8`・LF）
 - 個人の値（メールアドレス・ID・実名・実際のパスなど）をコード・テスト・文書に書かない。テストは仮の HOME・仮の設定で動かし、本物の `~/.claude`・`~/.work-agent` に触れない
 - フックやスクリプトは、どの失敗でも会話を止めない
+- 不具合は、その場しのぎで避けず、根本の原因を直す
 - 利用者の記憶を消さない・控えなしに書き換えない。形式を変えるときは移行の段を足す（`docs/migrations.md`）
 - 版は `.claude-plugin/plugin.json` が正本。ほかの定義ファイル（`marketplace.json`・`.codex-plugin`・`.cursor-plugin`・`.antigravity-plugin`）・`docs/defaults.md`・`tests/test_setup_needed.py` と揃える。版を上げたら `CHANGELOG.md` に「既存ユーザーへの影響」の行を書く
 - 既定を変える・機能を外す・名前を変えるときは `scripts/upkeep_rules.py` に規則を足し、`python -X utf8 scripts/upkeep.py defaults --write` で `docs/defaults.md` を作り直す
